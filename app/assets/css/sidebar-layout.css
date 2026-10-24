@@ -60,17 +60,23 @@
   gap: 10px;
 }
 
-.side nav a {
+.side nav a,
+.side nav .logout-link {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 12px 16px;
+  border: none;
   border-radius: 12px;
+  background: transparent;
   color: var(--muted);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
   font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
 
   transition:
     background-color 0.5s ease,
@@ -122,7 +128,6 @@
   flex: 1;
   min-width: 0;
   min-height: 100vh;
-  padding: 0px;
   box-sizing: border-box;
   background: var(--page);
   color: var(--text);
@@ -151,33 +156,94 @@
 }
 
 /* RESPONSIVE */
+.mobile-menu-button,
+.mobile-menu-close,
+.sidebar-backdrop {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .shell {
-    flex-direction: column;
+    position: relative;
+  }
+
+  .mobile-menu-button {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 70;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: block;
+    background: rgba(15, 23, 42, 0.35);
   }
 
   .side {
-    width: 100%;
-    min-height: auto;
-    padding: 16px;
-    border-right: none;
-    border-bottom: 1px solid var(--line);
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 90;
+    width: min(280px, 82vw);
+    height: 100vh;
+    transform: translateX(-100%);
+    padding: 16px 20px;
+    border-right: 1px solid var(--line);
+    border-bottom: none;
+    transition: transform 0.25s ease;
+    box-shadow: 12px 0 30px rgba(15, 23, 42, 0.12);
   }
 
-  .brand {
-    margin-bottom: 20px;
+  .side.is-open {
+    transform: translateX(0);
+  }
+
+  .side-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .side-header .brand {
+    margin-bottom: 0;
+  }
+
+  .mobile-menu-close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .side nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .main {
-    padding: 20px;
+    width: 100%;
+    padding: 0;
   }
 
   .side nav a:hover {
-    transform: translateY(-2px);
+    transform: translateX(4px);
   }
 }
 

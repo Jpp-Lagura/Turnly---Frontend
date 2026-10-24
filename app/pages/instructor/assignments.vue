@@ -1,6 +1,8 @@
 <script setup>
 definePageMeta({
-  layout: 'instructor'
+  layout: 'instructor-sidebar'
 })
 </script>
-<template></template>
+<template>
+  
+</template>

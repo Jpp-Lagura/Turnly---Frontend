@@ -5,15 +5,21 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "api": "json-server server/db.json --host 127.0.0.1 --port 3001",
+    "dev:all": "concurrently -n WEB,API -c cyan,green \"npm run dev\" \"npm run api\"",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
     "@nuxt/icon": "^2.5.1",
+    "@pinia/nuxt": "^1.0.3",
+    "concurrently": "^9.2.1",
+    "json-server": "^1.0.0-beta.3",
     "lucide-vue-next": "^1.0.0",
     "nuxt": "^4.6.1",
     "vue": "^3.5.43",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.4.0",
+    "zod": "^4.6.7"
   }
 }

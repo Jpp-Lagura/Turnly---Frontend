@@ -1,8 +1,8 @@
 <script setup>
 definePageMeta({
-  layout: 'instructor'
+  layout: 'instructor-sidebar'
 })
 </script>
 <template>
-  dashboard
+  
 </template>

@@ -1,7 +1,4 @@
 <script setup>
-definePageMeta({
-  layout :'index',
-})
 import {
   LayoutGrid,    // dashboard icon
   BookOpen,      // book icon
@@ -64,4 +61,4 @@ import {
   </div>
 </template>
 
-<style src="~/assets/css/layout.css" scoped></style>
+<style src="~/assets/css/sidebar-layout.css" scoped></style>
