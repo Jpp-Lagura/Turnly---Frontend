@@ -1,8 +1,5 @@
 <!-- layouts/student_sidebar.vue -->
 <script setup lang="ts">
-definePageMeta({
-  middleware: 'auth'
-})
 import {
   LayoutGrid,ClipboardList, FolderCheck, GraduationCap,Settings,
   BookOpen,ArrowBigLeft,Menu,X,

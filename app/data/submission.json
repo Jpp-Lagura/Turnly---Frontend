@@ -1,0 +1,144 @@
+{
+  "user": { "name": "John Paul Lagura", "initials": "JP", "role": "Student", "notifications": 4 },
+  "workspace": "Fall semester 2026",
+  "timezoneLabel": "ET",
+  "nav": [
+    { "label": "Dashboard",   "icon": "dashboard",   "active": false },
+    { "label": "My Courses",  "icon": "courses",     "active": false },
+    { "label": "Assignments", "icon": "assignments", "active": false },
+    { "label": "Submissions", "icon": "submissions", "active": true  },
+    { "label": "Grades",      "icon": "grades",      "active": false },
+    { "label": "Calendar",    "icon": "calendar",    "active": false },
+    { "label": "Settings",    "icon": "settings",    "active": false }
+  ],
+  "dateRanges": [
+    { "id": "oct",  "label": "Oct 1–13, 2026", "start": "2026-10-01T00:00", "end": "2026-10-13T23:59" },
+    { "id": "sep",  "label": "Sep 1–30, 2026", "start": "2026-09-01T00:00", "end": "2026-09-30T23:59" },
+    { "id": "fall", "label": "Fall semester",  "start": "2026-08-24T00:00", "end": "2026-12-18T23:59" }
+  ],
+  "statusMeta": {
+    "Submitted":      { "tone": "green" },
+    "Late":           { "tone": "amber" },
+    "Needs Revision": { "tone": "amber" },
+    "Graded":         { "tone": "green" }
+  },
+  "submissions": [
+    {
+      "id": 1,
+      "assignment": "Database design report",
+      "course": "CS 201",
+      "submittedAt": "2026-10-12T16:32",
+      "file": "database-report.pdf",
+      "size": "1.2 MB",
+      "status": "Submitted"
+    },
+    {
+      "id": 2,
+      "assignment": "Data exercise 2",
+      "course": "STAT 202",
+      "submittedAt": "2026-10-10T08:45",
+      "file": "data-exercise.zip",
+      "size": "3.8 MB",
+      "status": "Late"
+    },
+    {
+      "id": 3,
+      "assignment": "Interface critique",
+      "course": "DESIGN 210",
+      "submittedAt": "2026-10-09T14:18",
+      "file": "interface-critique.docx",
+      "size": "640 KB",
+      "status": "Needs Revision",
+      "feedback": {
+        "instructor": "Prof. Elena Marsh",
+        "date": "2026-10-11T10:05",
+        "comment": "Good observations on hierarchy, but the critique stays descriptive. Tie each point back to a design principle and propose a concrete change.",
+        "revise": [
+          "Add a heuristic or principle to each of the five critique points",
+          "Include annotated screenshots for sections 2 and 4",
+          "Rewrite the conclusion with specific recommendations"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "assignment": "SQL practice",
+      "course": "CS 201",
+      "submittedAt": "2026-10-08T18:20",
+      "file": "sql-practice.zip",
+      "size": "212 KB",
+      "status": "Graded",
+      "grade": "92/100",
+      "feedback": {
+        "instructor": "Dr. Ravi Menon",
+        "date": "2026-10-10T09:30",
+        "comment": "Clean, readable queries. Watch out for implicit joins in question 6.",
+        "rubric": [
+          { "criterion": "Correctness", "score": 38, "max": 40 },
+          { "criterion": "Query efficiency", "score": 24, "max": 30 },
+          { "criterion": "Style & readability", "score": 30, "max": 30 }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "assignment": "Literature review",
+      "course": "RES 110",
+      "submittedAt": "2026-10-06T15:15",
+      "file": "literature-review.pdf",
+      "size": "980 KB",
+      "status": "Graded",
+      "grade": "88/100",
+      "feedback": {
+        "instructor": "Dr. Lena Fischer",
+        "date": "2026-10-08T14:00",
+        "comment": "Strong synthesis of sources. The gap statement could be sharper.",
+        "rubric": [
+          { "criterion": "Source quality", "score": 28, "max": 30 },
+          { "criterion": "Synthesis", "score": 32, "max": 40 },
+          { "criterion": "Citations", "score": 28, "max": 30 }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "assignment": "Network audit",
+      "course": "IT 401",
+      "submittedAt": "2026-10-05T11:24",
+      "file": "network-audit.pdf",
+      "size": "2.1 MB",
+      "status": "Graded",
+      "grade": "94/100",
+      "feedback": {
+        "instructor": "Prof. Jonas Ekberg",
+        "date": "2026-10-07T16:45",
+        "comment": "Thorough audit with well-prioritised risks. Excellent remediation table.",
+        "rubric": [
+          { "criterion": "Coverage", "score": 38, "max": 40 },
+          { "criterion": "Risk analysis", "score": 30, "max": 30 },
+          { "criterion": "Remediation plan", "score": 26, "max": 30 }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "assignment": "Critical response",
+      "course": "ENG 105",
+      "submittedAt": "2026-10-02T17:40",
+      "file": "critical-response.docx",
+      "size": "410 KB",
+      "status": "Graded",
+      "grade": "88/100",
+      "feedback": {
+        "instructor": "Dr. Priya Nair",
+        "date": "2026-10-04T11:20",
+        "comment": "Clear argument and confident voice. Vary your sentence structure in the middle section.",
+        "rubric": [
+          { "criterion": "Argument", "score": 34, "max": 40 },
+          { "criterion": "Evidence", "score": 28, "max": 30 },
+          { "criterion": "Writing", "score": 26, "max": 30 }
+        ]
+      }
+    }
+  ]
+}

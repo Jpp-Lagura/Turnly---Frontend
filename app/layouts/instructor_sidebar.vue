@@ -1,13 +1,21 @@
 <script setup>
 import {
-  LayoutGrid,    // dashboard icon
-  BookOpen,      // book icon
-  ClipboardList, // clipboard icon
-  FolderCheck,   // folder with check
-  GraduationCap, // grad cap icon
-  Calendar,      // calendar icon
-  Settings       // gear icon
+  LayoutGrid,
+  BookOpen,
+  ClipboardList,
+  FolderCheck,
+  GraduationCap,
+  Calendar,
+  Settings,
+  ArrowBigLeft,
 } from 'lucide-vue-next'
+
+const auth = useAuthStore()
+
+async function logout() {
+  await auth.logout()
+  await navigateTo('/auth')
+}
 </script>
 
 <template>
@@ -52,6 +60,10 @@ import {
           <Settings :size="18" />
           <span>Settings</span>
         </NuxtLink>
+        <button class="logout-link" type="button" @click="logout">
+          <ArrowBigLeft :size="18" />
+          <span>Logout</span>
+        </button>
       </nav>
     </aside>
 

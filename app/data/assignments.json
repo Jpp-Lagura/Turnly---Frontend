@@ -1,0 +1,184 @@
+{
+  "assignments": [
+    {
+      "id": 1,
+      "userId": 1,
+      "title": "Group project proposal",
+      "courseCode": "RES 110",
+      "courseName": "Research Methods",
+      "dueDate": "2026-10-16T23:59:00",
+      "status": "pending",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Draft a one-page proposal outlining your group's research question, method and timeline."
+    },
+    {
+      "id": 2,
+      "userId": 1,
+      "title": "Wireframe exploration",
+      "courseCode": "DESIGN 210",
+      "courseName": "Interaction Design",
+      "dueDate": "2026-10-13T23:59:00",
+      "status": "due-soon",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Explore how layout and hierarchy shape a student's course-planning experience. Turn your ideas into low-fidelity wireframes.",
+      "instructions": [
+        "Create three different layout concepts.",
+        "Annotate navigation and key decisions.",
+        "Include a short rationale (250–400 words).",
+        "Export your wireframes and rationale as one PDF."
+      ],
+      "files": [
+        { "name": "Wireframe-brief.pdf", "size": "240 KB", "url": "/files/Wireframe-brief.pdf" },
+        { "name": "Evaluation-rubric.pdf", "size": "128 KB", "url": "/files/Evaluation-rubric.pdf" }
+      ]
+    },
+    {
+      "id": 3,
+      "userId": 1,
+      "title": "Database design report",
+      "courseCode": "CS 201",
+      "courseName": "Database Systems",
+      "dueDate": "2026-10-13T23:59:00",
+      "status": "submitted",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-12T14:30:00",
+      "fileName": "database-design-report.pdf",
+      "feedback": null,
+      "description": "Document the ER model and normalization decisions for the course project database."
+    },
+    {
+      "id": 4,
+      "userId": 1,
+      "title": "Problem set 3",
+      "courseCode": "STAT 202",
+      "courseName": "Applied Statistics",
+      "dueDate": "2026-10-11T23:59:00",
+      "status": "overdue",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Complete the probability and sampling exercises from chapters 5 and 6."
+    },
+    {
+      "id": 5,
+      "userId": 1,
+      "title": "Interface critique",
+      "courseCode": "DESIGN 210",
+      "courseName": "Interaction Design",
+      "dueDate": "2026-10-10T23:59:00",
+      "status": "needs-revision",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-09T16:10:00",
+      "fileName": "interface-critique.pdf",
+      "feedback": {
+        "text": "Good start. Please back each heuristic with a screenshot and revise.",
+        "by": "Ms. Rivera",
+        "date": "2026-10-11T09:00:00"
+      },
+      "description": "Critique an existing interface using the heuristics covered in class, then revise based on feedback."
+    },
+    {
+      "id": 6,
+      "userId": 1,
+      "title": "Data exercise 2",
+      "courseCode": "STAT 202",
+      "courseName": "Applied Statistics",
+      "dueDate": "2026-10-09T23:59:00",
+      "status": "late",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-10T08:15:00",
+      "fileName": "data-exercise-2.zip",
+      "feedback": null,
+      "description": "Clean and summarize the provided dataset and report your key findings."
+    },
+    {
+      "id": 7,
+      "userId": 1,
+      "title": "SQL practice",
+      "courseCode": "CS 201",
+      "courseName": "Database Systems",
+      "dueDate": "2026-10-08T23:59:00",
+      "status": "graded",
+      "grade": 92,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-07T15:00:00",
+      "fileName": "sql-practice.pdf",
+      "feedback": {
+        "text": "Excellent work! Your queries are clean and well organized.",
+        "by": "Mr. Anderson",
+        "date": "2026-10-09T10:00:00"
+      },
+      "description": "Write queries covering joins, aggregation and subqueries."
+    },
+    {
+      "id": 8,
+      "userId": 1,
+      "title": "Literature review",
+      "courseCode": "RES 110",
+      "courseName": "Research Methods",
+      "dueDate": "2026-10-06T23:59:00",
+      "status": "graded",
+      "grade": 88,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-05T12:20:00",
+      "fileName": "literature-review.pdf",
+      "feedback": {
+        "text": "Strong synthesis of sources. Tighten the conclusion.",
+        "by": "Dr. Patel",
+        "date": "2026-10-07T11:00:00"
+      },
+      "description": "Summarize and compare five peer-reviewed sources on your chosen topic."
+    },
+    {
+      "id": 9,
+      "userId": 1,
+      "title": "Network audit",
+      "courseCode": "IT 401",
+      "courseName": "Network Security",
+      "dueDate": "2026-10-05T23:59:00",
+      "status": "graded",
+      "grade": 94,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-04T18:45:00",
+      "fileName": "network-audit.pdf",
+      "feedback": {
+        "text": "Thorough findings and practical recommendations.",
+        "by": "Mr. Lee",
+        "date": "2026-10-06T09:30:00"
+      },
+      "description": "Audit the lab network and report vulnerabilities with recommended fixes."
+    },
+    {
+      "id": 10,
+      "userId": 1,
+      "title": "Critical response",
+      "courseCode": "ENG 105",
+      "courseName": "Academic Writing",
+      "dueDate": "2026-10-02T23:59:00",
+      "status": "graded",
+      "grade": 86,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-01T13:00:00",
+      "fileName": "critical-response.docx",
+      "feedback": {
+        "text": "Clear argument. Watch your paragraph transitions.",
+        "by": "Ms. Brooks",
+        "date": "2026-10-03T10:00:00"
+      },
+      "description": "Write a critical response to the assigned reading."
+    }
+  ]
+}

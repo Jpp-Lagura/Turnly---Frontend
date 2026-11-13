@@ -1,0 +1,82 @@
+{
+  "semester": "Fall 2026",
+  "semesters": ["Fall 2026", "Spring 2026"],
+  "updated": "2026-10-13",
+  "gradeScale": [
+    { "letter": "A", "min": 90 },
+    { "letter": "B+", "min": 87 },
+    { "letter": "B", "min": 83 },
+    { "letter": "B-", "min": 80 },
+    { "letter": "C+", "min": 77 },
+    { "letter": "C", "min": 73 },
+    { "letter": "C-", "min": 70 },
+    { "letter": "D", "min": 60 },
+    { "letter": "F", "min": 0 }
+  ],
+
+  "students": [
+    { "id": "stu-001", "name": "John Paul Lagura" },
+    { "id": "stu-002", "name": "Maria Santos" }
+  ],
+
+  "courses": [
+    { "code": "DESIGN 210", "name": "Interaction Design", "semester": "Fall 2026" },
+    { "code": "CS 201", "name": "Database Systems", "semester": "Fall 2026" },
+    { "code": "STAT 202", "name": "Applied Statistics", "semester": "Fall 2026" },
+    { "code": "RES 110", "name": "Research Methods", "semester": "Fall 2026" },
+    { "code": "IT 401", "name": "Network Security", "semester": "Fall 2026" },
+    { "code": "ENG 105", "name": "Academic Writing", "semester": "Fall 2026" }
+  ],
+
+  "assignments": [
+    { "id": "d1", "title": "Interface critique", "courseCode": "DESIGN 210", "semester": "Fall 2026", "points": 100 },
+    { "id": "d2", "title": "Design system audit", "courseCode": "DESIGN 210", "semester": "Fall 2026", "points": 100 },
+    { "id": "c1", "title": "SQL practice", "courseCode": "CS 201", "semester": "Fall 2026", "points": 100 },
+    { "id": "c2", "title": "Database design report", "courseCode": "CS 201", "semester": "Fall 2026", "points": 100 },
+    { "id": "s1", "title": "Data exercise 2", "courseCode": "STAT 202", "semester": "Fall 2026", "points": 100 },
+    { "id": "s2", "title": "Regression lab", "courseCode": "STAT 202", "semester": "Fall 2026", "points": 100 },
+    { "id": "r1", "title": "Literature review", "courseCode": "RES 110", "semester": "Fall 2026", "points": 100 },
+    { "id": "r2", "title": "Research proposal", "courseCode": "RES 110", "semester": "Fall 2026", "points": 100 },
+    { "id": "r3", "title": "Annotated bibliography", "courseCode": "RES 110", "semester": "Fall 2026", "points": 100 },
+    { "id": "i1", "title": "Network audit", "courseCode": "IT 401", "semester": "Fall 2026", "points": 100 },
+    { "id": "e1", "title": "Critical response", "courseCode": "ENG 105", "semester": "Fall 2026", "points": 100 }
+  ],
+
+  "grades": [
+    { "id": "g1", "studentId": "stu-001", "assignmentId": "e1", "status": "graded", "score": 86, "gradedAt": "2026-10-02" },
+    { "id": "g2", "studentId": "stu-001", "assignmentId": "i1", "status": "graded", "score": 94, "gradedAt": "2026-10-05" },
+    { "id": "g3", "studentId": "stu-001", "assignmentId": "r1", "status": "graded", "score": 88, "gradedAt": "2026-10-06" },
+    { "id": "g4", "studentId": "stu-001", "assignmentId": "c1", "status": "graded", "score": 92, "gradedAt": "2026-10-08" },
+    { "id": "g5", "studentId": "stu-001", "assignmentId": "c2", "status": "submitted", "score": null, "gradedAt": null },
+    { "id": "g6", "studentId": "stu-001", "assignmentId": "s1", "status": "late", "score": null, "gradedAt": null },
+    { "id": "g7", "studentId": "stu-001", "assignmentId": "d1", "status": "needs-revision", "score": null, "gradedAt": null },
+
+    { "id": "g8", "studentId": "stu-002", "assignmentId": "e1", "status": "graded", "score": 91, "gradedAt": "2026-10-02" },
+    { "id": "g9", "studentId": "stu-002", "assignmentId": "c1", "status": "graded", "score": 78, "gradedAt": "2026-10-08" },
+    { "id": "g10", "studentId": "stu-002", "assignmentId": "r1", "status": "submitted", "score": null, "gradedAt": null }
+  ],
+
+  "feedback": [
+    {
+      "id": "f1",
+      "gradeId": "g4",
+      "instructor": "Dr. Elena Brooks",
+      "comment": "Strong query structure. Review the join in question 4 for a more efficient solution.",
+      "givenAt": "2026-10-08"
+    },
+    {
+      "id": "f2",
+      "gradeId": "g3",
+      "instructor": "Prof. Daniel Park",
+      "comment": "Thoughtful synthesis. Add more recent sources to strengthen your argument.",
+      "givenAt": "2026-10-06"
+    },
+    {
+      "id": "f3",
+      "gradeId": "g9",
+      "instructor": "Dr. Elena Brooks",
+      "comment": "Correct results, but several queries scan the whole table. Add indexes where it makes sense.",
+      "givenAt": "2026-10-08"
+    }
+  ]
+}

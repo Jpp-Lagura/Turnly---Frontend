@@ -136,7 +136,7 @@ body {
 .card--stat   { --tint: #e8eef9; --accent: #5b6bb0;     --bar: #5b6bb0; }
 .card--res    { --tint: #ececec; --accent: var(--ink); --bar: #000; }
 .card--it     { --tint: #e2f3f2; --accent: #3a8f94;     --bar: #3a8f94; }
-.card--eng    { --tint: #fbeee0; --accent: #9a7448;     --bar: #a07b4b; }
+.card--eng    { --tint: #fbeee0; --accent: #b0814b;     --bar: #b76d9e; }
 
 .card__top {
   display: flex;
@@ -184,7 +184,7 @@ body {
 
 .btn {
   width: 100%;
-  margin-top: 12p x;
+  margin-top: 15px;
   padding: 10px 14px;
   font: inherit;
   font-size: 0.75rem;
@@ -194,8 +194,13 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
+  transition: .5s;
 }
-.btn:hover { background: var(--bg); }
+.btn:hover {
+  background: var(--bar);
+  color: var(--bg); 
+
+}
 
 /* ---------- Help box ---------- */
 .help {
