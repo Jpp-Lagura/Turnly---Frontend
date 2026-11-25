@@ -88,7 +88,7 @@ onBeforeRouteLeave((to) => {
     <header class="st-head">
       <div>
         <h1 class="st-title">Settings</h1>
-        <p class="st-sub">Make SubmitHub work for you. Manage your profile and workspace preferences.</p>
+        <p class="st-sub">Make Turnly work for you. Manage your profile and workspace preferences.</p>
       </div>
       <div class="st-semester">
         <label for="st-sem">Semester</label>
