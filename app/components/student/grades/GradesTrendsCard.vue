@@ -1,10 +1,34 @@
 <script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 defineProps({
   trend: { type: Array, required: true },
   subtitle: { type: String, required: true }
 })
 
 const ticks = [100, 75, 50, 25, 0]
+const chart = ref(null)
+const isVisible = ref(false)
+let observer
+
+onMounted(() => {
+  if (!chart.value) return
+  if (!('IntersectionObserver' in window)) {
+    isVisible.value = true
+    return
+  }
+
+  observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      isVisible.value = true
+      observer.disconnect()
+    }
+  }, { threshold: 0.2 })
+
+  observer.observe(chart.value)
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -15,7 +39,7 @@ const ticks = [100, 75, 50, 25, 0]
     </div>
 
     <template v-if="trend.length">
-      <div class="gr-chart">
+      <div ref="chart" class="gr-chart" :class="{ 'is-visible': isVisible }">
         <div class="gr-y" aria-hidden="true">
           <span v-for="t in ticks" :key="t">{{ t }}</span>
         </div>

@@ -17,7 +17,7 @@ export default defineNuxtConfig({
 
   vite: {
     optimizeDeps: {
-      include: ['@vue/devtools-core', 'lucide-vue-next'],
+      include: ['@vue/devtools-core', 'lucide-vue-next', 'zod',],
     },
   },
 

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { useAssignmentsStore } from '~/stores/assignments'
+import { useAssignmentsStore } from '~/stores/students-assignments'
 
 definePageMeta({ role: 'student', middleware: 'auth' })
 

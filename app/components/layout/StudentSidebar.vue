@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FolderCheck,
   GraduationCap,
+  Calendar,
   Settings,
   BookOpen,
   ArrowBigLeft,
@@ -17,6 +18,7 @@ const ICONS: Record<string, unknown> = {
   ClipboardList,
   FolderCheck,
   GraduationCap,
+  Calendar,
   Settings,
 }
 

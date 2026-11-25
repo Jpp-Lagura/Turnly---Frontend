@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Bell, Search, Menu } from 'lucide-vue-next'
+import NotificationModal from '~/components/layout/NotificationModal.vue'
 
 type TopbarUser = {
   name?: string
@@ -21,6 +22,9 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ openMenu: [] }>()
+const notificationsOpen = ref(false)
+const notificationsViewed = ref(false)
+const notificationAnchor = ref<HTMLElement | null>(null)
 
 const auth = useAuthStore()
 const profile = computed(() => props.user ?? auth.user ?? {})
@@ -34,11 +38,28 @@ const role = computed(() => {
   if (!value) return ''
   return value.charAt(0).toUpperCase() + value.slice(1)
 })
-const notificationLabel = computed(() =>
-  props.notificationCount === null
-    ? 'Notifications'
-    : `Notifications, ${props.notificationCount} unread`
+const effectiveNotificationCount = computed(() =>
+  props.notificationCount ?? (notificationsViewed.value ? 0 : null)
 )
+const notificationLabel = computed(() =>
+  effectiveNotificationCount.value === null
+    ? 'Notifications'
+    : `Notifications, ${effectiveNotificationCount.value} unread`
+)
+
+function toggleNotifications() {
+  notificationsViewed.value = true
+  notificationsOpen.value = !notificationsOpen.value
+}
+
+function closeNotificationsOnOutsideClick(event: PointerEvent) {
+  if (!(event.target instanceof Node) || !notificationAnchor.value?.contains(event.target)) {
+    notificationsOpen.value = false
+  }
+}
+
+onMounted(() => document.addEventListener('pointerdown', closeNotificationsOnOutsideClick))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificationsOnOutsideClick))
 </script>
 
 <template>
@@ -61,11 +82,22 @@ const notificationLabel = computed(() =>
     </label>
 
     <div class="topbar-right">
-      <button class="icon-btn" type="button" :aria-label="notificationLabel">
-        <Bell :size="18" aria-hidden="true" />
-        <span v-if="notificationCount === null" class="notif-dot" />
-        <span v-else-if="notificationCount > 0" class="notif-count">{{ notificationCount }}</span>
-      </button>
+      <div ref="notificationAnchor" class="notification-anchor">
+        <button
+          class="icon-btn"
+          type="button"
+          :aria-label="notificationLabel"
+          aria-haspopup="dialog"
+          :aria-expanded="notificationsOpen"
+          aria-controls="notification-panel"
+          @click="toggleNotifications"
+        >
+          <Bell :size="18" aria-hidden="true" />
+          <span v-if="effectiveNotificationCount === null" class="notif-dot" />
+          <span v-else-if="effectiveNotificationCount > 0" class="notif-count">{{ effectiveNotificationCount }}</span>
+        </button>
+        <NotificationModal v-if="notificationsOpen" @close="notificationsOpen = false" />
+      </div>
 
       <div class="user-chip">
         <div class="avatar">{{ initials }}</div>
@@ -79,6 +111,10 @@ const notificationLabel = computed(() =>
 </template>
 
 <style scoped>
+.notification-anchor {
+  position: relative;
+}
+
 .notif-count {
   position: absolute;
   top: -4px;
@@ -99,5 +135,11 @@ const notificationLabel = computed(() =>
   border-color: #151b28;
   background: #f1f3f9;
   color: #0d111a;
+}
+
+@media (max-width: 520px) {
+  .notification-anchor {
+    position: static;
+  }
 }
 </style>

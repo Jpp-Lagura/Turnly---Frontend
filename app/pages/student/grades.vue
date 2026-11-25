@@ -1,6 +1,6 @@
 <script setup>
 import { storeToRefs } from 'pinia'
-import { useGradesStore } from '~/stores/grades'
+import { useGradesStore } from '~/stores/students-grades'
 
 definePageMeta({ middleware: 'auth', role: 'student' })
 

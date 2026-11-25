@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useSubmissionsStore } from '~/stores/submissions'
+import { useSubmissionsStore } from '~/stores/students-submissions'
 
 definePageMeta({ middleware: 'auth', role: 'student' })
 

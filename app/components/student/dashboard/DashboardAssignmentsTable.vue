@@ -1,5 +1,5 @@
 <script setup>
-import { STATUS_META, isLate } from '~/utils/assignments'
+import { STATUS_META, isLate } from '~/utils/assignments-labels'
 
 const props = defineProps({
   tabs: { type: Array, required: true },

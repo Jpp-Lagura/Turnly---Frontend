@@ -1,7 +1,18 @@
 
 import { apiFetch } from '~/utils/api'
 
+/**
+ * @typedef {object} AuthUser
+ * @property {string | number} id
+ * @property {string} name
+ * @property {string} email
+ * @property {'student' | 'instructor'} role
+ * @property {string} studentId
+ * @property {string} department
+ */
+
 export const useAuthStore = defineStore('auth', () => {
+  /** @type {import('vue').Ref<AuthUser | null>} */
   const user = ref(null)
   const users = ref([])
 

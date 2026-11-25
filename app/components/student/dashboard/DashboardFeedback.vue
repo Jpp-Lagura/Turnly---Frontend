@@ -1,5 +1,5 @@
 <script setup>
-import { initials } from '~/utils/assignments'
+import { initials } from '~/utils/assignments-labels'
 
 defineProps({
   items: { type: Array, required: true }

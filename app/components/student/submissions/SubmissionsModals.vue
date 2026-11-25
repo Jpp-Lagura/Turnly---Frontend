@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, nextTick, computed, onBeforeUnmount } from 'vue'
-import { useSubmissionsStore } from '~/stores/submissions'
+import { useSubmissionsStore } from '~/stores/students-submissions'
 
 const store = useSubmissionsStore()
 const closeBtn = ref(null)

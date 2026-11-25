@@ -1,5 +1,5 @@
 <script setup>
-import { initials, isLate } from '~/utils/assignments'
+import { initials, isLate } from '~/utils/assignments-labels'
 
 defineProps({
   assignment: { type: Object, default: null }

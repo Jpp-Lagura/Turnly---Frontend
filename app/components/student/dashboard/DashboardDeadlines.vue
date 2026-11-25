@@ -1,5 +1,5 @@
 <script setup>
-import { STATUS_META } from '~/utils/assignments'
+import { STATUS_META } from '~/utils/assignments-labels'
 
 defineProps({
   pending: { type: Array, required: true }
