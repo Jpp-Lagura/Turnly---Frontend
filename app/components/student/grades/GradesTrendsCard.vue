@@ -1,0 +1,48 @@
+<script setup>
+defineProps({
+  trend: { type: Array, required: true },
+  subtitle: { type: String, required: true }
+})
+
+const ticks = [100, 75, 50, 25, 0]
+</script>
+
+<template>
+  <section class="gr-card gr-trends">
+    <div class="gr-pad">
+      <h2 class="gr-h2">Score trends</h2>
+      <p class="gr-muted">{{ subtitle }}</p>
+    </div>
+
+    <template v-if="trend.length">
+      <div class="gr-chart">
+        <div class="gr-y" aria-hidden="true">
+          <span v-for="t in ticks" :key="t">{{ t }}</span>
+        </div>
+
+        <div class="gr-plot">
+          <div class="gr-grid" aria-hidden="true"><i v-for="t in ticks" :key="t" /></div>
+          <div class="gr-cols">
+            <div v-for="t in trend" :key="t.id" class="gr-col">
+              <div class="gr-bar-area">
+                <div class="gr-bar" :style="{ height: `${t.pct}%` }">
+                  <span class="gr-bar-val">{{ t.pct }}</span>
+                </div>
+              </div>
+              <span class="gr-bar-x">{{ t.label }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="gr-list">
+        <li v-for="t in trend" :key="t.id">
+          <span class="gr-list-date">{{ t.label }}</span>
+          <span class="gr-list-title">{{ t.title }} · {{ t.courseCode }}</span>
+          <strong>{{ t.score }}/{{ t.points }}</strong>
+        </li>
+      </ul>
+    </template>
+    <p v-else class="gr-empty">No graded assignments yet.</p>
+  </section>
+</template>

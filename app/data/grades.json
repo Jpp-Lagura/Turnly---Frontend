@@ -15,8 +15,7 @@
   ],
 
   "students": [
-    { "id": "stu-001", "name": "John Paul Lagura" },
-    { "id": "stu-002", "name": "Maria Santos" }
+    { "id": "stu-001", "name": "John Paul Lagura" }
   ],
 
   "courses": [
@@ -49,11 +48,7 @@
     { "id": "g4", "studentId": "stu-001", "assignmentId": "c1", "status": "graded", "score": 92, "gradedAt": "2026-10-08" },
     { "id": "g5", "studentId": "stu-001", "assignmentId": "c2", "status": "submitted", "score": null, "gradedAt": null },
     { "id": "g6", "studentId": "stu-001", "assignmentId": "s1", "status": "late", "score": null, "gradedAt": null },
-    { "id": "g7", "studentId": "stu-001", "assignmentId": "d1", "status": "needs-revision", "score": null, "gradedAt": null },
-
-    { "id": "g8", "studentId": "stu-002", "assignmentId": "e1", "status": "graded", "score": 91, "gradedAt": "2026-10-02" },
-    { "id": "g9", "studentId": "stu-002", "assignmentId": "c1", "status": "graded", "score": 78, "gradedAt": "2026-10-08" },
-    { "id": "g10", "studentId": "stu-002", "assignmentId": "r1", "status": "submitted", "score": null, "gradedAt": null }
+    { "id": "g7", "studentId": "stu-001", "assignmentId": "d1", "status": "needs-revision", "score": null, "gradedAt": null }
   ],
 
   "feedback": [
@@ -70,13 +65,6 @@
       "instructor": "Prof. Daniel Park",
       "comment": "Thoughtful synthesis. Add more recent sources to strengthen your argument.",
       "givenAt": "2026-10-06"
-    },
-    {
-      "id": "f3",
-      "gradeId": "g9",
-      "instructor": "Dr. Elena Brooks",
-      "comment": "Correct results, but several queries scan the whole table. Add indexes where it makes sense.",
-      "givenAt": "2026-10-08"
     }
   ]
 }

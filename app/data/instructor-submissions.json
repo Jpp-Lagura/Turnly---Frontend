@@ -1,0 +1,331 @@
+{
+ "course": {
+  "code": "CS 201",
+  "title": "Database Systems",
+  "term": "Fall 2026",
+  "section": "Section A",
+  "students": 24
+ },
+ "assignments": [
+  {
+   "id": "a1",
+   "title": "Database design report",
+   "kind": "Report",
+   "fileSuffix": "DatabaseReport",
+   "dueAt": "2026-10-13T23:59",
+   "points": 100
+  },
+  {
+   "id": "a2",
+   "title": "SQL practice",
+   "kind": "SQL",
+   "fileSuffix": "SQLPractice",
+   "dueAt": "2026-10-08T23:59",
+   "points": 100
+  }
+ ],
+ "students": [
+  {
+   "id": "st1",
+   "name": "Maya Chen"
+  },
+  {
+   "id": "st2",
+   "name": "Alex Rivera"
+  },
+  {
+   "id": "st3",
+   "name": "Jordan Lee"
+  },
+  {
+   "id": "st4",
+   "name": "Sam Patel"
+  },
+  {
+   "id": "st5",
+   "name": "Olivia Martin"
+  },
+  {
+   "id": "st6",
+   "name": "Noah Williams"
+  },
+  {
+   "id": "st7",
+   "name": "Amara Okafor"
+  },
+  {
+   "id": "st8",
+   "name": "Priya Nair"
+  },
+  {
+   "id": "st9",
+   "name": "Liam Torres"
+  },
+  {
+   "id": "st10",
+   "name": "Emma Wilson"
+  },
+  {
+   "id": "st11",
+   "name": "Ethan Park"
+  },
+  {
+   "id": "st12",
+   "name": "Sofia Rossi"
+  },
+  {
+   "id": "st13",
+   "name": "Mateo Garcia"
+  },
+  {
+   "id": "st14",
+   "name": "Chloe Dubois"
+  },
+  {
+   "id": "st15",
+   "name": "Lucas Meyer"
+  },
+  {
+   "id": "st16",
+   "name": "Hana Kim"
+  },
+  {
+   "id": "st17",
+   "name": "Omar Haddad"
+  },
+  {
+   "id": "st18",
+   "name": "Zoe Bennett"
+  },
+  {
+   "id": "st19",
+   "name": "Daniel Cruz"
+  },
+  {
+   "id": "st20",
+   "name": "Isabel Santos"
+  },
+  {
+   "id": "st21",
+   "name": "Kofi Mensah"
+  },
+  {
+   "id": "st22",
+   "name": "Aisha Rahman"
+  },
+  {
+   "id": "st23",
+   "name": "Tomás Silva"
+  },
+  {
+   "id": "st24",
+   "name": "Grace Liu"
+  }
+ ],
+ "a1Entries": [
+  {
+   "id": "e1",
+   "studentId": "st1",
+   "status": "needs-review",
+   "at": "2026-10-11T16:32",
+   "draftScore": 90,
+   "size": "2.4 MB",
+   "pages": 6,
+   "note": "I included the revised ER diagram and normalization notes."
+  },
+  {
+   "id": "e2",
+   "studentId": "st2",
+   "status": "needs-review",
+   "at": "2026-10-11T18:14",
+   "draftScore": null,
+   "size": "1.9 MB",
+   "pages": 4,
+   "note": ""
+  },
+  {
+   "id": "e3",
+   "studentId": "st3",
+   "status": "needs-review",
+   "at": "2026-10-12T08:05",
+   "draftScore": null,
+   "size": "2.1 MB",
+   "pages": 5,
+   "note": ""
+  },
+  {
+   "id": "e4",
+   "studentId": "st4",
+   "status": "needs-review",
+   "at": "2026-10-12T08:22",
+   "draftScore": null,
+   "size": "3.0 MB",
+   "pages": 6,
+   "note": ""
+  },
+  {
+   "id": "e5",
+   "studentId": "st5",
+   "status": "needs-review",
+   "at": "2026-10-12T08:41",
+   "draftScore": null,
+   "size": "1.7 MB",
+   "pages": 4,
+   "note": ""
+  },
+  {
+   "id": "e6",
+   "studentId": "st6",
+   "status": "needs-review",
+   "at": "2026-10-12T09:02",
+   "draftScore": null,
+   "size": "2.2 MB",
+   "pages": 5,
+   "note": ""
+  },
+  {
+   "id": "e7",
+   "studentId": "st7",
+   "status": "needs-review",
+   "at": "2026-10-12T09:18",
+   "draftScore": null,
+   "size": "2.6 MB",
+   "pages": 5,
+   "note": ""
+  },
+  {
+   "id": "e8",
+   "studentId": "st8",
+   "status": "graded",
+   "at": "2026-10-09T09:00",
+   "score": 92
+  },
+  {
+   "id": "e9",
+   "studentId": "st9",
+   "status": "graded",
+   "at": "2026-10-10T10:07",
+   "score": 85
+  },
+  {
+   "id": "e10",
+   "studentId": "st10",
+   "status": "graded",
+   "at": "2026-10-11T11:14",
+   "score": 78
+  },
+  {
+   "id": "e11",
+   "studentId": "st11",
+   "status": "graded",
+   "at": "2026-10-09T12:21",
+   "score": 88
+  },
+  {
+   "id": "e12",
+   "studentId": "st12",
+   "status": "graded",
+   "at": "2026-10-10T13:28",
+   "score": 95
+  },
+  {
+   "id": "e13",
+   "studentId": "st13",
+   "status": "graded",
+   "at": "2026-10-11T14:35",
+   "score": 81
+  },
+  {
+   "id": "e14",
+   "studentId": "st14",
+   "status": "graded",
+   "at": "2026-10-09T15:42",
+   "score": 90
+  },
+  {
+   "id": "e15",
+   "studentId": "st15",
+   "status": "graded",
+   "at": "2026-10-10T16:49",
+   "score": 74
+  },
+  {
+   "id": "e16",
+   "studentId": "st16",
+   "status": "graded",
+   "at": "2026-10-11T09:56",
+   "score": 86
+  },
+  {
+   "id": "e17",
+   "studentId": "st17",
+   "status": "graded",
+   "at": "2026-10-09T10:03",
+   "score": 93
+  },
+  {
+   "id": "e18",
+   "studentId": "st18",
+   "status": "graded",
+   "at": "2026-10-10T11:10",
+   "score": 79
+  },
+  {
+   "id": "e19",
+   "studentId": "st19",
+   "status": "missing"
+  },
+  {
+   "id": "e20",
+   "studentId": "st20",
+   "status": "missing"
+  },
+  {
+   "id": "e21",
+   "studentId": "st21",
+   "status": "missing"
+  },
+  {
+   "id": "e22",
+   "studentId": "st22",
+   "status": "missing"
+  },
+  {
+   "id": "e23",
+   "studentId": "st23",
+   "status": "missing"
+  },
+  {
+   "id": "e24",
+   "studentId": "st24",
+   "status": "missing"
+  }
+ ],
+ "sqlScores": [
+  96,
+  88,
+  91,
+  84,
+  79,
+  93,
+  87,
+  90,
+  82,
+  95,
+  85,
+  89,
+  92,
+  76,
+  94,
+  88,
+  81,
+  97,
+  86,
+  90,
+  83,
+  91,
+  87,
+  78
+ ],
+ "footer": "SubmitHub · Fall 2026 · All times shown in Eastern Time"
+}

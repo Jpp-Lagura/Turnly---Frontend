@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useSubmissionsStore } from '~/stores/submission'
+import { useSubmissionsStore } from '~/stores/submissions'
 
-definePageMeta({ layout: 'student-sidebar', middleware: 'auth', role: 'student' })
+definePageMeta({ middleware: 'auth', role: 'student' })
 
 const store = useSubmissionsStore()
 const { query, course, status, dateRangeId } = storeToRefs(store)
@@ -175,6 +175,9 @@ const banner = computed(() => store.needsRevision[0])
       timestamps are always saved.
     </p>
     <p class="foot-brand">SubmitHub · Fall 2026 · All times shown in Eastern Time</p>
+
+    <StudentSubmissionsModals />
   </div>
 </template>
+
 <style src="~/assets/css/student-submission.css" scoped></style>

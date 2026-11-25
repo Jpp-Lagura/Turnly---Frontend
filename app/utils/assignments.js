@@ -26,7 +26,7 @@ export const STATUS_META = {
   }
 }
 
-export function formatDate(date, options = {}) {
+export function formatAssignmentDate(date, options = {}) {
   if (!date) return '-'
 
   return new Date(date).toLocaleDateString('en-US', {
@@ -56,7 +56,7 @@ export function initials(name = '') {
   return name
     .split(' ')
     .filter(Boolean)
-    .map(word => word[0])
+    .map((word) => word[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
@@ -67,6 +67,5 @@ export function isLate(assignment) {
     return false
   }
 
-  return new Date(assignment.submittedAt) >
-    new Date(assignment.dueDate)
+  return new Date(assignment.submittedAt) > new Date(assignment.dueDate)
 }

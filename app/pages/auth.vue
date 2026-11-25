@@ -1,11 +1,10 @@
 <script setup>
-import AuthPage from '~/components/auth_page.vue'
-
 definePageMeta({
   layout: false,
+  middleware: 'guest'
 })
 </script>
 
 <template>
-  <AuthPage />
+  <AuthCard />
 </template>

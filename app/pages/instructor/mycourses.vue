@@ -1,41 +1,105 @@
-<script setup lang="ts">
+<script setup>
+import { storeToRefs } from 'pinia'
+import { BookOpen, Plus } from 'lucide-vue-next'
+import { useInstructorCoursesStore } from '@/stores/instructor-courses'
+import '@/assets/css/instructor-courses.css'
+
 definePageMeta({
-  layout: 'instructor-sidebar',
+  middleware: 'auth',
   role: 'instructor',
 })
+
+const store = useInstructorCoursesStore()
+const {
+  search, tab, visibleCourses, activeCourses, archivedCourses, selectedCourseId, selectedCourse,
+  rosterRows, courseStudents, awaiting, dueSoon, stats, modal, modalStudent, modalCourse, modalAssignment, toast
+} = storeToRefs(store)
+
+const status = {
+  'needs-review': ['Needs review', 'tl-pill-amber'],
+  reviewed: ['Reviewed', 'tl-pill-green'],
+  'not-submitted': ['Not submitted', 'tl-pill-dark']
+}
+const footer = 'SubmitHub · Fall 2026 · All times shown in Eastern Time'
+
+useEscapeKey(() => store.closeModal())
 </script>
 
 <template>
-  <div class="page-wrap">
-    <Topbar />
+  <div class="tl-dashboard">
+    <section class="tl-hero">
+      <div>
+        <h1>My Courses</h1>
+        <p>Manage your courses, students, and teaching activity</p>
+      </div>
+      <button class="tl-btn tl-btn-dark" @click="store.openModal('create')"><Plus :size="14" /> Create Course</button>
+    </section>
 
-    <main class="main">
-      <header class="page-header">
-        <div>
-          <h1>My courses</h1>
-          <p>Manage your sections, assignments, and cohort progress.</p>
-        </div>
-      </header>
+    <InstructorStatsGrid :stats="stats" />
 
-      <section class="grid">
-        <article class="card">
-          <h3>CS 201 · Database Systems</h3>
-          <p>42 students enrolled</p>
-          <button class="btn-submit" type="button">Open section</button>
+    <nav class="tl-tabs" aria-label="Course status">
+      <button :class="{ 'tl-on': tab === 'active' }" @click="store.setTab('active')">Active courses ({{ activeCourses.length }})</button>
+      <button :class="{ 'tl-on': tab === 'archived' }" @click="store.setTab('archived')">Archived courses ({{ archivedCourses.length }})</button>
+    </nav>
+
+    <div class="tl-layout">
+      <!-- left: courses -->
+      <div class="tl-col">
+        <article
+          v-for="c in visibleCourses" :key="c.id" class="tl-card tl-side tl-course" tabindex="0"
+          :class="{ 'tl-selected': c.id === selectedCourseId && visibleCourses.length > 1 }"
+          @click="store.selectCourse(c.id)" @keydown.enter="store.selectCourse(c.id)"
+        >
+          <span class="tl-course-icon"><BookOpen :size="14" /></span>
+          <h3>{{ c.title }}</h3>
+          <p class="tl-meta">{{ c.code }} · {{ c.term }} · {{ c.section }}</p>
+          <p class="tl-teal">{{ c.students }} students · {{ c.publishedAssignments }} published assignments</p>
+          <button class="tl-link" @click.stop="store.openModal('manage-course', c.id)">Manage course →</button>
+        </article>
+        <p v-if="!visibleCourses.length" class="tl-card tl-side tl-empty">
+          {{ tab === 'active' ? 'No active courses yet. Create one to get started.' : 'No archived courses.' }}
+        </p>
+
+        <article v-if="dueSoon && selectedCourse" class="tl-card tl-side">
+          <span class="tl-pill tl-pill-amber"><span class="tl-dot" /> Due Soon</span>
+          <h3 class="tl-gap">{{ dueSoon.title }}</h3>
+          <p class="tl-meta">{{ selectedCourse.code }} · {{ dueSoon.submitted }} / {{ dueSoon.total }} submitted</p>
+          <p class="tl-meta">{{ dueSoon.due }}</p>
+          <button class="tl-btn tl-btn-dark tl-btn-block" @click="store.openModal('assignment', dueSoon.id)">View Assignment</button>
         </article>
 
-        <article class="card">
-          <h3>IT 401 · Network Security</h3>
-          <p>29 students enrolled</p>
-          <button class="btn-submit" type="button">Open section</button>
+        <article v-if="selectedCourse" class="tl-card tl-side">
+          <h3>Course access</h3>
+          <p class="tl-meta tl-gap">Enrollment code</p>
+          <button class="tl-code" title="Copy enrollment code" @click="store.copyCode()">{{ selectedCourse.enrollmentCode }}</button>
+          <p class="tl-meta">Share with students joining {{ selectedCourse.section }}.</p>
         </article>
+      </div>
 
-        <article class="card">
-          <h3>STAT 202 · Applied Statistics</h3>
-          <p>36 students enrolled</p>
-          <button class="btn-submit" type="button">Open section</button>
-        </article>
-      </section>
-    </main>
+      <!-- right: roster -->
+      <InstructorCoursesRosterCard
+        v-model:search="search"
+        :selected-course="selectedCourse"
+        :awaiting="awaiting"
+        :roster-rows="rosterRows"
+        :status-map="status"
+        @open-modal="(type, id) => store.openModal(type, id)"
+      />
+    </div>
+
+    <footer class="tl-footer">{{ footer }}</footer>
+
+    <InstructorCoursesModals
+      :modal="modal"
+      :selected-course="selectedCourse"
+      :modal-course="modalCourse"
+      :modal-assignment="modalAssignment"
+      :modal-student="modalStudent"
+      :course-students="courseStudents"
+      :status-map="status"
+      :store="store"
+    />
+
+    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
   </div>
 </template>

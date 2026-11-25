@@ -1,0 +1,34 @@
+/* Submissions page — shared styles live in instructor-dashboard.css */
+.tl-flat { border-bottom: 0; margin-bottom: 14px; }
+.tl-flat button { padding-bottom: 6px; }
+
+.tl-queue { padding: 20px; margin-bottom: 14px; }
+.tl-queue-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.tl-queue-head h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.tl-sub { margin: 0; font-size: 10px; color: var(--tl-muted); }
+.tl-queue-tools { display: flex; align-items: center; gap: 8px; }
+.tl-submission-search { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 1px solid var(--tl-border); border-radius: 8px; color: var(--tl-muted); }
+.tl-submission-search input { width: 140px; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tl-ink); font: inherit; font-size: 11px; }
+.tl-queue .tl-sort .tl-btn { height: 36px; padding: 0 14px; gap: 6px; }
+
+.tl-q-head, .tl-q-row { display: grid; grid-template-columns: 2.4fr .7fr 1.1fr 1.1fr .8fr .9fr; gap: 8px; align-items: center; }
+.tl-q-head { background: var(--tl-soft-2); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; font-size: 9px; font-weight: 500; color: #4b5068; }
+.tl-q-row { border: 1px solid var(--tl-border); border-radius: 8px; padding: 12px; margin-bottom: 8px; font-size: 9.5px; }
+.tl-q-row.tl-selected { background: var(--tl-soft); border-color: var(--tl-ink); }
+.tl-q-name b { display: block; font-size: 10.5px; font-weight: 600; margin-bottom: 3px; }
+.tl-q-name small { font-size: 9px; color: var(--tl-muted); }
+.tl-queue .tl-foot { margin-top: 12px; }
+
+.tl-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; scroll-margin-top: 80px; }
+.tl-detail { padding: 20px; }
+.tl-detail h3 { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.tl-status-line { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 10px; color: var(--tl-muted); }
+.tl-file-line { margin: 0 0 12px; font-size: 10.5px; }
+.tl-quote { margin: 0 0 12px; font-size: 10.5px; color: #4b5068; }
+.tl-hint { margin: 10px 0 18px; font-size: 10px; color: var(--tl-muted); }
+.tl-actions { display: flex; gap: 10px; }
+.tl-actions .tl-btn { height: 40px; }
+.tl-modal .tl-sub { margin-bottom: 12px; }
+.tl-modal .tl-textarea { margin-bottom: 0; }
+
+@media (max-width: 900px) { .tl-bottom { grid-template-columns: 1fr; } }

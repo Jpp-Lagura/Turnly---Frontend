@@ -1,14 +1,12 @@
 <script setup lang="ts">
 definePageMeta({
-  layout: 'instructor-sidebar',
+  middleware: 'auth',
   role: 'instructor',
 })
 </script>
 
 <template>
   <div class="page-wrap">
-    <Topbar />
-
     <main class="main">
       <header class="page-header">
         <div>

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import data from '~/data/grades.json'
+import { downloadBlob, toCsv } from '~/utils/download'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const day = (iso) => new Date(`${iso}T12:00:00`)
@@ -212,17 +213,11 @@ export const useGradesStore = defineStore('grades', {
       this.courseRows.forEach((r) =>
         rows.push([this.student?.name ?? '', r.name, r.code, r.gradedCount, r.total, r.avg ?? '', r.letter ?? ''])
       )
-      const csv = rows
-        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `grade-report-${this.semester.replace(/\s+/g, '-').toLowerCase()}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(
+        toCsv(rows),
+        `grade-report-${this.semester.replace(/\s+/g, '-').toLowerCase()}.csv`,
+        'text/csv;charset=utf-8'
+      )
     }
   }
 })

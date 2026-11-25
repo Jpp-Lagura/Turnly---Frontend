@@ -1,8 +1,9 @@
 import coursesData from '~/data/courses.json'
+import { useStudentDashboardStore } from '~/stores/student-dashboard'
 
 export const useCoursesStore = defineStore('courses', () => {
   const auth = useAuthStore()
-  const dash = useDashboardStore()
+  const dash = useStudentDashboardStore()
 
   const semester = coursesData.semester
   const allCourses = ref(coursesData.courses.map(c => ({ ...c })))

@@ -1,16 +1,5 @@
 {
-  "user": { "name": "John Paul Lagura", "initials": "JP", "role": "Student", "notifications": 4 },
-  "workspace": "Fall semester 2026",
   "timezoneLabel": "ET",
-  "nav": [
-    { "label": "Dashboard",   "icon": "dashboard",   "active": false },
-    { "label": "My Courses",  "icon": "courses",     "active": false },
-    { "label": "Assignments", "icon": "assignments", "active": false },
-    { "label": "Submissions", "icon": "submissions", "active": true  },
-    { "label": "Grades",      "icon": "grades",      "active": false },
-    { "label": "Calendar",    "icon": "calendar",    "active": false },
-    { "label": "Settings",    "icon": "settings",    "active": false }
-  ],
   "dateRanges": [
     { "id": "oct",  "label": "Oct 1–13, 2026", "start": "2026-10-01T00:00", "end": "2026-10-13T23:59" },
     { "id": "sep",  "label": "Sep 1–30, 2026", "start": "2026-09-01T00:00", "end": "2026-09-30T23:59" },

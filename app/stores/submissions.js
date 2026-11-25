@@ -1,14 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import data from '~/data/submission.json'
+import { downloadBlob } from '~/utils/download'
 
 const AWAITING = ['Submitted', 'Late']
 
 export const useSubmissionsStore = defineStore('submissions', () => {
   /* ---------- state ---------- */
-  const user = ref(data.user)
-  const workspace = ref(data.workspace)
-  const nav = ref(data.nav)
   const dateRanges = ref(data.dateRanges)
   const items = ref(data.submissions)
   const statusMeta = data.statusMeta
@@ -116,13 +114,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
 
   function download(item) {
     // placeholder file – swap for a real API URL
-    const blob = new Blob([`Placeholder for ${item.file}`], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = item.file
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(`Placeholder for ${item.file}`, item.file)
     notify(`Downloading ${item.file}`)
   }
 
@@ -133,7 +125,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   })
 
   return {
-    user, workspace, nav, dateRanges, items,
+    dateRanges, items,
     query, course, status, dateRangeId, newestFirst, page, pageSize, modal, toast,
     activeRange, inRange, courses, statuses, filtered, paged, totalPages,
     showingFrom, showingTo, stats, summary, needsRevision, modalItem, modalType,

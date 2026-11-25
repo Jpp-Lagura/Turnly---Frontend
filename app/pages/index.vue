@@ -4,10 +4,18 @@ import {
   UserPlus, FileUp, Award, Zap, Star, ArrowRight,
   Instagram, Linkedin, Twitter
 } from 'lucide-vue-next'
+import {
+  LANDING_FEATURES,
+  LANDING_STEPS,
+  LANDING_STATS,
+  LANDING_TESTIMONIALS
+} from '~/constants/landing'
 
 definePageMeta({
   layout: 'landing'
 })
+
+const ICONS = { Upload, Bell, MessageSquareText, TrendingUp, UserPlus, FileUp, Award }
 </script>
 
 <template>
@@ -111,36 +119,12 @@ definePageMeta({
       <p class="section-sub">A smarter way to manage coursework, from start to finish.</p>
 
       <div class="feature-grid">
-        <div class="feature-card">
-          <div class="feature-icon icon-purple">
-            <Upload :size="18" />
+        <div v-for="feature in LANDING_FEATURES" :key="feature.title" class="feature-card">
+          <div class="feature-icon" :class="feature.iconClass">
+            <component :is="ICONS[feature.icon]" :size="18" />
           </div>
-          <h3>Easy File Upload</h3>
-          <p>Drag, drop, done. Submit documents, slides, and images anywhere in just a few clicks.</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon icon-green">
-            <Bell :size="18" />
-          </div>
-          <h3>Deadline Reminders</h3>
-          <p>Know what's due and when. Timely reminders help you stay ahead.</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon icon-blue">
-            <MessageSquareText :size="18" />
-          </div>
-          <h3>Instant Feedback and Grades</h3>
-          <p>Get clear, actionable feedback and see your grades as soon as they're ready.</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon icon-orange">
-            <TrendingUp :size="18" />
-          </div>
-          <h3>Progress Tracking</h3>
-          <p>See the bigger picture with a simple overview of every course and assignment.</p>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.description }}</p>
         </div>
       </div>
     </section>
@@ -152,45 +136,21 @@ definePageMeta({
       <p class="section-sub">No complicated setup. Just a better way to work together.</p>
 
       <div class="steps-grid">
-        <div class="step-card">
+        <div v-for="step in LANDING_STEPS" :key="step.title" class="step-card">
           <div class="step-icon">
-            <UserPlus :size="20" />
+            <component :is="ICONS[step.icon]" :size="20" />
           </div>
-          <h3>Create Account</h3>
-          <p>Join as a student or instructor and bring your courses into one workspace.</p>
-        </div>
-
-        <div class="step-card">
-          <div class="step-icon">
-            <FileUp :size="20" />
-          </div>
-          <h3>Submit Assignment</h3>
-          <p>Find your assignment, upload your work, and get a submission receipt.</p>
-        </div>
-
-        <div class="step-card">
-          <div class="step-icon">
-            <Award :size="20" />
-          </div>
-          <h3>Get Graded</h3>
-          <p>Receive personalized feedback, track your results, and keep moving forward.</p>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.description }}</p>
         </div>
       </div>
     </section>
 
     <!-- STATS -->
     <section class="stats">
-      <div class="stat">
-        <div class="stat-number">10,000+</div>
-        <div class="stat-label">Submissions</div>
-      </div>
-      <div class="stat">
-        <div class="stat-number">500+</div>
-        <div class="stat-label">Instructors</div>
-      </div>
-      <div class="stat">
-        <div class="stat-number">98%</div>
-        <div class="stat-label">On-Time Rate</div>
+      <div v-for="stat in LANDING_STATS" :key="stat.label" class="stat">
+        <div class="stat-number">{{ stat.number }}</div>
+        <div class="stat-label">{{ stat.label }}</div>
       </div>
     </section>
 
@@ -201,50 +161,16 @@ definePageMeta({
       <p class="section-sub">For the people learning, teaching, and doing the work.</p>
 
       <div class="testimonial-grid">
-        <div class="testimonial-card">
+        <div v-for="item in LANDING_TESTIMONIALS" :key="item.name" class="testimonial-card">
           <div class="stars" aria-label="5 out of 5 stars">
             <Star v-for="n in 5" :key="n" :size="14" />
           </div>
-          <p class="testimonial-text">
-            "I finally have one place for every deadline. Uploading my work takes seconds, not a dozen tabs."
-          </p>
+          <p class="testimonial-text">{{ item.quote }}</p>
           <div class="testimonial-author">
-            <span class="avatar-photo" style="background:#f2b8b5;">MC</span>
+            <span class="avatar-photo" :style="{ background: item.avatarBg }">{{ item.initials }}</span>
             <div>
-              <div class="author-name">Maya Chen</div>
-              <div class="author-role">Computer Science student</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-card">
-          <div class="stars" aria-label="5 out of 5 stars">
-            <Star v-for="n in 5" :key="n" :size="14" />
-          </div>
-          <p class="testimonial-text">
-            "Less time chasing files, more time giving useful feedback. My students always know where they stand."
-          </p>
-          <div class="testimonial-author">
-            <span class="avatar-photo" style="background:#c9b6f2;">EB</span>
-            <div>
-              <div class="author-name">Dr. Elena Brooks</div>
-              <div class="author-role">Computer Science instructor</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-card">
-          <div class="stars" aria-label="5 out of 5 stars">
-            <Star v-for="n in 5" :key="n" :size="14" />
-          </div>
-          <p class="testimonial-text">
-            "The progress view keeps me motivated, and I never have to wonder whether my assignment went through."
-          </p>
-          <div class="testimonial-author">
-            <span class="avatar-photo" style="background:#b6d4f2;">AR</span>
-            <div>
-              <div class="author-name">Alex Rivera</div>
-              <div class="author-role">Design student</div>
+              <div class="author-name">{{ item.name }}</div>
+              <div class="author-role">{{ item.role }}</div>
             </div>
           </div>
         </div>

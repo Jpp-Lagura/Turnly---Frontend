@@ -12,6 +12,7 @@ export default defineNuxtConfig({
   css: [
     '~/assets/css/sidebar-layout.css', // color variables
     '~/assets/css/main.css',           // resets + base typography
+    '~/assets/css/dark-theme.css',     // global dark mode overrides
   ],
 
   vite: {

@@ -11,7 +11,7 @@ function resolveStatus(item) {
   return 'pending'
 }
 
-export const useDashboardStore = defineStore('dashboard', () => {
+export const useStudentDashboardStore = defineStore('student-dashboard', () => {
   const auth = useAuthStore()
 
   // Raw list of everyone's assignments. Never use this in the UI.

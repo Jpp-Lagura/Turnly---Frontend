@@ -131,10 +131,12 @@ export const useSettingsStore = defineStore('settings', {
       this.applyTheme(this.saved.appearance.theme)
     },
 
-    /* Theme: previews live while editing, reverts on Cancel. */
+    /* Theme: applies immediately across the app and persists across pages. */
     setTheme(theme) {
       this.draft.appearance.theme = theme
+      this.saved.appearance.theme = theme
       this.applyTheme(theme)
+      this.persist()
     },
 
     applyTheme(theme) {

@@ -1,58 +1,95 @@
-<script setup lang="ts">
+<script setup>
+import { storeToRefs } from 'pinia'
+import { Plus } from 'lucide-vue-next'
+import { useInstructorDashboardStore } from '@/stores/instructor-dashboard'
+import '@/assets/css/instructor-dashboard.css'
+
 definePageMeta({
-  layout: 'instructor-sidebar',
+  middleware: 'auth',
   role: 'instructor',
 })
+
+const store = useInstructorDashboardStore()
+const {
+  user, today, course, overviewLabel, stats, assignments,
+  pending, selected, selectedId, position, toReviewCount, reviewMeta, draft,
+  monthLabel, calendarCells, calendar, footer, toast
+} = storeToRefs(store)
+
+const pct = (a) => `${Math.round((a.submitted / a.total) * 100)}%`
 </script>
 
 <template>
-  <div class="page-wrap">
-    <Topbar />
+  <div class="tl-dashboard">
+    <section class="tl-hero">
+      <div>
+        <h1>Good morning, {{ user.greetingName }}!</h1>
+        <p>{{ today.label }} · {{ toReviewCount }} submissions need your feedback.</p>
+      </div>
+      <button class="tl-btn tl-btn-dark"><Plus :size="14" /> Create Assignment</button>
+    </section>
 
-    <main class="main">
-      <header class="page-header">
-        <div>
-          <h1>Instructor dashboard</h1>
-          <p>Track class activity, submissions, and upcoming work.</p>
-        </div>
-      </header>
+    <InstructorCourseBanner :course="course" section-class="tl-course" />
 
-      <section class="stats-grid">
-        <div class="stat-card stat-indigo">
-          <div class="stat-top">
-            <span class="stat-label">Courses</span>
+    <div class="tl-section-label">{{ overviewLabel }}</div>
+    <InstructorStatsGrid :stats="stats" />
+
+    <div class="tl-columns">
+      <!-- Left -->
+      <div class="tl-col">
+        <section class="tl-card tl-panel">
+          <div class="tl-panel-head"><h2>Your Assignments</h2><span>{{ assignments.length }} published</span></div>
+          <article v-for="a in assignments" :key="a.id" class="tl-assign">
+            <div class="tl-assign-top">
+              <b>{{ a.title }}</b>
+              <span class="tl-pill tl-pill-green"><span class="tl-dot" /> {{ a.status }}</span>
+            </div>
+            <div class="tl-due">Due {{ a.due }}</div>
+            <div class="tl-progress-row"><span>{{ a.submitted }} / {{ a.total }} submitted</span><span>{{ a.graded }} graded</span></div>
+            <div class="tl-bar"><i :style="{ width: pct(a) }" /></div>
+          </article>
+        </section>
+
+        <section class="tl-card tl-panel">
+          <div class="tl-panel-head"><h2>Submissions to Review</h2><span class="tl-pill tl-pill-dark">{{ toReviewCount }} new</span></div>
+          <p class="tl-sub">{{ reviewMeta.listSubtitle }}</p>
+          <div class="tl-rows">
+            <article v-for="s in pending" :key="s.id" class="tl-row" :class="{ 'tl-selected': s.id === selectedId }">
+              <span class="tl-avatar">{{ s.initials }}</span>
+              <div class="tl-row-info"><b>{{ s.name }}</b><small>{{ s.short }} · {{ s.format }}</small></div>
+              <span class="tl-pill tl-pill-amber"><span class="tl-dot" /> Needs review</span>
+              <button v-if="s.id === selectedId" class="tl-btn tl-btn-dark">Reviewing</button>
+              <button v-else class="tl-btn" @click="store.select(s.id)">Review</button>
+            </article>
           </div>
-          <div class="stat-number">6</div>
-          <div class="stat-sub">Active this term</div>
-        </div>
+        </section>
+      </div>
 
-        <div class="stat-card stat-amber">
-          <div class="stat-top">
-            <span class="stat-label">Pending reviews</span>
-          </div>
-          <div class="stat-number">18</div>
-          <div class="stat-sub">Needs attention</div>
-        </div>
+      <!-- Right -->
+      <div class="tl-col">
+        <InstructorDashboardReviewPanel
+          v-if="selected"
+          :selected="selected"
+          :position="position"
+          :to-review-count="toReviewCount"
+          :review-meta="reviewMeta"
+          :draft="draft"
+          @update-draft="store.setDraft"
+          @publish="store.publishGrade()"
+          @save-draft="store.saveDraft()"
+        />
 
-        <div class="stat-card stat-green">
-          <div class="stat-top">
-            <span class="stat-label">Submissions</span>
-          </div>
-          <div class="stat-number">142</div>
-          <div class="stat-sub">Across all classes</div>
-        </div>
-      </section>
+        <InstructorDashboardCalendarCard
+          :month-label="monthLabel"
+          :today="today"
+          :calendar-cells="calendarCells"
+          :deadlines="calendar.deadlines"
+        />
+      </div>
+    </div>
 
-      <section class="card">
-        <div class="card-header">
-          <h2>Today’s priorities</h2>
-        </div>
-        <ul>
-          <li>Review 5 overdue assignments from Database Systems.</li>
-          <li>Post feedback for the Research Methods proposal workshop.</li>
-          <li>Confirm the weekly office hour schedule.</li>
-        </ul>
-      </section>
-    </main>
+    <footer class="tl-footer">{{ footer }}</footer>
+
+    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
   </div>
 </template>
