@@ -10,6 +10,7 @@ definePageMeta({
 })
 
 const store = useInstructorCoursesStore()
+await store.load()
 const {
   search, tab, visibleCourses, activeCourses, archivedCourses, selectedCourseId, selectedCourse,
   rosterRows, courseStudents, awaiting, dueSoon, stats, modal, modalStudent, modalCourse, modalAssignment, toast

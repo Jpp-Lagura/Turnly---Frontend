@@ -1,10 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import raw from '~/data/assignments.json'
-import coursesData from '~/data/courses.json'
+import { apiFetch } from '~/utils/api'
 import { useAuthStore } from '~/stores/auth'
-
-const COURSE_NAMES = Object.fromEntries(coursesData.courses.map((c) => [c.code, c.name]))
 
 const NOT_SUBMITTED = ['pending', 'due-soon', 'overdue']
 const SUBMITTED = ['submitted', 'needs-revision', 'late', 'graded']
@@ -33,13 +30,33 @@ const SORTERS = {
 export const useAssignmentsStore = defineStore('assignments', () => {
   const auth = useAuthStore()
 
-  const all = ref((raw.assignments ?? []).map((a) => ({ ...a })))
+  const all = ref([])
+  const courseNames = ref({})
+  const semester = ref('')
   const tab = ref('all')
   const search = ref('')
   const course = ref('')
   const sort = ref('due-desc')
   const page = ref(1)
   const pageSize = 10
+
+  async function load() {
+    const [assignments, catalog] = await Promise.all([
+      apiFetch('assignments'),
+      apiFetch('course-catalog'),
+    ])
+
+    if (!Array.isArray(assignments)) {
+      throw new TypeError('The assignments API response must be an array.')
+    }
+    if (!catalog || !Array.isArray(catalog.courses) || typeof catalog.semester !== 'string') {
+      throw new TypeError('The course catalog API response is invalid.')
+    }
+
+    all.value = assignments.map((assignment) => ({ ...assignment }))
+    courseNames.value = Object.fromEntries(catalog.courses.map((course) => [course.code, course.name]))
+    semester.value = catalog.semester
+  }
 
   // Only the logged-in student's assignments
   const rows = computed(() => {
@@ -51,7 +68,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
         ...a,
         due: new Date(a.dueDate),
         points: a.maxGrade ?? 100,
-        courseName: a.courseName || COURSE_NAMES[a.courseCode] || '',
+        courseName: a.courseName || courseNames.value[a.courseCode] || '',
       }))
   })
 
@@ -104,7 +121,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
   }
 
   return {
-    rows, tabs, tab, search, course, sort, page, pageSize, pageCount,
+    rows, tabs, tab, search, course, sort, page, pageSize, pageCount, semester, load,
     courseOptions, filtered, paged, notSubmitted, needsRevision, submit,
   }
 })

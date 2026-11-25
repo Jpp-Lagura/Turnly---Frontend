@@ -1,10 +1,19 @@
 import { defineStore } from 'pinia'
-import data from '@/data/instructor-dashboard.json'
+import { apiFetch } from '~/utils/api'
 
 export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
   state: () => ({
-    ...structuredClone(data),
-    selectedId: data.submissions[0]?.id ?? null,
+    loaded: false,
+    user: {},
+    today: {},
+    course: {},
+    overviewLabel: '',
+    assignments: [],
+    reviewMeta: {},
+    submissions: [],
+    calendar: { deadlines: [] },
+    footer: '',
+    selectedId: null,
     drafts: {}, // { [submissionId]: { score, feedback } }
     toast: ''
   }),
@@ -41,6 +50,26 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
   },
 
   actions: {
+    async load() {
+      if (this.loaded) return
+      const data = await apiFetch('instructor-dashboard')
+      if (!data || !Array.isArray(data.assignments) || !Array.isArray(data.submissions) || !data.today) {
+        throw new TypeError('The instructor dashboard API response is invalid.')
+      }
+
+      this.user = data.user
+      this.today = data.today
+      this.course = data.course
+      this.overviewLabel = data.overviewLabel
+      this.assignments = data.assignments
+      this.reviewMeta = data.reviewMeta
+      this.submissions = data.submissions
+      this.calendar = data.calendar
+      this.footer = data.footer
+      this.selectedId = this.submissions[0]?.id ?? null
+      this.loaded = true
+    },
+
     select(id) { this.selectedId = id },
     setDraft(patch) {
       this.drafts[this.selectedId] = { ...this.draft, ...patch }

@@ -6,6 +6,7 @@ import { useSubmissionsStore } from '~/stores/submissions'
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const store = useSubmissionsStore()
+await store.load()
 const { query, course, status, dateRangeId } = storeToRefs(store)
 
 const cards = computed(() => {

@@ -1,14 +1,19 @@
 import { defineStore } from 'pinia'
-import data from '@/data/instructor-courses.json'
+import { apiFetch } from '~/utils/api'
 
 let uid = 100
 
 export const useInstructorCoursesStore = defineStore('instructor-courses', {
   state: () => ({
-    ...structuredClone(data),
+    loaded: false,
+    workspace: '',
+    courses: [],
+    assignments: [],
+    students: [],
+    footer: '',
     tab: 'active', // 'active' | 'archived'
     search: '',
-    selectedCourseId: data.courses[0]?.id ?? null,
+    selectedCourseId: null,
     modal: null, // { type: 'create' | 'manage-course' | 'view-student' | 'roster' | 'assignment', id? }
     toast: ''
   }),
@@ -45,6 +50,22 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
   },
 
   actions: {
+    async load() {
+      if (this.loaded) return
+      const data = await apiFetch('instructor-courses')
+      if (!data || !Array.isArray(data.courses) || !Array.isArray(data.assignments) || !Array.isArray(data.students)) {
+        throw new TypeError('The instructor courses API response is invalid.')
+      }
+
+      this.workspace = data.workspace
+      this.courses = data.courses
+      this.assignments = data.assignments
+      this.students = data.students
+      this.footer = data.footer
+      this.selectedCourseId = this.courses[0]?.id ?? null
+      this.loaded = true
+    },
+
     setTab(t) {
       this.tab = t
       this.keepSelectionVisible()

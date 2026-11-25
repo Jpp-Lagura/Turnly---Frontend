@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import defaults from '~/data/settings.json'
+import { apiFetch } from '~/utils/api'
 import { formatDate, formatTime } from '~/utils/datetime'
 
 const clone = (v) => JSON.parse(JSON.stringify(v))
@@ -9,6 +9,21 @@ const SAMPLE = '2026-10-13T14:18:00Z'
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const passwordOk = (p) => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p)
+let themeTransitionTimer
+
+const emptyPreferences = () => ({
+  profile: { firstName: '', lastName: '', displayName: '', email: '', avatar: null },
+  workspace: { semester: '' },
+  appearance: { theme: 'light', timezone: 'UTC', dateFormat: 'mdy-short', timeFormat: '12h' },
+  notifications: {
+    assignmentReminders: false,
+    gradePosted: false,
+    instructorFeedback: false,
+    courseAnnouncements: false,
+    remindBefore: '1-day',
+    delivery: 'in-app'
+  }
+})
 
 export const useSettingsStore = defineStore('settings', {
   state: () => ({
@@ -18,12 +33,19 @@ export const useSettingsStore = defineStore('settings', {
     hasSaved: false,
     savedAt: null,
 
-    saved: clone(defaults.preferences), // what is applied
-    draft: clone(defaults.preferences), // what the form edits
-    account: clone(defaults.account),
-
-    semesters: defaults.semesters,
-    options: defaults.options
+    saved: emptyPreferences(),
+    draft: emptyPreferences(),
+    account: { role: 'Student', passwordChangedAt: null, twoFactor: false, sessions: [] },
+    semesters: [],
+    options: {
+      themes: [],
+      timezones: [],
+      dateFormats: [],
+      timeFormats: [],
+      notificationTypes: [],
+      remindBefore: [],
+      delivery: []
+    }
   }),
 
   getters: {
@@ -75,9 +97,36 @@ export const useSettingsStore = defineStore('settings', {
   },
 
   actions: {
-    /* Call once on the client (onMounted). */
-    load() {
+    setIdentity(user) {
+      if (!user) return
+      const nameParts = user.name.trim().split(/\s+/)
+      const profile = {
+        ...this.saved.profile,
+        firstName: nameParts.shift() ?? '',
+        lastName: nameParts.join(' '),
+        displayName: user.name,
+        email: user.email,
+      }
+
+      this.userId = user.id
+      this.account.role = user.role === 'instructor' ? 'Instructor' : 'Student'
+      this.saved.profile = profile
+      this.draft.profile = clone(profile)
+    },
+
+    async load() {
       if (!import.meta.client || this.loaded) return
+      const defaults = await apiFetch('settings')
+      if (!defaults?.preferences || !defaults.account || !defaults.options || !Array.isArray(defaults.semesters)) {
+        throw new TypeError('The settings API response is invalid.')
+      }
+
+      this.saved = clone(defaults.preferences)
+      this.draft = clone(defaults.preferences)
+      this.account = clone(defaults.account)
+      this.semesters = defaults.semesters
+      this.options = defaults.options
+
       try {
         const raw = localStorage.getItem(KEY(this.userId))
         if (raw) {
@@ -95,7 +144,7 @@ export const useSettingsStore = defineStore('settings', {
         /* ignore corrupted storage and keep defaults */
       }
       this.loaded = true
-      this.applyTheme(this.saved.appearance.theme)
+      this.applyTheme(this.saved.appearance.theme, false)
     },
 
     persist() {
@@ -122,7 +171,7 @@ export const useSettingsStore = defineStore('settings', {
       this.savedAt = new Date().toISOString()
       this.hasSaved = true
       this.persist()
-      this.applyTheme(next.appearance.theme)
+      this.applyTheme(next.appearance.theme, false)
       return true
     },
 
@@ -139,12 +188,20 @@ export const useSettingsStore = defineStore('settings', {
       this.persist()
     },
 
-    applyTheme(theme) {
+    applyTheme(theme, animate = true) {
       if (!import.meta.client) return
-      const dark =
-        theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
       const el = document.documentElement
-      el.dataset.theme = dark ? 'dark' : 'light'
+      clearTimeout(themeTransitionTimer)
+      if (animate) {
+        el.classList.add('theme-transition')
+        themeTransitionTimer = setTimeout(() => {
+          el.classList.remove('theme-transition')
+          themeTransitionTimer = null
+        }, 320)
+      } else {
+        el.classList.remove('theme-transition')
+      }
+      el.dataset.theme = theme === 'light' ? 'light' : 'dark'
       el.dataset.themePref = theme
     },
 

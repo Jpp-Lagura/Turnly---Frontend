@@ -1,15 +1,31 @@
-import coursesData from '~/data/courses.json'
+import { ref, computed } from 'vue'
+import { apiFetch } from '~/utils/api'
 import { useStudentDashboardStore } from '~/stores/student-dashboard'
 
 export const useCoursesStore = defineStore('courses', () => {
   const auth = useAuthStore()
   const dash = useStudentDashboardStore()
 
-  const semester = coursesData.semester
-  const allCourses = ref(coursesData.courses.map(c => ({ ...c })))
+  const semester = ref('')
+  const allCourses = ref([])
+  const loaded = ref(false)
 
   const search = ref('')
   const filter = ref('all') // 'all' | 'in-progress' | 'completed'
+
+  async function load() {
+    if (loaded.value) return
+    const [courseList] = await Promise.all([
+      apiFetch('courses'),
+      dash.fetchAll(),
+    ])
+    if (!Array.isArray(courseList)) {
+      throw new TypeError('The courses API response must be an array.')
+    }
+    allCourses.value = courseList.map(course => ({ ...course }))
+    semester.value = dash.semester
+    loaded.value = true
+  }
 
   // Only this student's courses, plus derived fields
   const enrolled = computed(() => {
@@ -41,5 +57,5 @@ export const useCoursesStore = defineStore('courses', () => {
     })
   })
 
-  return { semester, search, filter, enrolled, inProgress, completed, filters, visible }
+  return { semester, search, filter, enrolled, inProgress, completed, filters, visible, load }
 })

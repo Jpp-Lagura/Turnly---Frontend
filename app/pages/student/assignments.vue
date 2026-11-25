@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useAssignmentsStore } from '~/stores/assignments'
-import coursesData from '~/data/courses.json'
 
 definePageMeta({ role: 'student', middleware: 'auth' })
 
 const store = useAssignmentsStore()
-const semester = coursesData.semester
+await store.load()
+const semester = computed(() => store.semester)
 
 /* "Today" for labels like "Due tonight" / "2 days overdue".
    Set USE_DEMO_DATE to false to use the real date. */

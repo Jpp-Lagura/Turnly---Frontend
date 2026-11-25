@@ -115,9 +115,20 @@
 .gr-cols { position: relative; display: flex; }
 .gr-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .gr-bar-area { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: var(--chart-h); }
-.gr-bar { position: relative; width: 56%; max-width: 64px; background: var(--teal); border-radius: 6px 6px 0 0; }
+.gr-bar {
+  position: relative; width: 56%; max-width: 64px; background: var(--teal); border-radius: 6px 6px 0 0;
+  transform-origin: bottom; animation: gr-bar-grow 680ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes gr-bar-grow {
+  from { transform: scaleY(0); opacity: .5; }
+  to { transform: scaleY(1); opacity: 1; }
+}
 .gr-bar-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; }
 .gr-bar-x { margin-top: 10px; color: var(--muted); font-size: 9.5px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-bar { animation: none; }
+}
 
 .gr-list { margin: 0; padding: 4px 20px 18px; list-style: none; }
 .gr-list li {

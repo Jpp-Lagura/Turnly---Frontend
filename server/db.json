@@ -1,0 +1,1910 @@
+{
+  "assignments": [
+    {
+      "id": 1,
+      "userId": 1,
+      "title": "Group project proposal",
+      "courseCode": "RES 110",
+      "courseName": "Research Methods",
+      "dueDate": "2026-10-16T23:59:00",
+      "status": "pending",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Draft a one-page proposal outlining your group's research question, method and timeline."
+    },
+    {
+      "id": 2,
+      "userId": 1,
+      "title": "Wireframe exploration",
+      "courseCode": "DESIGN 210",
+      "courseName": "Interaction Design",
+      "dueDate": "2026-10-13T23:59:00",
+      "status": "due-soon",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Explore how layout and hierarchy shape a student's course-planning experience. Turn your ideas into low-fidelity wireframes.",
+      "instructions": [
+        "Create three different layout concepts.",
+        "Annotate navigation and key decisions.",
+        "Include a short rationale (250–400 words).",
+        "Export your wireframes and rationale as one PDF."
+      ],
+      "files": [
+        {
+          "name": "Wireframe-brief.pdf",
+          "size": "240 KB",
+          "url": "/files/Wireframe-brief.pdf"
+        },
+        {
+          "name": "Evaluation-rubric.pdf",
+          "size": "128 KB",
+          "url": "/files/Evaluation-rubric.pdf"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "userId": 1,
+      "title": "Database design report",
+      "courseCode": "CS 201",
+      "courseName": "Database Systems",
+      "dueDate": "2026-10-13T23:59:00",
+      "status": "submitted",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-12T14:30:00",
+      "fileName": "database-design-report.pdf",
+      "feedback": null,
+      "description": "Document the ER model and normalization decisions for the course project database."
+    },
+    {
+      "id": 4,
+      "userId": 1,
+      "title": "Problem set 3",
+      "courseCode": "STAT 202",
+      "courseName": "Applied Statistics",
+      "dueDate": "2026-10-11T23:59:00",
+      "status": "overdue",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": null,
+      "fileName": null,
+      "feedback": null,
+      "description": "Complete the probability and sampling exercises from chapters 5 and 6."
+    },
+    {
+      "id": 5,
+      "userId": 1,
+      "title": "Interface critique",
+      "courseCode": "DESIGN 210",
+      "courseName": "Interaction Design",
+      "dueDate": "2026-10-10T23:59:00",
+      "status": "needs-revision",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-09T16:10:00",
+      "fileName": "interface-critique.pdf",
+      "feedback": {
+        "text": "Good start. Please back each heuristic with a screenshot and revise.",
+        "by": "Ms. Rivera",
+        "date": "2026-10-11T09:00:00"
+      },
+      "description": "Critique an existing interface using the heuristics covered in class, then revise based on feedback."
+    },
+    {
+      "id": 6,
+      "userId": 1,
+      "title": "Data exercise 2",
+      "courseCode": "STAT 202",
+      "courseName": "Applied Statistics",
+      "dueDate": "2026-10-09T23:59:00",
+      "status": "late",
+      "grade": null,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-10T08:15:00",
+      "fileName": "data-exercise-2.zip",
+      "feedback": null,
+      "description": "Clean and summarize the provided dataset and report your key findings."
+    },
+    {
+      "id": 7,
+      "userId": 1,
+      "title": "SQL practice",
+      "courseCode": "CS 201",
+      "courseName": "Database Systems",
+      "dueDate": "2026-10-08T23:59:00",
+      "status": "graded",
+      "grade": 92,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-07T15:00:00",
+      "fileName": "sql-practice.pdf",
+      "feedback": {
+        "text": "Excellent work! Your queries are clean and well organized.",
+        "by": "Mr. Anderson",
+        "date": "2026-10-09T10:00:00"
+      },
+      "description": "Write queries covering joins, aggregation and subqueries."
+    },
+    {
+      "id": 8,
+      "userId": 1,
+      "title": "Literature review",
+      "courseCode": "RES 110",
+      "courseName": "Research Methods",
+      "dueDate": "2026-10-06T23:59:00",
+      "status": "graded",
+      "grade": 88,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-05T12:20:00",
+      "fileName": "literature-review.pdf",
+      "feedback": {
+        "text": "Strong synthesis of sources. Tighten the conclusion.",
+        "by": "Dr. Patel",
+        "date": "2026-10-07T11:00:00"
+      },
+      "description": "Summarize and compare five peer-reviewed sources on your chosen topic."
+    },
+    {
+      "id": 9,
+      "userId": 1,
+      "title": "Network audit",
+      "courseCode": "IT 401",
+      "courseName": "Network Security",
+      "dueDate": "2026-10-05T23:59:00",
+      "status": "graded",
+      "grade": 94,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-04T18:45:00",
+      "fileName": "network-audit.pdf",
+      "feedback": {
+        "text": "Thorough findings and practical recommendations.",
+        "by": "Mr. Lee",
+        "date": "2026-10-06T09:30:00"
+      },
+      "description": "Audit the lab network and report vulnerabilities with recommended fixes."
+    },
+    {
+      "id": 10,
+      "userId": 1,
+      "title": "Critical response",
+      "courseCode": "ENG 105",
+      "courseName": "Academic Writing",
+      "dueDate": "2026-10-02T23:59:00",
+      "status": "graded",
+      "grade": 86,
+      "maxGrade": 100,
+      "submittedAt": "2026-10-01T13:00:00",
+      "fileName": "critical-response.docx",
+      "feedback": {
+        "text": "Clear argument. Watch your paragraph transitions.",
+        "by": "Ms. Brooks",
+        "date": "2026-10-03T10:00:00"
+      },
+      "description": "Write a critical response to the assigned reading."
+    }
+  ],
+  "courses": [
+    {
+      "id": 1,
+      "code": "DESIGN 210",
+      "name": "Interaction Design",
+      "instructor": "Prof. Sofia Rivera",
+      "icon": "layout",
+      "theme": "design",
+      "progress": 45,
+      "studentIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "code": "CS 201",
+      "name": "Database Systems",
+      "instructor": "Dr. Elena Brooks",
+      "icon": "database",
+      "theme": "cs",
+      "progress": 58,
+      "studentIds": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "code": "STAT 202",
+      "name": "Applied Statistics",
+      "instructor": "Dr. Amir Patel",
+      "icon": "chart",
+      "theme": "stat",
+      "progress": 42,
+      "studentIds": [
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "code": "RES 110",
+      "name": "Research Methods",
+      "instructor": "Prof. Daniel Park",
+      "icon": "search",
+      "theme": "res",
+      "progress": 50,
+      "studentIds": [
+        1
+      ]
+    },
+    {
+      "id": 5,
+      "code": "IT 401",
+      "name": "Network Security",
+      "instructor": "Dr. Naomi Ellis",
+      "icon": "shield",
+      "theme": "it",
+      "progress": 66,
+      "studentIds": [
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "code": "ENG 105",
+      "name": "Academic Writing",
+      "instructor": "Prof. Olivia Grant",
+      "icon": "pen",
+      "theme": "eng",
+      "progress": 100,
+      "studentIds": [
+        1
+      ]
+    }
+  ],
+  "grades": [
+    {
+      "id": "g1",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "e1",
+      "status": "graded",
+      "score": 86,
+      "gradedAt": "2026-10-02"
+    },
+    {
+      "id": "g2",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "i1",
+      "status": "graded",
+      "score": 94,
+      "gradedAt": "2026-10-05"
+    },
+    {
+      "id": "g3",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "r1",
+      "status": "graded",
+      "score": 88,
+      "gradedAt": "2026-10-06"
+    },
+    {
+      "id": "g4",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "c1",
+      "status": "graded",
+      "score": 92,
+      "gradedAt": "2026-10-08"
+    },
+    {
+      "id": "g5",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "c2",
+      "status": "submitted",
+      "score": null,
+      "gradedAt": null
+    },
+    {
+      "id": "g6",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "s1",
+      "status": "late",
+      "score": null,
+      "gradedAt": null
+    },
+    {
+      "id": "g7",
+      "userId": 1,
+      "studentId": "stu-001",
+      "assignmentId": "d1",
+      "status": "needs-revision",
+      "score": null,
+      "gradedAt": null
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "name": "John Paul Lagura",
+      "studentId": "261-01234",
+      "department": "",
+      "email": "student@turnly.com",
+      "password": "student123",
+      "role": "student"
+    },
+    {
+      "id": 2,
+      "name": "Mr. Lagura",
+      "studentId": "",
+      "department": "Information Technology",
+      "email": "instructor@turnly.com",
+      "password": "instructor123",
+      "role": "instructor"
+    },
+    {
+      "id": 3,
+      "name": "Alex Morgan",
+      "studentId": "261-04567",
+      "department": "",
+      "email": "student2@turnly.com",
+      "password": "student123",
+      "role": "student"
+    }
+  ],
+  "submissions": [
+    {
+      "id": 1,
+      "userId": 1,
+      "assignment": "Database design report",
+      "course": "CS 201",
+      "submittedAt": "2026-10-12T16:32",
+      "file": "database-report.pdf",
+      "size": "1.2 MB",
+      "status": "Submitted"
+    },
+    {
+      "id": 2,
+      "userId": 1,
+      "assignment": "Data exercise 2",
+      "course": "STAT 202",
+      "submittedAt": "2026-10-10T08:45",
+      "file": "data-exercise.zip",
+      "size": "3.8 MB",
+      "status": "Late"
+    },
+    {
+      "id": 3,
+      "userId": 1,
+      "assignment": "Interface critique",
+      "course": "DESIGN 210",
+      "submittedAt": "2026-10-09T14:18",
+      "file": "interface-critique.docx",
+      "size": "640 KB",
+      "status": "Needs Revision",
+      "feedback": {
+        "instructor": "Prof. Elena Marsh",
+        "date": "2026-10-11T10:05",
+        "comment": "Good observations on hierarchy, but the critique stays descriptive. Tie each point back to a design principle and propose a concrete change.",
+        "revise": [
+          "Add a heuristic or principle to each of the five critique points",
+          "Include annotated screenshots for sections 2 and 4",
+          "Rewrite the conclusion with specific recommendations"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "userId": 1,
+      "assignment": "SQL practice",
+      "course": "CS 201",
+      "submittedAt": "2026-10-08T18:20",
+      "file": "sql-practice.zip",
+      "size": "212 KB",
+      "status": "Graded",
+      "grade": "92/100",
+      "feedback": {
+        "instructor": "Dr. Ravi Menon",
+        "date": "2026-10-10T09:30",
+        "comment": "Clean, readable queries. Watch out for implicit joins in question 6.",
+        "rubric": [
+          {
+            "criterion": "Correctness",
+            "score": 38,
+            "max": 40
+          },
+          {
+            "criterion": "Query efficiency",
+            "score": 24,
+            "max": 30
+          },
+          {
+            "criterion": "Style & readability",
+            "score": 30,
+            "max": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "userId": 1,
+      "assignment": "Literature review",
+      "course": "RES 110",
+      "submittedAt": "2026-10-06T15:15",
+      "file": "literature-review.pdf",
+      "size": "980 KB",
+      "status": "Graded",
+      "grade": "88/100",
+      "feedback": {
+        "instructor": "Dr. Lena Fischer",
+        "date": "2026-10-08T14:00",
+        "comment": "Strong synthesis of sources. The gap statement could be sharper.",
+        "rubric": [
+          {
+            "criterion": "Source quality",
+            "score": 28,
+            "max": 30
+          },
+          {
+            "criterion": "Synthesis",
+            "score": 32,
+            "max": 40
+          },
+          {
+            "criterion": "Citations",
+            "score": 28,
+            "max": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "userId": 1,
+      "assignment": "Network audit",
+      "course": "IT 401",
+      "submittedAt": "2026-10-05T11:24",
+      "file": "network-audit.pdf",
+      "size": "2.1 MB",
+      "status": "Graded",
+      "grade": "94/100",
+      "feedback": {
+        "instructor": "Prof. Jonas Ekberg",
+        "date": "2026-10-07T16:45",
+        "comment": "Thorough audit with well-prioritised risks. Excellent remediation table.",
+        "rubric": [
+          {
+            "criterion": "Coverage",
+            "score": 38,
+            "max": 40
+          },
+          {
+            "criterion": "Risk analysis",
+            "score": 30,
+            "max": 30
+          },
+          {
+            "criterion": "Remediation plan",
+            "score": 26,
+            "max": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "userId": 1,
+      "assignment": "Critical response",
+      "course": "ENG 105",
+      "submittedAt": "2026-10-02T17:40",
+      "file": "critical-response.docx",
+      "size": "410 KB",
+      "status": "Graded",
+      "grade": "88/100",
+      "feedback": {
+        "instructor": "Dr. Priya Nair",
+        "date": "2026-10-04T11:20",
+        "comment": "Clear argument and confident voice. Vary your sentence structure in the middle section.",
+        "rubric": [
+          {
+            "criterion": "Argument",
+            "score": 34,
+            "max": 40
+          },
+          {
+            "criterion": "Evidence",
+            "score": 28,
+            "max": 30
+          },
+          {
+            "criterion": "Writing",
+            "score": 26,
+            "max": 30
+          }
+        ]
+      }
+    }
+  ],
+  "course-catalog": {
+    "semester": "Fall 2026",
+    "courses": [
+      {
+        "id": 1,
+        "code": "DESIGN 210",
+        "name": "Interaction Design",
+        "instructor": "Prof. Sofia Rivera",
+        "icon": "layout",
+        "theme": "design",
+        "progress": 45,
+        "studentIds": [
+          1
+        ]
+      },
+      {
+        "id": 2,
+        "code": "CS 201",
+        "name": "Database Systems",
+        "instructor": "Dr. Elena Brooks",
+        "icon": "database",
+        "theme": "cs",
+        "progress": 58,
+        "studentIds": [
+          1
+        ]
+      },
+      {
+        "id": 3,
+        "code": "STAT 202",
+        "name": "Applied Statistics",
+        "instructor": "Dr. Amir Patel",
+        "icon": "chart",
+        "theme": "stat",
+        "progress": 42,
+        "studentIds": [
+          1
+        ]
+      },
+      {
+        "id": 4,
+        "code": "RES 110",
+        "name": "Research Methods",
+        "instructor": "Prof. Daniel Park",
+        "icon": "search",
+        "theme": "res",
+        "progress": 50,
+        "studentIds": [
+          1
+        ]
+      },
+      {
+        "id": 5,
+        "code": "IT 401",
+        "name": "Network Security",
+        "instructor": "Dr. Naomi Ellis",
+        "icon": "shield",
+        "theme": "it",
+        "progress": 66,
+        "studentIds": [
+          1
+        ]
+      },
+      {
+        "id": 6,
+        "code": "ENG 105",
+        "name": "Academic Writing",
+        "instructor": "Prof. Olivia Grant",
+        "icon": "pen",
+        "theme": "eng",
+        "progress": 100,
+        "studentIds": [
+          1
+        ]
+      }
+    ]
+  },
+  "gradebook": {
+    "semester": "Fall 2026",
+    "semesters": [
+      "Fall 2026",
+      "Spring 2026"
+    ],
+    "updated": "2026-10-13",
+    "gradeScale": [
+      {
+        "letter": "A",
+        "min": 90
+      },
+      {
+        "letter": "B+",
+        "min": 87
+      },
+      {
+        "letter": "B",
+        "min": 83
+      },
+      {
+        "letter": "B-",
+        "min": 80
+      },
+      {
+        "letter": "C+",
+        "min": 77
+      },
+      {
+        "letter": "C",
+        "min": 73
+      },
+      {
+        "letter": "C-",
+        "min": 70
+      },
+      {
+        "letter": "D",
+        "min": 60
+      },
+      {
+        "letter": "F",
+        "min": 0
+      }
+    ],
+    "students": [
+      {
+        "id": "stu-001",
+        "userId": 1,
+        "name": "John Paul Lagura"
+      }
+    ],
+    "courses": [
+      {
+        "code": "DESIGN 210",
+        "name": "Interaction Design",
+        "semester": "Fall 2026",
+        "userId": 1
+      },
+      {
+        "code": "CS 201",
+        "name": "Database Systems",
+        "semester": "Fall 2026",
+        "userId": 1
+      },
+      {
+        "code": "STAT 202",
+        "name": "Applied Statistics",
+        "semester": "Fall 2026",
+        "userId": 1
+      },
+      {
+        "code": "RES 110",
+        "name": "Research Methods",
+        "semester": "Fall 2026",
+        "userId": 1
+      },
+      {
+        "code": "IT 401",
+        "name": "Network Security",
+        "semester": "Fall 2026",
+        "userId": 1
+      },
+      {
+        "code": "ENG 105",
+        "name": "Academic Writing",
+        "semester": "Fall 2026",
+        "userId": 1
+      }
+    ],
+    "assignments": [
+      {
+        "id": "d1",
+        "title": "Interface critique",
+        "courseCode": "DESIGN 210",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "d2",
+        "title": "Design system audit",
+        "courseCode": "DESIGN 210",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "c1",
+        "title": "SQL practice",
+        "courseCode": "CS 201",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "c2",
+        "title": "Database design report",
+        "courseCode": "CS 201",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "s1",
+        "title": "Data exercise 2",
+        "courseCode": "STAT 202",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "s2",
+        "title": "Regression lab",
+        "courseCode": "STAT 202",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "r1",
+        "title": "Literature review",
+        "courseCode": "RES 110",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "r2",
+        "title": "Research proposal",
+        "courseCode": "RES 110",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "r3",
+        "title": "Annotated bibliography",
+        "courseCode": "RES 110",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "i1",
+        "title": "Network audit",
+        "courseCode": "IT 401",
+        "semester": "Fall 2026",
+        "points": 100
+      },
+      {
+        "id": "e1",
+        "title": "Critical response",
+        "courseCode": "ENG 105",
+        "semester": "Fall 2026",
+        "points": 100
+      }
+    ],
+    "grades": [
+      {
+        "id": "g1",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "e1",
+        "status": "graded",
+        "score": 86,
+        "gradedAt": "2026-10-02"
+      },
+      {
+        "id": "g2",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "i1",
+        "status": "graded",
+        "score": 94,
+        "gradedAt": "2026-10-05"
+      },
+      {
+        "id": "g3",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "r1",
+        "status": "graded",
+        "score": 88,
+        "gradedAt": "2026-10-06"
+      },
+      {
+        "id": "g4",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "c1",
+        "status": "graded",
+        "score": 92,
+        "gradedAt": "2026-10-08"
+      },
+      {
+        "id": "g5",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "c2",
+        "status": "submitted",
+        "score": null,
+        "gradedAt": null
+      },
+      {
+        "id": "g6",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "s1",
+        "status": "late",
+        "score": null,
+        "gradedAt": null
+      },
+      {
+        "id": "g7",
+        "userId": 1,
+        "studentId": "stu-001",
+        "assignmentId": "d1",
+        "status": "needs-revision",
+        "score": null,
+        "gradedAt": null
+      }
+    ],
+    "feedback": [
+      {
+        "id": "f1",
+        "gradeId": "g4",
+        "instructor": "Dr. Elena Brooks",
+        "comment": "Strong query structure. Review the join in question 4 for a more efficient solution.",
+        "givenAt": "2026-10-08"
+      },
+      {
+        "id": "f2",
+        "gradeId": "g3",
+        "instructor": "Prof. Daniel Park",
+        "comment": "Thoughtful synthesis. Add more recent sources to strengthen your argument.",
+        "givenAt": "2026-10-06"
+      }
+    ]
+  },
+  "submission": {
+    "timezoneLabel": "ET",
+    "dateRanges": [
+      {
+        "id": "oct",
+        "label": "Oct 1–13, 2026",
+        "start": "2026-10-01T00:00",
+        "end": "2026-10-13T23:59"
+      },
+      {
+        "id": "sep",
+        "label": "Sep 1–30, 2026",
+        "start": "2026-09-01T00:00",
+        "end": "2026-09-30T23:59"
+      },
+      {
+        "id": "fall",
+        "label": "Fall semester",
+        "start": "2026-08-24T00:00",
+        "end": "2026-12-18T23:59"
+      }
+    ],
+    "statusMeta": {
+      "Submitted": {
+        "tone": "green"
+      },
+      "Late": {
+        "tone": "amber"
+      },
+      "Needs Revision": {
+        "tone": "amber"
+      },
+      "Graded": {
+        "tone": "green"
+      }
+    },
+    "submissions": [
+      {
+        "id": 1,
+        "userId": 1,
+        "assignment": "Database design report",
+        "course": "CS 201",
+        "submittedAt": "2026-10-12T16:32",
+        "file": "database-report.pdf",
+        "size": "1.2 MB",
+        "status": "Submitted"
+      },
+      {
+        "id": 2,
+        "userId": 1,
+        "assignment": "Data exercise 2",
+        "course": "STAT 202",
+        "submittedAt": "2026-10-10T08:45",
+        "file": "data-exercise.zip",
+        "size": "3.8 MB",
+        "status": "Late"
+      },
+      {
+        "id": 3,
+        "userId": 1,
+        "assignment": "Interface critique",
+        "course": "DESIGN 210",
+        "submittedAt": "2026-10-09T14:18",
+        "file": "interface-critique.docx",
+        "size": "640 KB",
+        "status": "Needs Revision",
+        "feedback": {
+          "instructor": "Prof. Elena Marsh",
+          "date": "2026-10-11T10:05",
+          "comment": "Good observations on hierarchy, but the critique stays descriptive. Tie each point back to a design principle and propose a concrete change.",
+          "revise": [
+            "Add a heuristic or principle to each of the five critique points",
+            "Include annotated screenshots for sections 2 and 4",
+            "Rewrite the conclusion with specific recommendations"
+          ]
+        }
+      },
+      {
+        "id": 4,
+        "userId": 1,
+        "assignment": "SQL practice",
+        "course": "CS 201",
+        "submittedAt": "2026-10-08T18:20",
+        "file": "sql-practice.zip",
+        "size": "212 KB",
+        "status": "Graded",
+        "grade": "92/100",
+        "feedback": {
+          "instructor": "Dr. Ravi Menon",
+          "date": "2026-10-10T09:30",
+          "comment": "Clean, readable queries. Watch out for implicit joins in question 6.",
+          "rubric": [
+            {
+              "criterion": "Correctness",
+              "score": 38,
+              "max": 40
+            },
+            {
+              "criterion": "Query efficiency",
+              "score": 24,
+              "max": 30
+            },
+            {
+              "criterion": "Style & readability",
+              "score": 30,
+              "max": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": 5,
+        "userId": 1,
+        "assignment": "Literature review",
+        "course": "RES 110",
+        "submittedAt": "2026-10-06T15:15",
+        "file": "literature-review.pdf",
+        "size": "980 KB",
+        "status": "Graded",
+        "grade": "88/100",
+        "feedback": {
+          "instructor": "Dr. Lena Fischer",
+          "date": "2026-10-08T14:00",
+          "comment": "Strong synthesis of sources. The gap statement could be sharper.",
+          "rubric": [
+            {
+              "criterion": "Source quality",
+              "score": 28,
+              "max": 30
+            },
+            {
+              "criterion": "Synthesis",
+              "score": 32,
+              "max": 40
+            },
+            {
+              "criterion": "Citations",
+              "score": 28,
+              "max": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": 6,
+        "userId": 1,
+        "assignment": "Network audit",
+        "course": "IT 401",
+        "submittedAt": "2026-10-05T11:24",
+        "file": "network-audit.pdf",
+        "size": "2.1 MB",
+        "status": "Graded",
+        "grade": "94/100",
+        "feedback": {
+          "instructor": "Prof. Jonas Ekberg",
+          "date": "2026-10-07T16:45",
+          "comment": "Thorough audit with well-prioritised risks. Excellent remediation table.",
+          "rubric": [
+            {
+              "criterion": "Coverage",
+              "score": 38,
+              "max": 40
+            },
+            {
+              "criterion": "Risk analysis",
+              "score": 30,
+              "max": 30
+            },
+            {
+              "criterion": "Remediation plan",
+              "score": 26,
+              "max": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": 7,
+        "userId": 1,
+        "assignment": "Critical response",
+        "course": "ENG 105",
+        "submittedAt": "2026-10-02T17:40",
+        "file": "critical-response.docx",
+        "size": "410 KB",
+        "status": "Graded",
+        "grade": "88/100",
+        "feedback": {
+          "instructor": "Dr. Priya Nair",
+          "date": "2026-10-04T11:20",
+          "comment": "Clear argument and confident voice. Vary your sentence structure in the middle section.",
+          "rubric": [
+            {
+              "criterion": "Argument",
+              "score": 34,
+              "max": 40
+            },
+            {
+              "criterion": "Evidence",
+              "score": 28,
+              "max": 30
+            },
+            {
+              "criterion": "Writing",
+              "score": 26,
+              "max": 30
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "settings": {
+    "semesters": [
+      "Fall 2026",
+      "Spring 2026"
+    ],
+    "preferences": {
+      "profile": {
+        "firstName": "John Paul",
+        "lastName": "Lagura",
+        "displayName": "John Paul Lagura",
+        "email": "student@turnly.com",
+        "avatar": null
+      },
+      "workspace": {
+        "semester": "Fall 2026"
+      },
+      "appearance": {
+        "theme": "light",
+        "timezone": "America/New_York",
+        "dateFormat": "mdy-short",
+        "timeFormat": "12h"
+      },
+      "notifications": {
+        "assignmentReminders": true,
+        "gradePosted": true,
+        "instructorFeedback": true,
+        "courseAnnouncements": true,
+        "remindBefore": "1-day",
+        "delivery": "in-app"
+      }
+    },
+    "account": {
+      "role": "Student",
+      "passwordChangedAt": null,
+      "twoFactor": false,
+      "sessions": [
+        {
+          "id": "current",
+          "device": "Current device",
+          "location": "Current session",
+          "current": true,
+          "lastActive": "2026-11-13T03:00:00Z"
+        },
+        {
+          "id": "previous",
+          "device": "Previous session",
+          "location": "Unknown location",
+          "current": false,
+          "lastActive": "2026-11-12T14:18:00Z"
+        }
+      ]
+    },
+    "options": {
+      "themes": [
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "dark",
+          "label": "Dark"
+        },
+        {
+          "value": "system",
+          "label": "System"
+        }
+      ],
+      "timezones": [
+        {
+          "value": "America/New_York",
+          "label": "Eastern Time (New York)"
+        },
+        {
+          "value": "America/Chicago",
+          "label": "Central Time (Chicago)"
+        },
+        {
+          "value": "America/Denver",
+          "label": "Mountain Time (Denver)"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "label": "Pacific Time (Los Angeles)"
+        },
+        {
+          "value": "UTC",
+          "label": "UTC"
+        }
+      ],
+      "dateFormats": [
+        {
+          "value": "mdy-short",
+          "name": "Month day, year"
+        },
+        {
+          "value": "dmy-short",
+          "name": "Day month year"
+        },
+        {
+          "value": "mdy",
+          "name": "MM/DD/YYYY"
+        },
+        {
+          "value": "iso",
+          "name": "YYYY-MM-DD"
+        }
+      ],
+      "timeFormats": [
+        {
+          "value": "12h",
+          "name": "12-hour"
+        },
+        {
+          "value": "24h",
+          "name": "24-hour"
+        }
+      ],
+      "notificationTypes": [
+        {
+          "key": "assignmentReminders",
+          "title": "Assignment reminders",
+          "text": "Get notified before an assignment is due."
+        },
+        {
+          "key": "gradePosted",
+          "title": "Grades posted",
+          "text": "Know when an instructor posts a grade."
+        },
+        {
+          "key": "instructorFeedback",
+          "title": "Instructor feedback",
+          "text": "Get updates when feedback is added to your work."
+        },
+        {
+          "key": "courseAnnouncements",
+          "title": "Course announcements",
+          "text": "Stay up to date with announcements from your courses."
+        }
+      ],
+      "remindBefore": [
+        {
+          "value": "1-hour",
+          "label": "1 hour before"
+        },
+        {
+          "value": "1-day",
+          "label": "1 day before"
+        },
+        {
+          "value": "3-days",
+          "label": "3 days before"
+        }
+      ],
+      "delivery": [
+        {
+          "value": "in-app",
+          "label": "In-app only"
+        },
+        {
+          "value": "email",
+          "label": "Email only"
+        },
+        {
+          "value": "both",
+          "label": "In-app and email"
+        }
+      ]
+    }
+  },
+  "instructor-submissions": {
+    "course": {
+      "code": "CS 201",
+      "title": "Database Systems",
+      "term": "Fall 2026",
+      "section": "Section A",
+      "students": 24
+    },
+    "assignments": [
+      {
+        "id": "a1",
+        "title": "Database design report",
+        "kind": "Report",
+        "fileSuffix": "DatabaseReport",
+        "dueAt": "2026-10-13T23:59",
+        "points": 100
+      },
+      {
+        "id": "a2",
+        "title": "SQL practice",
+        "kind": "SQL",
+        "fileSuffix": "SQLPractice",
+        "dueAt": "2026-10-08T23:59",
+        "points": 100
+      }
+    ],
+    "students": [
+      {
+        "id": "st1",
+        "name": "Maya Chen"
+      },
+      {
+        "id": "st2",
+        "name": "Alex Rivera"
+      },
+      {
+        "id": "st3",
+        "name": "Jordan Lee"
+      },
+      {
+        "id": "st4",
+        "name": "Sam Patel"
+      },
+      {
+        "id": "st5",
+        "name": "Olivia Martin"
+      },
+      {
+        "id": "st6",
+        "name": "Noah Williams"
+      },
+      {
+        "id": "st7",
+        "name": "Amara Okafor"
+      },
+      {
+        "id": "st8",
+        "name": "Priya Nair"
+      },
+      {
+        "id": "st9",
+        "name": "Liam Torres"
+      },
+      {
+        "id": "st10",
+        "name": "Emma Wilson"
+      },
+      {
+        "id": "st11",
+        "name": "Ethan Park"
+      },
+      {
+        "id": "st12",
+        "name": "Sofia Rossi"
+      },
+      {
+        "id": "st13",
+        "name": "Mateo Garcia"
+      },
+      {
+        "id": "st14",
+        "name": "Chloe Dubois"
+      },
+      {
+        "id": "st15",
+        "name": "Lucas Meyer"
+      },
+      {
+        "id": "st16",
+        "name": "Hana Kim"
+      },
+      {
+        "id": "st17",
+        "name": "Omar Haddad"
+      },
+      {
+        "id": "st18",
+        "name": "Zoe Bennett"
+      },
+      {
+        "id": "st19",
+        "name": "Daniel Cruz"
+      },
+      {
+        "id": "st20",
+        "name": "Isabel Santos"
+      },
+      {
+        "id": "st21",
+        "name": "Kofi Mensah"
+      },
+      {
+        "id": "st22",
+        "name": "Aisha Rahman"
+      },
+      {
+        "id": "st23",
+        "name": "Tomás Silva"
+      },
+      {
+        "id": "st24",
+        "name": "Grace Liu"
+      }
+    ],
+    "a1Entries": [
+      {
+        "id": "e1",
+        "studentId": "st1",
+        "status": "needs-review",
+        "at": "2026-10-11T16:32",
+        "draftScore": 90,
+        "size": "2.4 MB",
+        "pages": 6,
+        "note": "I included the revised ER diagram and normalization notes."
+      },
+      {
+        "id": "e2",
+        "studentId": "st2",
+        "status": "needs-review",
+        "at": "2026-10-11T18:14",
+        "draftScore": null,
+        "size": "1.9 MB",
+        "pages": 4,
+        "note": ""
+      },
+      {
+        "id": "e3",
+        "studentId": "st3",
+        "status": "needs-review",
+        "at": "2026-10-12T08:05",
+        "draftScore": null,
+        "size": "2.1 MB",
+        "pages": 5,
+        "note": ""
+      },
+      {
+        "id": "e4",
+        "studentId": "st4",
+        "status": "needs-review",
+        "at": "2026-10-12T08:22",
+        "draftScore": null,
+        "size": "3.0 MB",
+        "pages": 6,
+        "note": ""
+      },
+      {
+        "id": "e5",
+        "studentId": "st5",
+        "status": "needs-review",
+        "at": "2026-10-12T08:41",
+        "draftScore": null,
+        "size": "1.7 MB",
+        "pages": 4,
+        "note": ""
+      },
+      {
+        "id": "e6",
+        "studentId": "st6",
+        "status": "needs-review",
+        "at": "2026-10-12T09:02",
+        "draftScore": null,
+        "size": "2.2 MB",
+        "pages": 5,
+        "note": ""
+      },
+      {
+        "id": "e7",
+        "studentId": "st7",
+        "status": "needs-review",
+        "at": "2026-10-12T09:18",
+        "draftScore": null,
+        "size": "2.6 MB",
+        "pages": 5,
+        "note": ""
+      },
+      {
+        "id": "e8",
+        "studentId": "st8",
+        "status": "graded",
+        "at": "2026-10-09T09:00",
+        "score": 92
+      },
+      {
+        "id": "e9",
+        "studentId": "st9",
+        "status": "graded",
+        "at": "2026-10-10T10:07",
+        "score": 85
+      },
+      {
+        "id": "e10",
+        "studentId": "st10",
+        "status": "graded",
+        "at": "2026-10-11T11:14",
+        "score": 78
+      },
+      {
+        "id": "e11",
+        "studentId": "st11",
+        "status": "graded",
+        "at": "2026-10-09T12:21",
+        "score": 88
+      },
+      {
+        "id": "e12",
+        "studentId": "st12",
+        "status": "graded",
+        "at": "2026-10-10T13:28",
+        "score": 95
+      },
+      {
+        "id": "e13",
+        "studentId": "st13",
+        "status": "graded",
+        "at": "2026-10-11T14:35",
+        "score": 81
+      },
+      {
+        "id": "e14",
+        "studentId": "st14",
+        "status": "graded",
+        "at": "2026-10-09T15:42",
+        "score": 90
+      },
+      {
+        "id": "e15",
+        "studentId": "st15",
+        "status": "graded",
+        "at": "2026-10-10T16:49",
+        "score": 74
+      },
+      {
+        "id": "e16",
+        "studentId": "st16",
+        "status": "graded",
+        "at": "2026-10-11T09:56",
+        "score": 86
+      },
+      {
+        "id": "e17",
+        "studentId": "st17",
+        "status": "graded",
+        "at": "2026-10-09T10:03",
+        "score": 93
+      },
+      {
+        "id": "e18",
+        "studentId": "st18",
+        "status": "graded",
+        "at": "2026-10-10T11:10",
+        "score": 79
+      },
+      {
+        "id": "e19",
+        "studentId": "st19",
+        "status": "missing"
+      },
+      {
+        "id": "e20",
+        "studentId": "st20",
+        "status": "missing"
+      },
+      {
+        "id": "e21",
+        "studentId": "st21",
+        "status": "missing"
+      },
+      {
+        "id": "e22",
+        "studentId": "st22",
+        "status": "missing"
+      },
+      {
+        "id": "e23",
+        "studentId": "st23",
+        "status": "missing"
+      },
+      {
+        "id": "e24",
+        "studentId": "st24",
+        "status": "missing"
+      }
+    ],
+    "sqlScores": [
+      96,
+      88,
+      91,
+      84,
+      79,
+      93,
+      87,
+      90,
+      82,
+      95,
+      85,
+      89,
+      92,
+      76,
+      94,
+      88,
+      81,
+      97,
+      86,
+      90,
+      83,
+      91,
+      87,
+      78
+    ],
+    "footer": "SubmitHub · Fall 2026 · All times shown in Eastern Time"
+  },
+  "instructor-dashboard": {
+    "user": {
+      "greetingName": "Mr. Lagura"
+    },
+    "today": {
+      "label": "Monday, October 12, 2026",
+      "year": 2026,
+      "month": 10,
+      "day": 12
+    },
+    "course": {
+      "code": "CS 201",
+      "title": "Database Systems",
+      "term": "Fall 2026",
+      "section": "Section A",
+      "students": 24
+    },
+    "overviewLabel": "Database design report · Submission overview",
+    "assignments": [
+      {
+        "id": "a1",
+        "title": "Database design report",
+        "due": "Oct 13, 2026 · 11:59 PM",
+        "submitted": 18,
+        "total": 24,
+        "graded": 11,
+        "status": "Published",
+        "primary": true
+      },
+      {
+        "id": "a2",
+        "title": "SQL practice",
+        "due": "Oct 8, 2026 · 11:59 PM",
+        "submitted": 24,
+        "total": 24,
+        "graded": 24,
+        "status": "Published"
+      }
+    ],
+    "reviewMeta": {
+      "assignment": "Database design report",
+      "course": "CS 201",
+      "due": "Oct 13, 2026 · 11:59 PM",
+      "listSubtitle": "Database design report · Oldest first",
+      "feedbackPlaceholder": "Clear ER diagram and thoughtful normalization. Add a brief explanation of your indexing strategy.",
+      "scorePlaceholder": "90"
+    },
+    "submissions": [
+      {
+        "id": "s1",
+        "name": "Maya Chen",
+        "initials": "MC",
+        "submittedAt": "Oct 11, 2026 · 4:32 PM",
+        "short": "Oct 11 · 4:32 PM",
+        "format": "PDF",
+        "file": "MayaChen_DatabaseReport.pdf",
+        "size": "2.4 MB",
+        "pages": 5,
+        "note": "I included the revised ER diagram and normalization notes.",
+        "status": "needs-review"
+      },
+      {
+        "id": "s2",
+        "name": "Alex Rivera",
+        "initials": "AR",
+        "submittedAt": "Oct 11, 2026 · 6:14 PM",
+        "short": "Oct 11 · 6:14 PM",
+        "format": "PDF",
+        "file": "AlexRivera_DatabaseReport.pdf",
+        "size": "1.9 MB",
+        "pages": 4,
+        "note": "",
+        "status": "needs-review"
+      },
+      {
+        "id": "s3",
+        "name": "Jordan Lee",
+        "initials": "JL",
+        "submittedAt": "Oct 12, 2026 · 8:05 AM",
+        "short": "Oct 12 · 8:05 AM",
+        "format": "PDF",
+        "file": "JordanLee_DatabaseReport.pdf",
+        "size": "2.1 MB",
+        "pages": 5,
+        "note": "",
+        "status": "needs-review"
+      },
+      {
+        "id": "s4",
+        "name": "Sam Patel",
+        "initials": "SP",
+        "submittedAt": "Oct 12, 2026 · 8:22 AM",
+        "short": "Oct 12 · 8:22 AM",
+        "format": "PDF",
+        "file": "SamPatel_DatabaseReport.pdf",
+        "size": "3.0 MB",
+        "pages": 6,
+        "note": "",
+        "status": "needs-review"
+      },
+      {
+        "id": "s5",
+        "name": "Olivia Martin",
+        "initials": "OM",
+        "submittedAt": "Oct 12, 2026 · 8:41 AM",
+        "short": "Oct 12 · 8:41 AM",
+        "format": "PDF",
+        "file": "OliviaMartin_DatabaseReport.pdf",
+        "size": "1.7 MB",
+        "pages": 4,
+        "note": "",
+        "status": "needs-review"
+      },
+      {
+        "id": "s6",
+        "name": "Noah Williams",
+        "initials": "NW",
+        "submittedAt": "Oct 12, 2026 · 9:02 AM",
+        "short": "Oct 12 · 9:02 AM",
+        "format": "PDF",
+        "file": "NoahWilliams_DatabaseReport.pdf",
+        "size": "2.2 MB",
+        "pages": 5,
+        "note": "",
+        "status": "needs-review"
+      },
+      {
+        "id": "s7",
+        "name": "Amara Okafor",
+        "initials": "AO",
+        "submittedAt": "Oct 12, 2026 · 9:18 AM",
+        "short": "Oct 12 · 9:18 AM",
+        "format": "PDF",
+        "file": "AmaraOkafor_DatabaseReport.pdf",
+        "size": "2.6 MB",
+        "pages": 5,
+        "note": "",
+        "status": "needs-review"
+      }
+    ],
+    "calendar": {
+      "deadlines": [
+        8,
+        13
+      ]
+    },
+    "footer": "SubmitHub · Fall 2026 · All times shown in Eastern Time"
+  },
+  "instructor-courses": {
+    "workspace": "Fall semester 2026",
+    "courses": [
+      {
+        "id": "c1",
+        "code": "CS 201",
+        "title": "Database Systems",
+        "term": "Fall 2026",
+        "section": "Section A",
+        "students": 24,
+        "publishedAssignments": 2,
+        "enrollmentCode": "CS201-F26-A",
+        "archived": false
+      }
+    ],
+    "assignments": [
+      {
+        "id": "a1",
+        "courseId": "c1",
+        "title": "Database design report",
+        "due": "Oct 13, 2026 · 11:59 PM",
+        "submitted": 18,
+        "total": 24,
+        "dueSoon": true
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "courseId": "c1",
+        "name": "Maya Chen",
+        "section": "Section A",
+        "report": "90 / 100 draft",
+        "score": 90,
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s2",
+        "courseId": "c1",
+        "name": "Alex Rivera",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s3",
+        "courseId": "c1",
+        "name": "Jordan Lee",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s4",
+        "courseId": "c1",
+        "name": "Sam Patel",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s5",
+        "courseId": "c1",
+        "name": "Olivia Martin",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s6",
+        "courseId": "c1",
+        "name": "Noah Williams",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      },
+      {
+        "id": "s7",
+        "courseId": "c1",
+        "name": "Amara Okafor",
+        "section": "Section A",
+        "report": "Submitted",
+        "reviewStatus": "needs-review",
+        "sql": "Graded"
+      }
+    ],
+    "footer": "SubmitHub · Fall 2026 · All times shown in Eastern Time"
+  },
+  "instructor-assignments": {
+    "today": "2026-10-12",
+    "course": {
+      "code": "CS 201",
+      "title": "Database Systems",
+      "term": "Fall 2026",
+      "section": "Section A",
+      "students": 24
+    },
+    "assignments": [
+      {
+        "id": "a1",
+        "title": "Database design report",
+        "status": "published",
+        "dueAt": "2026-10-13T23:59",
+        "points": 100,
+        "description": "Design a relational database with an ER diagram, schema, and normalization rationale.",
+        "submitted": 18,
+        "total": 24,
+        "graded": 11,
+        "unit": "reports"
+      },
+      {
+        "id": "a2",
+        "title": "SQL practice",
+        "status": "published",
+        "dueAt": "2026-10-08T23:59",
+        "points": 100,
+        "description": "Practice joins, subqueries, and aggregations using the course database.",
+        "submitted": 24,
+        "total": 24,
+        "graded": 24,
+        "unit": "SQL exercises"
+      }
+    ],
+    "submissions": [
+      {
+        "id": "s1",
+        "assignmentId": "a1",
+        "name": "Maya Chen",
+        "status": "needs-review",
+        "draftScore": 90,
+        "score": null
+      },
+      {
+        "id": "s2",
+        "assignmentId": "a1",
+        "name": "Alex Rivera",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      },
+      {
+        "id": "s3",
+        "assignmentId": "a1",
+        "name": "Jordan Lee",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      },
+      {
+        "id": "s4",
+        "assignmentId": "a1",
+        "name": "Sam Patel",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      },
+      {
+        "id": "s5",
+        "assignmentId": "a1",
+        "name": "Olivia Martin",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      },
+      {
+        "id": "s6",
+        "assignmentId": "a1",
+        "name": "Noah Williams",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      },
+      {
+        "id": "s7",
+        "assignmentId": "a1",
+        "name": "Amara Okafor",
+        "status": "needs-review",
+        "draftScore": null,
+        "score": null
+      }
+    ],
+    "footer": "SubmitHub · Fall 2026 · All times shown in Eastern Time"
+  }
+}

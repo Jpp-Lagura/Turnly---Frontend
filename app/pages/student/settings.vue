@@ -6,6 +6,9 @@ import { useSettingsStore } from '~/stores/settings'
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const store = useSettingsStore()
+const auth = useAuthStore()
+await store.load()
+store.setIdentity(auth.user)
 const { draft } = storeToRefs(store)
 
 const tabs = [
@@ -62,7 +65,6 @@ const onBeforeUnload = (e) => {
 }
 
 onMounted(() => {
-  store.load()
   mq = window.matchMedia('(prefers-color-scheme: dark)')
   mq.addEventListener('change', onSystemChange)
   window.addEventListener('beforeunload', onBeforeUnload)

@@ -1,9 +1,9 @@
 
-import initialUsers from '~/data/users.json'
+import { apiFetch } from '~/utils/api'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
-  const users = ref([...initialUsers])
+  const users = ref([])
 
   const isAuthenticated = computed(() => !!user.value)
 
@@ -11,38 +11,27 @@ export const useAuthStore = defineStore('auth', () => {
     if (!import.meta.client) return
 
     try {
-      const savedUsers = localStorage.getItem('turnly_users')
       const savedUser =
         localStorage.getItem('turnly_user') ||
         sessionStorage.getItem('turnly_user')
-
-      users.value = savedUsers
-        ? JSON.parse(savedUsers)
-        : [...initialUsers]
 
       user.value = savedUser
         ? JSON.parse(savedUser)
         : null
     } catch {
-      localStorage.removeItem('turnly_users')
       localStorage.removeItem('turnly_user')
-
-      users.value = [...initialUsers]
+      sessionStorage.removeItem('turnly_user')
       user.value = null
     }
   }
 
-  function saveUsers() {
-    if (!import.meta.client) return
-
-    localStorage.setItem(
-      'turnly_users',
-      JSON.stringify(users.value)
-    )
-  }
-
   async function login(payload) {
     initialize()
+    const records = await apiFetch('users')
+    if (!Array.isArray(records)) {
+      throw new TypeError('The users API response must be an array.')
+    }
+    users.value = records
 
     const account = users.value.find((item) =>
       item.email.toLowerCase() === payload.email.trim().toLowerCase() &&
@@ -78,6 +67,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function signup(payload) {
     initialize()
+    const records = await apiFetch('users')
+    if (!Array.isArray(records)) {
+      throw new TypeError('The users API response must be an array.')
+    }
+    users.value = records
 
     const emailExists = users.value.some(
       (item) =>
@@ -102,11 +96,13 @@ export const useAuthStore = defineStore('auth', () => {
       role: payload.role
     }
 
-    users.value.push(newUser)
+    const createdUser = await apiFetch('users', {
+      method: 'POST',
+      body: newUser
+    })
+    users.value.push(createdUser)
 
-    saveUsers()
-
-    const { password, ...safeUser } = newUser
+    const { password, ...safeUser } = createdUser
 
     user.value = safeUser
 

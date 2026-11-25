@@ -10,6 +10,7 @@ definePageMeta({
 })
 
 const store = useInstructorDashboardStore()
+await store.load()
 const {
   user, today, course, overviewLabel, stats, assignments,
   pending, selected, selectedId, position, toReviewCount, reviewMeta, draft,

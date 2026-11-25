@@ -1,21 +1,29 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import data from '~/data/submission.json'
+import { apiFetch } from '~/utils/api'
 import { downloadBlob } from '~/utils/download'
 
 const AWAITING = ['Submitted', 'Late']
 
 export const useSubmissionsStore = defineStore('submissions', () => {
+  const auth = useAuthStore()
+
   /* ---------- state ---------- */
-  const dateRanges = ref(data.dateRanges)
-  const items = ref(data.submissions)
-  const statusMeta = data.statusMeta
-  const tz = data.timezoneLabel
+  const dateRanges = ref([])
+  const allItems = ref([])
+  const items = computed(() => {
+    const userId = auth.user?.id
+    if (userId == null) return []
+    return allItems.value.filter(item => String(item.userId) === String(userId))
+  })
+  const statusMeta = ref({})
+  const tz = ref('')
+  const loaded = ref(false)
 
   const query = ref('')
   const course = ref('')
   const status = ref('')
-  const dateRangeId = ref(data.dateRanges[0].id)
+  const dateRangeId = ref('')
   const newestFirst = ref(true)
   const page = ref(1)
   const pageSize = ref(10)
@@ -89,13 +97,28 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   const modalType = computed(() => (modalItem.value ? modal.value.type : null))
 
   /* ---------- helpers ---------- */
-  const toneOf = s => statusMeta[s]?.tone ?? 'green'
+  const toneOf = s => statusMeta.value[s]?.tone ?? 'green'
   const fmtDate = iso =>
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const fmtTime = iso =>
-    new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ` ${tz}`
+    new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ` ${tz.value}`
 
   /* ---------- actions ---------- */
+  async function load() {
+    if (loaded.value) return
+    const data = await apiFetch('submission')
+    if (!data || !Array.isArray(data.dateRanges) || !Array.isArray(data.submissions) || !data.statusMeta) {
+      throw new TypeError('The submissions API response is invalid.')
+    }
+
+    dateRanges.value = data.dateRanges
+    allItems.value = data.submissions
+    statusMeta.value = data.statusMeta
+    tz.value = data.timezoneLabel
+    dateRangeId.value = data.dateRanges[0]?.id ?? ''
+    loaded.value = true
+  }
+
   function toggleSort() { newestFirst.value = !newestFirst.value }
   function resetFilters() { query.value = ''; course.value = ''; status.value = '' }
   function nextPage() { if (page.value < totalPages.value) page.value++ }
@@ -127,6 +150,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   return {
     dateRanges, items,
     query, course, status, dateRangeId, newestFirst, page, pageSize, modal, toast,
+    load,
     activeRange, inRange, courses, statuses, filtered, paged, totalPages,
     showingFrom, showingTo, stats, summary, needsRevision, modalItem, modalType,
     toneOf, fmtDate, fmtTime,

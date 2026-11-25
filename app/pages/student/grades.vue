@@ -5,6 +5,7 @@ import { useGradesStore } from '~/stores/grades'
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const store = useGradesStore()
+await store.load()
 const { semester } = storeToRefs(store)
 </script>
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import data from '~/data/grades.json'
+import { apiFetch } from '~/utils/api'
 import { downloadBlob, toCsv } from '~/utils/download'
+import { useAuthStore } from '~/stores/auth'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const day = (iso) => new Date(`${iso}T12:00:00`)
@@ -9,31 +10,30 @@ const pct = (a) => Math.round((a.score / a.points) * 100)
 const mean = (list) => (list.length ? list.reduce((s, n) => s + n, 0) / list.length : null)
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 
-const letterFor = (value) => {
+const letterFor = (value, scale) => {
   if (value === null) return null
-  return data.gradeScale.find((g) => value >= g.min)?.letter ?? 'F'
+  return scale.find((g) => value >= g.min)?.letter ?? 'F'
 }
 
 export const useGradesStore = defineStore('grades', {
   state: () => ({
-    // Replace with the id of the logged-in student (e.g. from your auth store).
-    studentId: 'stu-001',
-
-    semester: data.semester,
-    semesters: data.semesters,
-    updated: data.updated,
-    scale: data.gradeScale,
-
-    students: data.students,
-    courses: data.courses,
-    catalog: data.assignments, // shared assignments, no scores
-    gradeRecords: data.grades, // one record = one student + one assignment
-    feedbackRecords: data.feedback
+    loaded: false,
+    semester: '',
+    semesters: [],
+    updated: '',
+    scale: [],
+    students: [],
+    courses: [],
+    catalog: [],
+    gradeRecords: [],
+    feedbackRecords: []
   }),
 
   getters: {
     student(state) {
-      return state.students.find((s) => s.id === state.studentId) ?? null
+      const userId = useAuthStore().user?.id
+      if (userId == null) return null
+      return state.students.find((s) => String(s.userId) === String(userId)) ?? null
     },
 
     updatedLabel(state) {
@@ -43,14 +43,22 @@ export const useGradesStore = defineStore('grades', {
     },
 
     semCourses(state) {
-      return state.courses.filter((c) => c.semester === state.semester)
+      const userId = useAuthStore().user?.id
+      if (userId == null) return []
+      return state.courses.filter(
+        (course) =>
+          course.semester === state.semester &&
+          String(course.userId) === String(userId)
+      )
     },
 
-    /* Only this student's grade records, joined with the assignment details. */
+    /* Only the signed-in student's grade records, joined with assignment details. */
     records(state) {
+      const userId = useAuthStore().user?.id
+      if (userId == null) return []
       const byId = new Map(state.catalog.map((a) => [a.id, a]))
       return state.gradeRecords
-        .filter((g) => g.studentId === state.studentId)
+        .filter((g) => String(g.userId) === String(userId))
         .map((g) => {
           const a = byId.get(g.assignmentId)
           return a
@@ -146,7 +154,7 @@ export const useGradesStore = defineStore('grades', {
           total,
           gradedCount: list.length,
           avg,
-          letter: letterFor(avg)
+          letter: letterFor(avg, state.scale)
         }
       })
     },
@@ -208,6 +216,33 @@ export const useGradesStore = defineStore('grades', {
   },
 
   actions: {
+    async load() {
+      if (this.loaded) return
+      const data = await apiFetch('gradebook')
+      if (
+        !data ||
+        !Array.isArray(data.gradeScale) ||
+        !Array.isArray(data.students) ||
+        !Array.isArray(data.courses) ||
+        !Array.isArray(data.assignments) ||
+        !Array.isArray(data.grades) ||
+        !Array.isArray(data.feedback)
+      ) {
+        throw new TypeError('The gradebook API response is invalid.')
+      }
+
+      this.semester = data.semester
+      this.semesters = data.semesters
+      this.updated = data.updated
+      this.scale = data.gradeScale
+      this.students = data.students
+      this.courses = data.courses
+      this.catalog = data.assignments
+      this.gradeRecords = data.grades
+      this.feedbackRecords = data.feedback
+      this.loaded = true
+    },
+
     downloadReport() {
       const rows = [['Student', 'Course', 'Code', 'Graded', 'Total', 'Average %', 'Letter']]
       this.courseRows.forEach((r) =>

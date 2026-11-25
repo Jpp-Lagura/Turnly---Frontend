@@ -13,6 +13,7 @@ definePageMeta({
 })
 
 const store = useInstructorSubmissionsStore()
+await store.load()
 const {
   search, course, assignments, assignment, stats, tab, counts, rows, selected,
   footLine, sortOpen, modal, toast, footer

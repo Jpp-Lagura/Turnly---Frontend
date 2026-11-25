@@ -2,6 +2,7 @@
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const courses = useCoursesStore()
+await courses.load()
 const { semester, search, filter, enrolled, inProgress, completed, filters, visible } =
   storeToRefs(courses)
 

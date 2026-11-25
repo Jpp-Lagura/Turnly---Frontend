@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
-import data from '@/data/instructor-submissions.json'
+import { apiFetch } from '~/utils/api'
 
 const fmt = (ms) => {
   const d = new Date(ms)
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
 }
 
-function buildEntries() {
+function buildEntries(data) {
   const a1 = data.a1Entries.map((e) => ({ ...e, assignmentId: 'a1', at: e.at ? new Date(e.at).getTime() : null, score: e.score ?? null, draftScore: e.draftScore ?? null }))
   // SQL practice: every student already graded (scores come from the JSON)
   const base = new Date('2026-10-07T08:00').getTime()
@@ -19,11 +19,12 @@ function buildEntries() {
 
 export const useInstructorSubmissionsStore = defineStore('instructor-submissions', {
   state: () => ({
-    course: data.course,
-    assignments: data.assignments,
-    students: data.students,
-    footer: data.footer,
-    entries: buildEntries(),
+    loaded: false,
+    course: {},
+    assignments: [],
+    students: [],
+    footer: '',
+    entries: [],
     assignmentId: 'a1',
     tab: 'needs-review', // 'needs-review' | 'graded' | 'missing' | 'all'
     search: '',
@@ -108,6 +109,23 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
   },
 
   actions: {
+    async load() {
+      if (this.loaded) return
+      const data = await apiFetch('instructor-submissions')
+      if (!data || !Array.isArray(data.assignments) || !Array.isArray(data.students) || !Array.isArray(data.a1Entries) || !Array.isArray(data.sqlScores)) {
+        throw new TypeError('The instructor submissions API response is invalid.')
+      }
+
+      this.course = data.course
+      this.assignments = data.assignments
+      this.students = data.students
+      this.footer = data.footer
+      this.entries = buildEntries(data)
+      this.assignmentId = this.assignments[0]?.id ?? null
+      this.selectedId = this.entries[0]?.id ?? null
+      this.loaded = true
+    },
+
     setTab(t) {
       this.tab = t
       if (!this.rows.some((r) => r.id === this.selectedId)) this.selectedId = this.rows[0]?.id ?? this.selectedId

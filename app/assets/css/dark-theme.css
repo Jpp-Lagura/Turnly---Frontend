@@ -823,3 +823,65 @@
   background: #151b28;
   border-color: #262e40;
 }
+
+/* System preference keeps the app dark while preserving a white navigation rail. */
+:root[data-theme-pref="system"] .shell .side {
+  background: #fff;
+  border-right-color: #e8ebf2;
+}
+
+:root[data-theme-pref="system"] .shell .side .brand {
+  color: #0f172a;
+}
+
+:root[data-theme-pref="system"] .shell .side .brand:hover {
+  color: #272b36;
+}
+
+:root[data-theme-pref="system"] .shell .side nav a,
+:root[data-theme-pref="system"] .shell .side nav .logout-link {
+  color: #64748b;
+}
+
+:root[data-theme-pref="system"] .shell .side nav a:hover,
+:root[data-theme-pref="system"] .shell .side nav .logout-link:hover {
+  background: #f4f5fa;
+  color: #0f172a;
+}
+
+:root[data-theme-pref="system"] .shell .side nav a.active {
+  background: #000;
+  color: #fff;
+}
+
+:root[data-theme-pref="system"] .shell .side nav a.active:hover {
+  background: #272b36;
+  color: #fff;
+}
+
+:root[data-theme-pref="system"] .shell .mobile-menu-close,
+:root[data-theme-pref="system"] .shell .topbar-hamburger {
+  background: #fff;
+  border-color: #e8ebf2;
+  color: #0f172a;
+}
+
+:root.theme-transition *,
+:root.theme-transition *::before,
+:root.theme-transition *::after {
+  transition:
+    color 280ms ease,
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    fill 280ms ease,
+    stroke 280ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-transition *,
+  :root.theme-transition *::before,
+  :root.theme-transition *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

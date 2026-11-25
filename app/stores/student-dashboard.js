@@ -1,4 +1,5 @@
-import assignmentsData from '~/data/assignments.json'
+import { ref, computed } from 'vue'
+import { apiFetch } from '~/utils/api'
 
 const DAY = 86_400_000
 
@@ -14,8 +15,9 @@ function resolveStatus(item) {
 export const useStudentDashboardStore = defineStore('student-dashboard', () => {
   const auth = useAuthStore()
 
-  // Raw list of everyone's assignments. Never use this in the UI.
-  const allRows = ref(assignmentsData.assignments.map(item => ({ ...item })))
+  const allRows = ref([])
+  const semester = ref('')
+  const loaded = ref(false)
 
   const activeTab = ref('all')
   const error = ref(null)
@@ -86,13 +88,26 @@ export const useStudentDashboardStore = defineStore('student-dashboard', () => {
     assignment.comment = comment
   }
 
-  // The page calls this on mount. Data is local, so there is nothing to fetch.
-  function fetchAll() {     
+  async function fetchAll() {
+    if (loaded.value) return
     error.value = null
+    const [assignments, catalog] = await Promise.all([
+      apiFetch('assignments'),
+      apiFetch('course-catalog'),
+    ])
+    if (!Array.isArray(assignments)) {
+      throw new TypeError('The assignments API response must be an array.')
+    }
+    if (!catalog || !Array.isArray(catalog.courses) || typeof catalog.semester !== 'string') {
+      throw new TypeError('The course catalog API response is invalid.')
+    }
+    allRows.value = assignments.map(item => ({ ...item }))
+    semester.value = catalog.semester
+    loaded.value = true
   }
 
   return {
-    rows, activeTab, error,
+    rows, activeTab, error, semester,
     pending, submitted, graded, completed,
     courseCount, averageGrade, progress, overdueCount, dueSoonCount,
     tabs, filtered, recentFeedback,

@@ -5,6 +5,7 @@ definePageMeta({ middleware: 'auth', role: 'student' })
 
 const auth = useAuthStore()
 const dash = useStudentDashboardStore()
+await dash.fetchAll()
 
 const {
   rows, pending, submitted, graded, completed,
@@ -12,7 +13,7 @@ const {
   tabs, filtered, recentFeedback
 } = storeToRefs(dash)
 
-const TERM = 'Fall 2026'
+const TERM = dash.semester
 
 const today = new Date().toLocaleDateString('en-US', {
   weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'

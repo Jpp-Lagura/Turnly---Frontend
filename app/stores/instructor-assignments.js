@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import data from '@/data/instructor-assignments.json'
+import { apiFetch } from '~/utils/api'
 
 let uid = 100
 const DAY = 864e5
@@ -14,7 +14,12 @@ export const SORTS = { due: 'Due date', title: 'Title (A–Z)', submitted: 'Most
 
 export const useInstructorAssignmentsStore = defineStore('instructor-assignments', {
   state: () => ({
-    ...structuredClone(data),
+    loaded: false,
+    today: '',
+    course: { students: 0 },
+    assignments: [],
+    submissions: [],
+    footer: '',
     tab: 'all', // 'all' | 'published' | 'draft'
     sort: 'due',
     sortOpen: false,
@@ -100,6 +105,21 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
   },
 
   actions: {
+    async load() {
+      if (this.loaded) return
+      const data = await apiFetch('instructor-assignments')
+      if (!data || !Array.isArray(data.assignments) || !Array.isArray(data.submissions) || !data.course) {
+        throw new TypeError('The instructor assignments API response is invalid.')
+      }
+
+      this.today = data.today
+      this.course = data.course
+      this.assignments = data.assignments
+      this.submissions = data.submissions
+      this.footer = data.footer
+      this.loaded = true
+    },
+
     setTab(t) { this.tab = t },
     setSort(k) { this.sort = k; this.sortOpen = false },
     openModal(type, id = null) { this.modal = { type, id }; this.sortOpen = false },

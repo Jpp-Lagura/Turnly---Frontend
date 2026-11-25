@@ -23,9 +23,12 @@ const ticks = [100, 75, 50, 25, 0]
         <div class="gr-plot">
           <div class="gr-grid" aria-hidden="true"><i v-for="t in ticks" :key="t" /></div>
           <div class="gr-cols">
-            <div v-for="t in trend" :key="t.id" class="gr-col">
+            <div v-for="(t, index) in trend" :key="t.id" class="gr-col">
               <div class="gr-bar-area">
-                <div class="gr-bar" :style="{ height: `${t.pct}%` }">
+                <div
+                  class="gr-bar"
+                  :style="{ height: `${t.pct}%`, animationDelay: `${index * 80}ms` }"
+                >
                   <span class="gr-bar-val">{{ t.pct }}</span>
                 </div>
               </div>

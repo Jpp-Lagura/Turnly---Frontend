@@ -27,7 +27,8 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-  '/student/**': { ssr: false },
-  '/instructor/**': { ssr: false },
-},
+    '/student/**': { ssr: false },
+    '/instructor/**': { ssr: false },
+    '/api/**': { proxy: 'http://127.0.0.1:3001/**' },
+  },
 })
