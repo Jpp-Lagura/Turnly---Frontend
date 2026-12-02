@@ -1,4 +1,5 @@
 <script setup>
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   LayoutGrid,
   Users,
@@ -10,6 +11,8 @@ import {
   X,
 } from 'lucide-vue-next'
 import { ADMIN_NAV_ITEMS } from '~/constants/navigation'
+import { useSettingsStore } from '~/stores/settings'
+import { initialsOf } from '~/utils/db'
 
 const ICONS = {
   LayoutGrid,
@@ -21,8 +24,23 @@ const ICONS = {
 }
 
 const auth = useAuthStore()
+const settings = useSettingsStore()
 const menuOpen = ref(false)
 const route = useRoute()
+
+const adminName = computed(() =>
+  String(auth.user?.name || settings.saved.profile.displayName || 'Administrator').trim()
+)
+const adminInitials = computed(() => initialsOf(adminName.value))
+const adminAvatar = computed(() =>
+  String(settings.userId) === String(auth.user?.id) ? settings.saved.profile.avatar : null
+)
+const topbarUser = computed(() => ({
+  name: adminName.value,
+  role: 'Administrator',
+  initials: adminInitials.value,
+  avatar: adminAvatar.value,
+}))
 
 watch(() => route.fullPath, () => {
   menuOpen.value = false
@@ -31,6 +49,10 @@ watch(() => route.fullPath, () => {
 function closeMenu() {
   menuOpen.value = false
 }
+
+onMounted(() => {
+  void settings.load()
+})
 
 useEscapeKey(closeMenu)
 
@@ -71,9 +93,12 @@ async function logout() {
       </nav>
 
       <div class="admin-profile">
-        <div class="admin-profile-avatar">MJ</div>
+        <div class="admin-profile-avatar">
+          <img v-if="adminAvatar" :src="adminAvatar" :alt="adminName" />
+          <template v-else>{{ adminInitials }}</template>
+        </div>
         <div>
-          <strong>Michael Jansen</strong>
+          <strong>{{ adminName }}</strong>
           <small>Administrator</small>
         </div>
       </div>
@@ -82,7 +107,7 @@ async function logout() {
     <main class="main">
       <LayoutTopbar
         :show-menu-button="true"
-        :user="{ name: 'Michael Jansen', role: 'Administrator', initials: 'MJ' }"
+        :user="topbarUser"
         search-placeholder="Search users, actions..."
         @open-menu="menuOpen = true"
       />
@@ -100,7 +125,10 @@ async function logout() {
 .admin-side nav { gap: 5px; }
 .admin-side nav a, .admin-side nav .logout-link { min-height: 40px; padding: 9px 12px; font-size: 12px; border-radius: 7px; }
 .admin-profile { position: absolute; left: 20px; bottom: 24px; display: flex; align-items: center; gap: 9px; }
-.admin-profile-avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #eef0f7; color: #64748b; font-size: 9px; font-weight: 700; }
+.admin-profile-avatar { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #eef0f7; color: #64748b; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+.admin-profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:global(:root[data-theme="dark"]) .admin-profile strong { color: #e8ecf4; }
+:global(:root[data-theme="dark"]) .admin-profile-avatar { background: #232b45; color: #e8ecf4; }
 .admin-profile strong, .admin-profile small { display: block; }
 .admin-profile strong { font-size: 10px; color: #334155; }
 .admin-profile small { margin-top: 2px; font-size: 9px; color: #94a3b8; }

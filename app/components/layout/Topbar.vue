@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Bell, Search, Menu } from 'lucide-vue-next'
 import NotificationModal from '~/components/layout/NotificationModal.vue'
+import { useSettingsStore } from '~/stores/settings'
 
 type TopbarUser = {
   name?: string
   role?: string
   initials?: string
+  avatar?: string | null
 }
 
 const props = withDefaults(defineProps<{
@@ -27,8 +29,13 @@ const notificationsViewed = ref(false)
 const notificationAnchor = ref<HTMLElement | null>(null)
 
 const auth = useAuthStore()
+const settings = useSettingsStore()
 const profile = computed(() => props.user ?? auth.user ?? {})
 const name = computed(() => profile.value.name || 'User')
+const avatar = computed(() =>
+  profile.value.avatar ??
+  (String(settings.userId) === String(auth.user?.id) ? settings.saved.profile.avatar : null)
+)
 const initials = computed(() =>
   profile.value.initials ||
   name.value.split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase()
@@ -102,7 +109,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
       </div>
 
       <div class="user-chip">
-        <div class="avatar">{{ initials }}</div>
+        <div class="avatar">
+          <img v-if="avatar" :src="avatar" :alt="name" />
+          <template v-else>{{ initials }}</template>
+        </div>
         <div class="user-info">
           <div class="user-name">{{ name }}</div>
           <div class="user-role">{{ role }}</div>
@@ -113,6 +123,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
 </template>
 
 <style scoped>
+.avatar {
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .notification-anchor {
   position: relative;
 }
@@ -140,7 +161,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
 }
 
 @media (max-width: 520px) {
-  .notification-anchor {
+  .avatar {
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.notification-anchor {
     position: static;
   }
 }

@@ -78,6 +78,7 @@ function normalizeRecord(raw) {
 async function loadTransactions() {
   loading.value = true
   error.value = ''
+  const start = Date.now()
   try {
     const list = await apiFetch('transactions')
     if (!Array.isArray(list)) {
@@ -89,6 +90,8 @@ async function loadTransactions() {
   } catch (err) {
     error.value = err?.message || 'Unable to load activity transactions.'
   } finally {
+    const wait = Math.max(0, 420 - (Date.now() - start))
+    if (wait) await new Promise((r) => setTimeout(r, wait))
     loading.value = false
   }
 }

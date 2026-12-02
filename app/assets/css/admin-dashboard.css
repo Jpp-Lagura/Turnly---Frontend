@@ -26,11 +26,49 @@
   color: #7b8094;
   font-size: 13px;
 }
+.admin-heading-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .admin-date {
   color: #7b8094;
   font-size: 12px;
   padding-top: 4px;
   white-space: nowrap;
+}
+.admin-refresh-btn {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid #e6e8ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f1222;
+  font: 600 12px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+.admin-refresh-btn:hover:not(:disabled) {
+  background: #f4f5fa;
+}
+.admin-refresh-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.admin-refresh-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+:root[data-theme="dark"] .admin-refresh-btn {
+  background: #151b28;
+  border-color: #262e40;
+  color: #e8ecf4;
+}
+:root[data-theme="dark"] .admin-refresh-btn:hover:not(:disabled) {
+  background: #1c2332;
 }
 
 .admin-stats {

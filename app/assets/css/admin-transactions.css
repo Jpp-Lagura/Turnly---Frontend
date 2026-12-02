@@ -298,11 +298,11 @@
 /* Table */
 .tx-table-wrap {
   width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 .tx-table {
   width: 100%;
-  min-width: 780px;
+  min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 12.5px;
@@ -366,6 +366,7 @@
 .tx-desc {
   color: #334155;
   max-width: 340px;
+  overflow-wrap: anywhere;
 }
 .tx-count-col {
   width: 120px;

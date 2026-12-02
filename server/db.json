@@ -32,8 +32,8 @@
     },
     {
       "id": "4",
-      "name": "Michael Jansen",
-      "email": "admin",
+      "name": "John Paul Lagura",
+      "email": "admin@gmail.com",
       "password": "admin123",
       "role": "admin",
       "studentId": null,
@@ -1348,6 +1348,40 @@
         "twoFactorEnabled": false
       },
       "id": "bddHh3i2DVA"
+    },
+    {
+      "userId": "4",
+      "profile": {
+        "firstName": "John",
+        "lastName": "Lagura",
+        "displayName": "John Paul Lagura",
+        "email": "admin@gmail.com",
+        "avatar": null
+      },
+      "workspace": {
+        "semester": "Fall 2026"
+      },
+      "appearance": {
+        "theme": "light",
+        "timezone": "America/New_York",
+        "dateFormat": "mdy-short",
+        "timeFormat": "12h"
+      },
+      "notifications": {
+        "assignmentReminders": true,
+        "gradePosted": true,
+        "instructorFeedback": true,
+        "courseAnnouncements": true,
+        "remindBefore": "1-day",
+        "delivery": "in-app"
+      },
+      "account": {
+        "role": "Admin",
+        "passwordChangedAt": null,
+        "twoFactorEnabled": false
+      },
+      "id": "cAQDpMNHCdg",
+      "savedAt": "2026-12-02T14:29:02.302Z"
     }
   ],
   "sessions": [
@@ -2602,6 +2636,89 @@
           "title": "Session issued",
           "detail": "Redirected John Paul Lagura to /student/dashboard",
           "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "cSQEMMd-ldE",
+      "time": "2026-12-02T14:19:26.781Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:19:25.280Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T14:19:26.780Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "GpnievDGED8",
+      "time": "2026-12-02T14:27:09.595Z",
+      "type": "Settings",
+      "actor": "John Paul Lagura",
+      "actorRole": "Admin",
+      "actorEmail": "admin@gmail.com",
+      "userId": "4",
+      "description": "Updated admin settings",
+      "activityCount": 1,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:27:09.595Z",
+          "title": "Settings",
+          "detail": "Updated admin settings",
+          "actor": "John Paul Lagura",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "ehRVN74Olvw",
+      "time": "2026-12-02T14:29:02.533Z",
+      "type": "Settings",
+      "actor": "John Paul Lagura",
+      "actorRole": "Admin",
+      "actorEmail": "admin@gmail.com",
+      "userId": "4",
+      "description": "Updated admin settings",
+      "activityCount": 1,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:29:02.533Z",
+          "title": "Settings",
+          "detail": "Updated admin settings",
+          "actor": "John Paul Lagura",
           "status": "Success"
         }
       ]

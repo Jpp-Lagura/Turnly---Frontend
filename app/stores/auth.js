@@ -90,39 +90,12 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('Your account does not have a valid role assigned.')
     }
 
-    if (String(account.status || 'Active').toLowerCase() === 'inactive') {
-      const now = Date.now()
-      await recordTransaction({
-        type: 'Failed sign-in',
-        actor: account.name,
-        actorRole: capitalizeRole(account.role),
-        actorEmail: account.email,
-        userId: account.id,
-        description: 'Blocked sign-in attempt for inactive account',
-        status: 'Warning',
-        timeline: [
-          {
-            id: 'ev-1',
-            time: new Date(now - 1500).toISOString(),
-            title: 'Credentials verified',
-            detail: `Matched ${account.email} (${account.role})`,
-            actor: 'Auth Service',
-            status: 'Success',
-          },
-          {
-            id: 'ev-2',
-            time: new Date(now).toISOString(),
-            title: 'Sign-in blocked',
-            detail: 'Account status is Inactive',
-            actor: 'Auth Service',
-            status: 'Warning',
-          },
-        ],
-      })
-      throw new Error('This account is inactive. Please contact an administrator.')
-    }
+    await apiFetch(`users/${account.id}`, {
+      method: 'PATCH',
+      body: { status: 'Active' },
+    }).catch(() => {})
 
-    const { password, ...safeUser } = account
+    const { password, ...safeUser } = { ...account, status: 'Active' }
 
     user.value = safeUser
 
@@ -203,6 +176,7 @@ export const useAuthStore = defineStore('auth', () => {
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
       role: payload.role,
+      status: 'Active',
       createdAt: new Date(nowMs).toISOString()
     }
 
@@ -264,12 +238,43 @@ export const useAuthStore = defineStore('auth', () => {
     return safeUser
   }
 
-  function logout() {
+  async function logout() {
+    const current = user.value
     user.value = null
 
     if (import.meta.client) {
       localStorage.removeItem('turnly_user')
       sessionStorage.removeItem('turnly_user')
+    }
+
+    if (current?.id != null) {
+      await apiFetch(`users/${current.id}`, {
+        method: 'PATCH',
+        body: { status: 'Inactive' },
+      }).catch(() => {})
+
+      await recordTransaction({
+        type: 'Sign-out',
+        actor: current.name || 'User',
+        actorRole: capitalizeRole(current.role),
+        actorEmail: current.email || '',
+        userId: current.id,
+        description: `Signed out of ${current.role || 'workspace'} session`,
+        status: 'Success',
+      }).catch(() => {})
+    }
+  }
+
+  function updateSessionUser(patch) {
+    if (!user.value) return
+    const updated = { ...user.value, ...patch }
+    user.value = updated
+    if (import.meta.client) {
+      if (localStorage.getItem('turnly_user') != null) {
+        localStorage.setItem('turnly_user', JSON.stringify(updated))
+      } else if (sessionStorage.getItem('turnly_user') != null) {
+        sessionStorage.setItem('turnly_user', JSON.stringify(updated))
+      }
     }
   }
 
@@ -287,6 +292,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     signup,
     logout,
+    updateSessionUser,
     homeFor
   }
 })

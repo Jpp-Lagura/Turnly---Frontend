@@ -73,6 +73,76 @@
   }
 }
 
+@keyframes turnlySpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes turnlyRefreshPulse {
+  0% { opacity: 1; transform: scale(1); }
+  45% { opacity: 0.62; transform: scale(0.994); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.is-spinning {
+  animation: turnlySpin 0.75s linear infinite;
+}
+
+.is-refreshing {
+  animation: turnlyRefreshPulse 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- 0. App Refresh / Boot Splash ---------- */
+.turnly-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: rgba(246, 247, 251, 0.94);
+  backdrop-filter: blur(6px);
+}
+:root[data-theme="dark"] .turnly-splash {
+  background: rgba(13, 17, 26, 0.94);
+}
+.turnly-splash-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.turnly-splash-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #e2e6f3;
+  border-top-color: #5b63e6;
+  animation: turnlySpin 0.75s linear infinite;
+}
+:root[data-theme="dark"] .turnly-splash-ring {
+  border-color: #262e40;
+  border-top-color: #8f96f3;
+}
+.turnly-splash-label {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  letter-spacing: 0.01em;
+}
+:root[data-theme="dark"] .turnly-splash-label {
+  color: #94a3b8;
+}
+
+.turnly-splash-enter-active,
+.turnly-splash-leave-active {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.turnly-splash-enter-from,
+.turnly-splash-leave-to {
+  opacity: 0;
+  transform: scale(1.02);
+}
+
 /* ---------- 1. Page Navigation Transitions ---------- */
 .turnly-page-enter-active,
 .turnly-page-leave-active {
@@ -301,12 +371,9 @@
 .deadline-item:hover,
 .gr-row:hover,
 .um-table tbody tr:hover,
+.tx-table tbody tr:hover,
 .assignments-table tbody tr:hover {
   background-color: rgba(91, 99, 230, 0.04);
-}
-
-.tx-table tbody tr:hover {
-  transform: translateX(2px);
 }
 
 /* ---------- 7. Buttons, Tabs, Pills, Menus & Inputs ---------- */

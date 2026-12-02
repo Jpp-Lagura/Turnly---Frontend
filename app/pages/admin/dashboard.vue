@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, RefreshCw } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 import { isTransactionToday } from '~/utils/transactions'
 
@@ -16,8 +16,11 @@ const logRoles = ['All', 'Student', 'Instructor', 'Admin']
 
 const usersList = ref([])
 const transactionsList = ref([])
+const refreshing = ref(false)
 
-async function refreshDashboard() {
+async function refreshDashboard(withAnim = false) {
+  if (withAnim) refreshing.value = true
+  const start = Date.now()
   try {
     const [uRes, tRes] = await Promise.all([
       apiFetch('users').catch(() => []),
@@ -25,7 +28,13 @@ async function refreshDashboard() {
     ])
     if (Array.isArray(uRes)) usersList.value = uRes
     if (Array.isArray(tRes)) transactionsList.value = tRes
-  } catch {}
+  } finally {
+    if (withAnim) {
+      const wait = Math.max(0, 460 - (Date.now() - start))
+      if (wait) await new Promise((r) => setTimeout(r, wait))
+      refreshing.value = false
+    }
+  }
 }
 
 await refreshDashboard()
@@ -92,10 +101,21 @@ const periodSubtitle = computed(() => PERIOD_SUBTITLES[period.value] ?? PERIOD_S
         <h1>Admin Dashboard</h1>
         <p>Access control, user activity, and platform performance.</p>
       </div>
-      <div class="admin-date">{{ todayLabel }}</div>
+      <div class="admin-heading-right">
+        <div class="admin-date">{{ todayLabel }}</div>
+        <button
+          type="button"
+          class="admin-refresh-btn"
+          :disabled="refreshing"
+          @click="refreshDashboard(true)"
+        >
+          <RefreshCw :size="14" :class="{ 'is-spinning': refreshing }" />
+          {{ refreshing ? 'Refreshing...' : 'Refresh' }}
+        </button>
+      </div>
     </header>
 
-    <AdminDashboardStatsGrid :stats="stats" />
+    <AdminDashboardStatsGrid :stats="stats" :class="{ 'is-refreshing': refreshing }" />
 
     <section class="admin-panel period-panel">
       <div class="admin-panel-head">

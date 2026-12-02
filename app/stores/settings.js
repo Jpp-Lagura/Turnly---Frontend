@@ -96,7 +96,8 @@ export const useSettingsStore = defineStore('settings', {
       if (!p.lastName.trim()) e.lastName = 'Last name is required.'
       if (p.displayName.trim().length > 60) e.displayName = 'Use 60 characters or fewer.'
       const email = p.email.trim()
-      if (email && !EMAIL_RE.test(email)) e.email = 'Enter a valid email address.'
+      const allowAdminHandle = state.account.role === 'Admin' && email.toLowerCase() === 'admin'
+      if (email && !allowAdminHandle && !EMAIL_RE.test(email)) e.email = 'Enter a valid email address.'
       else if (!email && n.delivery !== 'in-app') e.email = 'Add a contact email to receive email notifications.'
       return e
     },
@@ -136,13 +137,18 @@ export const useSettingsStore = defineStore('settings', {
   actions: {
     setIdentity(user) {
       if (!user) return
-      const nameParts = user.name.trim().split(/\s+/)
+      const nameParts = String(user.name || '').trim().split(/\s+/)
+      const defaultFirst = nameParts.shift() ?? ''
+      const defaultLast = nameParts.join(' ')
+      const isDifferentUser = String(this.userId) !== String(user.id)
+
+      const cur = isDifferentUser ? {} : (this.saved.profile || {})
       const profile = {
         ...this.saved.profile,
-        firstName: nameParts.shift() ?? '',
-        lastName: nameParts.join(' '),
-        displayName: user.name,
-        email: user.email,
+        firstName: cur.firstName || defaultFirst,
+        lastName: cur.lastName || defaultLast,
+        displayName: cur.displayName || user.name || '',
+        email: cur.email || user.email || '',
       }
 
       this.userId = user.id
@@ -175,6 +181,8 @@ export const useSettingsStore = defineStore('settings', {
 
       this.saved = clone(base)
       this.draft = clone(base)
+      this.savedAt = record?.savedAt ?? null
+      this.hasSaved = Boolean(record?.savedAt)
       this.account = {
         role: record?.account?.role || 'Student',
         passwordChangedAt: record?.account?.passwordChangedAt ?? null,
@@ -215,8 +223,9 @@ export const useSettingsStore = defineStore('settings', {
       }
     },
 
-    save() {
+    async save() {
       if (!this.isValid) return false
+      const auth = useAuthStore()
       const next = clone(this.draft)
       next.profile.firstName = next.profile.firstName.trim()
       next.profile.lastName = next.profile.lastName.trim()
@@ -228,7 +237,62 @@ export const useSettingsStore = defineStore('settings', {
       this.hasSaved = true
       this.persist()
       this.applyTheme(next.appearance.theme, false)
+      auth.updateSessionUser({
+        name: next.profile.displayName,
+        email: next.profile.email || auth.user?.email,
+      })
+      await this.syncSettingsToServer(next)
       return true
+    },
+
+    async syncSettingsToServer(next) {
+      const auth = useAuthStore()
+      const uid = auth.user?.id ?? this.userId
+      const payload = {
+        userId: uid,
+        profile: next.profile,
+        workspace: next.workspace,
+        appearance: next.appearance,
+        notifications: next.notifications,
+        savedAt: this.savedAt,
+        account: {
+          role: this.account.role,
+          passwordChangedAt: this.account.passwordChangedAt,
+          twoFactorEnabled: this.account.twoFactor,
+        },
+      }
+      try {
+        if (this.settingsRecordId && String(this.settingsRecordUserId) === String(uid)) {
+          await apiFetch(`settings/${this.settingsRecordId}`, { method: 'PATCH', body: payload })
+        } else {
+          const created = await apiFetch('settings', { method: 'POST', body: payload })
+          if (created?.id != null) {
+            this.settingsRecordId = created.id
+            this.settingsRecordUserId = uid
+          }
+        }
+
+        if (uid != null && next.profile.displayName) {
+          const userPatch = { name: next.profile.displayName }
+          if (next.profile.email) userPatch.email = next.profile.email
+          await apiFetch(`users/${uid}`, {
+            method: 'PATCH',
+            body: userPatch,
+          }).catch(() => {})
+        }
+
+        void recordTransaction({
+          type: 'Settings',
+          actor: next.profile.displayName || auth.user?.name || 'User',
+          actorRole: capitalizeRole(auth.user?.role || this.account.role),
+          actorEmail: next.profile.email || auth.user?.email || '',
+          userId: uid,
+          description: `Updated ${String(this.account.role || 'account').toLowerCase()} settings`,
+          status: 'Success',
+        }).catch(() => {})
+      } catch {
+        /* localStorage persistence remains active even if API is offline */
+      }
     },
 
     discard() {
@@ -242,6 +306,12 @@ export const useSettingsStore = defineStore('settings', {
       this.saved.appearance.theme = theme
       this.applyTheme(theme)
       this.persist()
+      if (this.settingsRecordId) {
+        void apiFetch(`settings/${this.settingsRecordId}`, {
+          method: 'PATCH',
+          body: { appearance: this.saved.appearance },
+        }).catch(() => {})
+      }
     },
 
     applyTheme(theme, animate = true) {

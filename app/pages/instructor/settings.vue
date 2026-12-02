@@ -36,15 +36,24 @@ function clearValidation() {
   Object.keys(touched).forEach((k) => delete touched[k])
 }
 
-function onSave() {
+const saving = ref(false)
+
+async function onSave() {
   attempted.value = true
-  if (!store.isValid) {
-    goTo('profile')
+  if (!store.isValid || saving.value) {
+    if (!store.isValid) goTo('profile')
     return
   }
-  store.save()
-  clearValidation()
-  showToast('Settings saved')
+  saving.value = true
+  try {
+    const ok = await store.save()
+    if (ok) {
+      clearValidation()
+      showToast('Settings saved')
+    }
+  } finally {
+    saving.value = false
+  }
 }
 
 function onCancel() {

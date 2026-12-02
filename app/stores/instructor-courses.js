@@ -100,7 +100,6 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       }
       for (const u of users) {
         if (String(u.role || '').toLowerCase() !== 'student') continue
-        if (String(u.status || 'Active').toLowerCase() === 'inactive') continue
         if (seenUserIds.has(String(u.id))) continue
         directory.push({
           id: `stu-${u.id}`,

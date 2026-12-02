@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Plus } from 'lucide-vue-next'
+import { Plus, RefreshCw } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 import { isValidEmail } from '~/utils/auth-schemas'
 import { nextAutoId } from '~/utils/db'
@@ -21,6 +21,7 @@ const modalMode = ref(null) // null | 'add' | 'edit'
 const editingId = ref(null)
 const deleteTarget = ref(null)
 const saving = ref(false)
+const refreshing = ref(false)
 const page = ref(1)
 const pageSize = 8
 const toast = ref('')
@@ -59,14 +60,23 @@ function mapApiUser(u, idx = 0) {
   }
 }
 
-async function loadUsers() {
+async function loadUsers(withAnim = false) {
+  if (withAnim) refreshing.value = true
+  const start = Date.now()
   try {
     const list = await apiFetch('users')
     if (Array.isArray(list)) {
       users.value = list.map(mapApiUser)
     }
+    if (withAnim) showToast('Users refreshed')
   } catch {
     showToast('Unable to load users from server')
+  } finally {
+    if (withAnim) {
+      const wait = Math.max(0, 460 - (Date.now() - start))
+      if (wait) await new Promise((r) => setTimeout(r, wait))
+      refreshing.value = false
+    }
   }
 }
 
@@ -333,19 +343,27 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         <h1>Users Management</h1>
         <p>Manage the students, instructors, and administrators using Turnly.</p>
       </div>
-      <button class="um-add-button" type="button" @click="openAddModal">
-        <Plus :size="15" />
-        Add User
-      </button>
+      <div class="um-heading-actions">
+        <button class="um-refresh-button" type="button" :disabled="refreshing" @click="loadUsers(true)">
+          <RefreshCw :size="14" :class="{ 'is-spinning': refreshing }" />
+          {{ refreshing ? 'Refreshing...' : 'Refresh' }}
+        </button>
+        <button class="um-add-button" type="button" @click="openAddModal">
+          <Plus :size="15" />
+          Add User
+        </button>
+      </div>
     </header>
 
     <AdminUsersStatsGrid
+      :class="{ 'is-refreshing': refreshing }"
       :total="totalCount"
       :active="activeCount"
       :inactive="inactiveCount"
     />
 
     <AdminUsersTableCard
+      :class="{ 'is-refreshing': refreshing }"
       v-model:search="search"
       v-model:role-filter="roleFilter"
       v-model:status-filter="statusFilter"
