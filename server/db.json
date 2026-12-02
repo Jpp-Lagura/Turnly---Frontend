@@ -39,6 +39,16 @@
       "studentId": null,
       "department": null,
       "status": "Active"
+    },
+    {
+      "id": "CINqRpK8HS4",
+      "name": "Jp Lagura",
+      "email": "jp@gmail.com",
+      "role": "student",
+      "status": "Active",
+      "studentId": "241-01497",
+      "department": null,
+      "password": "student123"
     }
   ],
   "faculty": [
@@ -1608,6 +1618,196 @@
           "time": "2026-12-02T12:21:40.295Z",
           "title": "Session issued",
           "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "teweQreGzIU",
+      "time": "2026-12-02T12:40:56.801Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:40:55.300Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:40:56.800Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "k_lE8bXmX6g",
+      "time": "2026-12-02T12:46:06.913Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:46:05.412Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:46:06.912Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "0HyxS5RkYBI",
+      "time": "2026-12-02T12:57:12.601Z",
+      "type": "User management",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Created student account for Jp Lagura",
+      "activityCount": 1,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:57:12.601Z",
+          "title": "User management",
+          "detail": "Created student account for Jp Lagura",
+          "actor": "Michael Jansen",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "nE8twXupAnk",
+      "time": "2026-12-02T12:59:11.353Z",
+      "type": "Sign-in",
+      "actor": "Jp Lagura",
+      "actorRole": "Student",
+      "actorEmail": "jp@gmail.com",
+      "userId": "CINqRpK8HS4",
+      "description": "Signed in to student workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:59:09.853Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated jp@gmail.com with role student",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:59:11.353Z",
+          "title": "Session issued",
+          "detail": "Redirected Jp Lagura to /student/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "S_MnlCWyS4U",
+      "time": "2026-12-02T13:15:15.952Z",
+      "type": "Failed sign-in",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Failed sign-in attempt with invalid credentials",
+      "activityCount": 2,
+      "status": "Failed",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:15:13.951Z",
+          "title": "Login attempted",
+          "detail": "Submitted instructor@turnly.com for authentication",
+          "actor": "Mr. Lagura",
+          "status": "Pending"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:15:15.951Z",
+          "title": "Authentication rejected",
+          "detail": "Username/email or password did not match any workspace account",
+          "actor": "Auth Service",
+          "status": "Failed"
+        }
+      ]
+    },
+    {
+      "id": "Z_6mYDO24bc",
+      "time": "2026-12-02T13:15:19.656Z",
+      "type": "Sign-in",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Signed in to instructor workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:15:18.156Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated instructor@turnly.com with role instructor",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:15:19.656Z",
+          "title": "Session issued",
+          "detail": "Redirected Mr. Lagura to /instructor/dashboard",
           "actor": "Auth Service",
           "status": "Success"
         }

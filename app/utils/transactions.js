@@ -94,3 +94,135 @@ export async function recordTransaction({
     body: payload,
   }).catch(() => null)
 }
+
+export function localDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function txDateOf(t) {
+  const d = new Date(t?.time || t?.createdAt || '')
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+export function isTransactionToday(t, now = new Date()) {
+  const d = txDateOf(t)
+  return Boolean(d) && localDateKey(d) === localDateKey(now)
+}
+
+export function activityUnitsOf(t) {
+  const n = Number(t?.activityCount)
+  if (Number.isFinite(n) && n > 0) return n
+  return Array.isArray(t?.timeline) && t.timeline.length ? t.timeline.length : 1
+}
+
+export function bucketTransactions(transactions = [], period = 'This Week', now = new Date()) {
+  const list = Array.isArray(transactions) ? transactions : []
+
+  if (period === 'Today') {
+    const todayKey = localDateKey(now)
+    const labels = ['6 AM', '8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM', '8 PM', '10 PM']
+    const items = labels.map((label) => ({ label, count: 0, activities: 0 }))
+    for (const t of list) {
+      const d = txDateOf(t)
+      if (!d || localDateKey(d) !== todayKey) continue
+      const idx = Math.min(8, Math.max(0, Math.floor((d.getHours() - 6) / 2)))
+      items[idx].count += 1
+      items[idx].activities += activityUnitsOf(t)
+    }
+    return items
+  }
+
+  if (period === 'This Month') {
+    const bucketCount = 8
+    const spanDays = 32
+    const stepDays = 4
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    const startMs = todayMid - (spanDays - 1) * 86_400_000
+    const items = Array.from({ length: bucketCount }, (_, i) => {
+      const d = new Date(startMs + i * stepDays * 86_400_000)
+      return {
+        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        start: d.getTime(),
+        end: d.getTime() + stepDays * 86_400_000,
+        count: 0,
+        activities: 0,
+      }
+    })
+    for (const t of list) {
+      const d = txDateOf(t)
+      if (!d) continue
+      const ms = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+      const hit = items.find((b) => ms >= b.start && ms < b.end)
+      if (hit) {
+        hit.count += 1
+        hit.activities += activityUnitsOf(t)
+      }
+    }
+    return items
+  }
+
+  if (period === 'This Year') {
+    const items = []
+    for (let offset = 8; offset >= 0; offset -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - offset, 1)
+      items.push({
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        label: d.toLocaleDateString('en-US', { month: 'short' }),
+        count: 0,
+        activities: 0,
+      })
+    }
+    for (const t of list) {
+      const d = txDateOf(t)
+      if (!d) continue
+      const hit = items.find((b) => b.year === d.getFullYear() && b.month === d.getMonth())
+      if (hit) {
+        hit.count += 1
+        hit.activities += activityUnitsOf(t)
+      }
+    }
+    return items
+  }
+
+  // Default: This Week (last 7 days ending today)
+  const items = []
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)
+    items.push({
+      key: localDateKey(d),
+      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      count: 0,
+      activities: 0,
+    })
+  }
+  for (const t of list) {
+    const d = txDateOf(t)
+    if (!d) continue
+    const hit = items.find((b) => b.key === localDateKey(d))
+    if (hit) {
+      hit.count += 1
+      hit.activities += activityUnitsOf(t)
+    }
+  }
+  return items
+}
+
+export function buildSmoothSplinePath(pts, minY, maxY) {
+  if (!pts.length) return ''
+  if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
+  const clampY = (y) => Math.min(maxY, Math.max(minY, y))
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[i - 1] ?? pts[i]
+    const p1 = pts[i]
+    const p2 = pts[i + 1]
+    const p3 = pts[i + 2] ?? p2
+    const cp1x = p1.x + (p2.x - p0.x) / 6
+    const cp1y = clampY(p1.y + (p2.y - p0.y) / 6)
+    const cp2x = p2.x - (p3.x - p1.x) / 6
+    const cp2y = clampY(p2.y - (p3.y - p1.y) / 6)
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
+  }
+  return d
+}

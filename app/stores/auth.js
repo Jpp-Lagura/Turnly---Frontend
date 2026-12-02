@@ -189,8 +189,9 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('This email is already registered.')
     }
 
+    const nowMs = Date.now()
     const newUser = {
-      id: Date.now(),
+      id: nowMs,
       name: payload.name.trim(),
       studentId: payload.role === 'student'
         ? payload.studentId.trim()
@@ -200,7 +201,8 @@ export const useAuthStore = defineStore('auth', () => {
         : '',
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
-      role: payload.role
+      role: payload.role,
+      createdAt: new Date(nowMs).toISOString()
     }
 
     const createdUser = await apiFetch('users', {

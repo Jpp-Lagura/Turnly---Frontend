@@ -161,10 +161,11 @@ async function saveUser() {
   try {
     if (modalMode.value === 'add') {
       const id = Date.now()
+      const createdAt = new Date(id).toISOString()
       const created = await apiFetch('users', {
         method: 'POST',
-        body: { id, ...payload, password: `${roleLower}123` },
-      }).catch(() => ({ id, ...payload }))
+        body: { id, ...payload, createdAt, password: `${roleLower}123` },
+      }).catch(() => ({ id, ...payload, createdAt }))
       users.value.unshift(mapApiUser(created, users.value.length))
       const auth = useAuthStore()
       void recordTransaction({

@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
+import { apiFetch } from '~/utils/api'
 import { fetchTables } from '~/utils/db'
 import { formatDate, formatTime } from '~/utils/datetime'
+import { capitalizeRole, recordTransaction } from '~/utils/transactions'
 
 const clone = (v) => JSON.parse(JSON.stringify(v))
 const KEY = (id) => `submithub:settings:${id}`
@@ -70,6 +72,8 @@ const emptyPreferences = () => ({
 export const useSettingsStore = defineStore('settings', {
   state: () => ({
     userId: 1,
+    settingsRecordId: null,
+    settingsRecordUserId: null,
     loaded: false,
     hasSaved: false,
     savedAt: null,
@@ -148,11 +152,15 @@ export const useSettingsStore = defineStore('settings', {
     },
 
     async load() {
-      if (!import.meta.client || this.loaded) return
+      const uid = useAuthStore().user?.id ?? this.userId
+      if (!import.meta.client || (this.loaded && String(this.userId) === String(uid))) return
+      this.userId = uid
       const { settings, sessions } = await fetchTables(['settings', 'sessions'])
       const record =
-        settings.find((item) => String(item.userId) === String(this.userId)) ??
-        settings[0]
+        settings.find((item) => String(item.userId) === String(uid)) ??
+        null
+      this.settingsRecordId = record?.id ?? null
+      this.settingsRecordUserId = record?.userId ?? null
 
       const base = emptyPreferences()
       if (record) {
@@ -280,10 +288,63 @@ export const useSettingsStore = defineStore('settings', {
       if (!passwordOk(next)) return { ok: false, error: 'New password does not meet the requirements.' }
       if (next === current) return { ok: false, error: 'New password must be different from the current one.' }
       if (next !== confirm) return { ok: false, error: 'Passwords do not match.' }
-      await wait(600)
-      this.account.passwordChangedAt = new Date().toISOString()
-      this.persist()
-      return { ok: true }
+
+      const auth = useAuthStore()
+      const uid = auth.user?.id ?? this.userId
+
+      try {
+        const users = await apiFetch('users')
+        const userRecord = Array.isArray(users)
+          ? users.find((u) => String(u.id) === String(uid))
+          : null
+
+        if (!userRecord) {
+          return { ok: false, error: 'User account not found.' }
+        }
+        if (userRecord.password !== current) {
+          return { ok: false, error: 'Current password is incorrect.' }
+        }
+
+        await apiFetch(`users/${userRecord.id}`, {
+          method: 'PATCH',
+          body: { password: next },
+        })
+
+        const changedAt = new Date().toISOString()
+        this.account.passwordChangedAt = changedAt
+        this.persist()
+
+        if (this.settingsRecordId && String(this.settingsRecordUserId) === String(uid)) {
+          void apiFetch(`settings/${this.settingsRecordId}`, {
+            method: 'PATCH',
+            body: {
+              account: {
+                role: this.account.role,
+                passwordChangedAt: changedAt,
+                twoFactorEnabled: this.account.twoFactor,
+              },
+            },
+          }).catch(() => {})
+        }
+
+        void recordTransaction({
+          type: 'Settings',
+          actor: userRecord.name || auth.user?.name || 'User',
+          actorRole: capitalizeRole(userRecord.role || auth.user?.role),
+          actorEmail: userRecord.email || auth.user?.email || '',
+          userId: userRecord.id,
+          description: 'Updated account password',
+          status: 'Success',
+          timeline: [
+            { title: 'Current password verified', detail: 'Verified credentials against account record', actor: 'Auth Service', status: 'Success' },
+            { title: 'Password updated', detail: 'Saved new password to user account', actor: userRecord.name || 'User', status: 'Success' },
+          ],
+        })
+
+        return { ok: true }
+      } catch {
+        return { ok: false, error: 'Unable to update password. Please try again.' }
+      }
     },
 
     async enableTwoFactor(code) {
