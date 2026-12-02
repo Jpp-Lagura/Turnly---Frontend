@@ -1,15 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import {
-  AlertCircle,
-  ChevronDown,
-  Clock,
-  Download,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  X,
-} from 'lucide-vue-next'
+import { Download, RefreshCw } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 import { downloadBlob, toCsv } from '~/utils/download'
 
@@ -363,249 +354,44 @@ useEscapeKey(() => {
       </div>
     </header>
 
-    <section class="tx-stats" aria-label="Activity summary metrics">
-      <article v-for="card in summaryCards" :key="card.label" class="tx-stat" :class="`tone-${card.tone}`">
-        <span class="tx-stat-label">{{ card.label }}</span>
-        <strong>{{ loading ? '—' : card.value }}</strong>
-        <small>{{ card.note }}</small>
-      </article>
-    </section>
+    <AdminTransactionsStatsGrid :cards="summaryCards" :loading="loading" />
 
-    <section class="tx-card">
-      <div class="tx-toolbar">
-        <div class="tx-filters-left">
-          <label class="tx-search">
-            <Search :size="15" aria-hidden="true" />
-            <input
-              v-model="search"
-              type="search"
-              placeholder="Search actor, type, description, or ID..."
-              aria-label="Search activity transactions"
-            >
-          </label>
-
-          <label class="tx-select">
-            <select v-model="typeFilter" aria-label="Filter by type">
-              <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </select>
-            <ChevronDown :size="14" />
-          </label>
-
-          <label class="tx-select">
-            <select v-model="statusFilter" aria-label="Filter by status">
-              <option v-for="opt in STATUS_OPTIONS" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </select>
-            <ChevronDown :size="14" />
-          </label>
-
-          <label class="tx-select">
-            <select v-model="dateFilter" aria-label="Filter by date range">
-              <option v-for="opt in DATE_OPTIONS" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </select>
-            <ChevronDown :size="14" />
-          </label>
-
-          <button
-            type="button"
-            class="tx-reset-btn"
-            :disabled="!hasActiveFilters"
-            @click="resetFilters"
-          >
-            <RotateCcw :size="14" />
-            Reset
-          </button>
-        </div>
-
-        <span class="tx-count-note">
-          {{ filtered.length }} record{{ filtered.length === 1 ? '' : 's' }}
-        </span>
-      </div>
-
-      <!-- Loading State -->
-      <div v-if="loading" class="tx-state tx-loading" role="status" aria-live="polite">
-        <div v-for="n in 5" :key="n" class="tx-skeleton-row" />
-        <p>Loading activity transactions...</p>
-      </div>
-
-      <!-- Error State -->
-      <div v-else-if="error" class="tx-state tx-error" role="alert">
-        <AlertCircle :size="26" />
-        <h3>Unable to load transactions</h3>
-        <p>{{ error }}</p>
-        <button type="button" class="tx-retry-btn" @click="loadTransactions">
-          <RefreshCw :size="14" />
-          Retry
-        </button>
-      </div>
-
-      <!-- Empty State -->
-      <div v-else-if="!filtered.length" class="tx-state tx-empty-box">
-        <Clock :size="26" />
-        <h3>{{ transactions.length ? 'No matching transactions' : 'No transactions yet' }}</h3>
-        <p>
-          {{
-            transactions.length
-              ? 'Try adjusting your search term or resetting the URL filters.'
-              : 'Workspace activity and audit logs will appear here once recorded.'
-          }}
-        </p>
-        <button
-          v-if="hasActiveFilters"
-          type="button"
-          class="tx-retry-btn"
-          @click="resetFilters"
-        >
-          <RotateCcw :size="14" />
-          Reset filters
-        </button>
-      </div>
-
-      <!-- Table -->
-      <template v-else>
-        <div class="tx-table-wrap">
-          <table class="tx-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Type</th>
-                <th>Actor</th>
-                <th>Description</th>
-                <th>Activity count</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="tx in paged"
-                :key="tx.id"
-                class="tx-row-clickable"
-                tabindex="0"
-                :aria-label="`Inspect ${tx.type} by ${tx.actor}`"
-                @click="openDrawer(tx)"
-                @keydown.enter.prevent="openDrawer(tx)"
-                @keydown.space.prevent="openDrawer(tx)"
-              >
-                <td class="tx-time" data-label="Time">{{ formatDateTime(tx.time) }}</td>
-                <td data-label="Type"><span class="tx-type-tag">{{ tx.type }}</span></td>
-                <td data-label="Actor">
-                  <div class="tx-actor-cell">
-                    <strong>{{ tx.actor }}</strong>
-                    <small v-if="tx.actorRole">{{ tx.actorRole }}</small>
-                  </div>
-                </td>
-                <td class="tx-desc" data-label="Description">{{ tx.description }}</td>
-                <td class="tx-count-col" data-label="Activity count">
-                  <span class="tx-activity-badge">{{ tx.activityCount }}</span>
-                </td>
-                <td class="tx-status-col" data-label="Status">
-                  <span class="tx-pill" :class="statusClass(tx.status)">
-                    <i /> {{ tx.status }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <footer class="tx-footer">
-          <span>Showing {{ showingStart }}–{{ showingEnd }} of {{ filtered.length }} transactions</span>
-          <div class="tx-pagination">
-            <button type="button" :disabled="currentPage <= 1" @click="page = currentPage - 1">Previous</button>
-            <button
-              v-for="p in pageCount"
-              :key="p"
-              type="button"
-              :class="{ current: p === currentPage }"
-              @click="page = p"
-            >
-              {{ p }}
-            </button>
-            <button type="button" :disabled="currentPage >= pageCount" @click="page = currentPage + 1">Next</button>
-          </div>
-        </footer>
-      </template>
-    </section>
+    <AdminTransactionsTableCard
+      v-model:search="search"
+      v-model:type-filter="typeFilter"
+      v-model:status-filter="statusFilter"
+      v-model:date-filter="dateFilter"
+      v-model:page="page"
+      :type-options="typeOptions"
+      :status-options="STATUS_OPTIONS"
+      :date-options="DATE_OPTIONS"
+      :has-active-filters="hasActiveFilters"
+      :loading="loading"
+      :error="error"
+      :total-transactions="transactions.length"
+      :filtered-count="filtered.length"
+      :paged="paged"
+      :current-page="currentPage"
+      :page-count="pageCount"
+      :showing-start="showingStart"
+      :showing-end="showingEnd"
+      :format-date-time="formatDateTime"
+      :status-class="statusClass"
+      @reset="resetFilters"
+      @retry="loadTransactions"
+      @select="openDrawer"
+    />
 
     <footer class="tx-page-foot">Turnly · Administration · All times shown in local workspace time</footer>
 
-    <!-- Slide-over Drawer -->
-    <div v-if="selectedTx" class="tx-drawer-backdrop" @click.self="selectedTx = null">
-      <aside class="tx-drawer" role="dialog" aria-modal="true" aria-labelledby="tx-drawer-title">
-        <header class="tx-drawer-head">
-          <div>
-            <span class="tx-drawer-id">{{ selectedTx.id }}</span>
-            <h2 id="tx-drawer-title">{{ selectedTx.type }}</h2>
-          </div>
-          <div class="tx-drawer-head-right">
-            <span class="tx-pill" :class="statusClass(selectedTx.status)">
-              <i /> {{ selectedTx.status }}
-            </span>
-            <button type="button" class="tx-drawer-close" aria-label="Close drawer" @click="selectedTx = null">
-              <X :size="16" />
-            </button>
-          </div>
-        </header>
-
-        <div class="tx-drawer-body">
-          <section class="tx-drawer-section">
-            <h3>Details</h3>
-            <dl class="tx-dl">
-              <dt>Time</dt>
-              <dd>{{ formatDateTime(selectedTx.time) }}</dd>
-              <dt>Type</dt>
-              <dd>{{ selectedTx.type }}</dd>
-              <dt>Actor</dt>
-              <dd>{{ selectedTx.actor }}</dd>
-              <dt v-if="selectedTx.actorRole">Role</dt>
-              <dd v-if="selectedTx.actorRole">{{ selectedTx.actorRole }}</dd>
-              <dt v-if="selectedTx.actorEmail">Email</dt>
-              <dd v-if="selectedTx.actorEmail">{{ selectedTx.actorEmail }}</dd>
-              <dt>Description</dt>
-              <dd>{{ selectedTx.description }}</dd>
-              <dt>Activity count</dt>
-              <dd>{{ selectedTx.activityCount }}</dd>
-              <dt v-if="selectedTx.course">Course</dt>
-              <dd v-if="selectedTx.course">{{ selectedTx.course }}</dd>
-              <dt v-if="selectedTx.device">Device</dt>
-              <dd v-if="selectedTx.device">{{ selectedTx.device }}</dd>
-              <dt v-if="selectedTx.ip">IP address</dt>
-              <dd v-if="selectedTx.ip">{{ selectedTx.ip }}</dd>
-            </dl>
-          </section>
-
-          <section class="tx-drawer-section">
-            <div class="tx-timeline-head">
-              <h3>Activity timeline</h3>
-              <span>Oldest first · {{ drawerTimeline.length }} step{{ drawerTimeline.length === 1 ? '' : 's' }}</span>
-            </div>
-
-            <ol class="tx-timeline">
-              <li v-for="step in drawerTimeline" :key="step.id" class="tx-timeline-item">
-                <span class="tx-timeline-dot" :class="statusClass(step.status)" aria-hidden="true" />
-                <div class="tx-timeline-content">
-                  <div class="tx-timeline-top">
-                    <strong>{{ step.title }}</strong>
-                    <time>{{ formatTimeOnly(step.time) }}</time>
-                  </div>
-                  <p>{{ step.detail }}</p>
-                  <small v-if="step.actor">By {{ step.actor }}</small>
-                </div>
-              </li>
-            </ol>
-          </section>
-        </div>
-
-        <footer class="tx-drawer-foot">
-          <button type="button" @click="selectedTx = null">Close</button>
-        </footer>
-      </aside>
-    </div>
+    <AdminTransactionsDrawer
+      :transaction="selectedTx"
+      :timeline="drawerTimeline"
+      :format-date-time="formatDateTime"
+      :format-time-only="formatTimeOnly"
+      :status-class="statusClass"
+      @close="selectedTx = null"
+    />
 
     <div v-if="toast" class="tx-toast" role="status">{{ toast }}</div>
   </div>

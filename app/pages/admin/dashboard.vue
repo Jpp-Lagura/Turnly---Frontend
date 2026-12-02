@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ChevronDown, TrendingUp } from 'lucide-vue-next'
+import { ChevronDown } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 
 definePageMeta({
@@ -194,21 +194,7 @@ const filteredLogs = computed(() => {
       <div class="admin-date">{{ todayLabel }}</div>
     </header>
 
-    <section class="admin-stats" aria-label="Key metrics">
-      <article v-for="stat in stats" :key="stat.label" class="admin-stat">
-        <div class="admin-stat-head">
-          <span>{{ stat.label }}</span>
-          <span class="admin-stat-icon" :class="`tone-${stat.tone}`">
-            <svg v-if="stat.icon === 'users'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <svg v-else-if="stat.icon === 'new'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-            <svg v-else-if="stat.icon === 'card'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
-            <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M16 8.5c-.7-.8-1.9-1.3-3.5-1.3-2 0-3.5 1-3.5 2.3 0 3.5 7 1.2 7 5 0 1.3-1.5 2.3-3.5 2.3-1.8 0-3.2-.6-4-1.6M12 5v14"/></svg>
-          </span>
-        </div>
-        <strong>{{ stat.value }}</strong>
-        <small><b>{{ stat.delta }}</b> <span>{{ stat.sub }}</span></small>
-      </article>
-    </section>
+    <AdminDashboardStatsGrid :stats="stats" />
 
     <section class="admin-panel period-panel">
       <div class="admin-panel-head">
@@ -225,105 +211,17 @@ const filteredLogs = computed(() => {
       </div>
     </section>
 
-    <section class="admin-panel activity-logs-panel" aria-label="Users Activity logs">
-      <div class="logs-head">
-        <div>
-          <h3>Users Activity logs</h3>
-          <p>Recent sign-ins, submissions, grading, and access events</p>
-        </div>
-        <label class="period-select logs-filter">
-          <select v-model="logRoleFilter" aria-label="Filter activity logs by role">
-            <option v-for="role in logRoles" :key="role" :value="role">{{ role === 'All' ? 'All roles' : role }}</option>
-          </select>
-          <ChevronDown :size="14" />
-        </label>
-      </div>
+    <AdminDashboardActivityLogs
+      v-model:role-filter="logRoleFilter"
+      :roles="logRoles"
+      :logs="filteredLogs"
+    />
 
-      <div class="logs-table-wrap">
-        <div class="logs-table">
-          <div class="logs-row logs-header">
-            <span>User</span>
-            <span>Activity</span>
-            <span class="logs-device-col">Device</span>
-            <span class="logs-time-col">Timestamp</span>
-            <span>Status</span>
-          </div>
-          <div v-for="log in filteredLogs" :key="log.id" class="logs-row">
-            <div class="logs-user">
-              <span class="logs-avatar">{{ log.initials }}</span>
-              <div>
-                <strong>{{ log.name }}</strong>
-                <small>{{ log.role }}</small>
-              </div>
-            </div>
-            <div class="logs-action">
-              <strong>{{ log.action }}</strong>
-              <small>{{ log.detail }}</small>
-            </div>
-            <span class="logs-device logs-device-col">{{ log.device }}</span>
-            <span class="logs-time logs-time-col">{{ log.time }}</span>
-            <span class="logs-status" :class="log.status === 'Warning' ? 'is-warning' : 'is-success'">
-              {{ log.status }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="admin-bottom-grid">
-      <section class="admin-panel user-chart-panel">
-        <div class="chart-summary">
-          <h3>User growth</h3>
-          <strong>{{ activeSeries.growthTotal }}</strong>
-          <p><b class="positive"><TrendingUp :size="12" /> {{ activeSeries.growthDelta }}</b> vs previous period</p>
-        </div>
-        <div class="line-chart" aria-label="User growth line chart">
-          <svg viewBox="0 0 540 155" preserveAspectRatio="none" role="img">
-            <g class="chart-grid">
-              <line x1="34" y1="18" x2="526" y2="18" />
-              <line x1="34" y1="53" x2="526" y2="53" />
-              <line x1="34" y1="88" x2="526" y2="88" />
-              <line x1="34" y1="123" x2="526" y2="123" />
-            </g>
-            <text x="2" y="21">20K</text>
-            <text x="2" y="56">15K</text>
-            <text x="2" y="91">10K</text>
-            <text x="9" y="126">5K</text>
-            <path class="area" :d="activeSeries.area" />
-            <path class="growth-line" :d="activeSeries.path" />
-            <circle cx="526" :cy="activeSeries.endY" r="3.5" />
-            <g class="x-labels">
-              <text
-                v-for="(bar, idx) in activeSeries.bars"
-                :key="bar.label"
-                :x="34 + idx * 79"
-                y="144"
-              >
-                {{ bar.label }}
-              </text>
-            </g>
-          </svg>
-        </div>
-      </section>
-
-      <section class="admin-panel activity-panel">
-        <div class="chart-summary">
-          <h3>Activity trends</h3>
-          <strong>{{ transactionsList.length }} transactions</strong>
-          <p>Platform activity distribution ({{ period }})</p>
-        </div>
-        <div class="activity-chart-wrap" aria-label="Activity trends bar chart">
-          <div class="activity-chart">
-            <div v-for="bar in activeSeries.bars" :key="bar.label" class="activity-column">
-              <div class="activity-bar" :style="{ height: `${bar.value}%` }" />
-            </div>
-          </div>
-          <div class="activity-labels">
-            <span v-for="bar in activeSeries.bars" :key="bar.label">{{ bar.label }}</span>
-          </div>
-        </div>
-      </section>
-    </div>
+    <AdminDashboardAnalyticsCharts
+      :period="period"
+      :series="activeSeries"
+      :transaction-count="transactionsList.length"
+    />
 
     <footer class="admin-footer">Turnly · Administration · All times shown in Eastern Time</footer>
   </div>

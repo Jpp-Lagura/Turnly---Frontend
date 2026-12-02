@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChevronDown, MoreHorizontal, Plus, Search, X } from 'lucide-vue-next'
+import { Plus } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
 
@@ -282,209 +282,40 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       </button>
     </header>
 
-    <section class="um-stats" aria-label="User statistics">
-      <article class="um-stat">
-        <div>
-          <span>Total users</span>
-          <span class="um-stat-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </span>
-        </div>
-        <strong>{{ totalCount }}</strong>
-      </article>
-      <article class="um-stat">
-        <div>
-          <span>Active users</span>
-          <span class="um-stat-icon tone-green">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
-          </span>
-        </div>
-        <strong>{{ activeCount }}</strong>
-      </article>
-      <article class="um-stat">
-        <div>
-          <span>Inactive users</span>
-          <span class="um-stat-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
-          </span>
-        </div>
-        <strong>{{ inactiveCount }}</strong>
-      </article>
-    </section>
+    <AdminUsersStatsGrid
+      :total="totalCount"
+      :active="activeCount"
+      :inactive="inactiveCount"
+    />
 
-    <section class="um-directory">
-      <div class="um-dir-head">
-        <div>
-          <h2>User directory</h2>
-          <p>Manage all active and inactive accounts on your platform.</p>
-        </div>
-      </div>
+    <AdminUsersTableCard
+      v-model:search="search"
+      v-model:role-filter="roleFilter"
+      v-model:status-filter="statusFilter"
+      v-model:page="page"
+      :users="pagedUsers"
+      :total-filtered="filteredUsers.length"
+      :page-count="pageCount"
+      :showing-start="showingStart"
+      :showing-end="showingEnd"
+      :open-menu-id="openMenuId"
+      :detail-label="detailLabel"
+      @edit="openEditModal"
+      @confirm-delete="confirmDelete"
+      @toggle-status="toggleStatus"
+      @toggle-menu="openMenuId = openMenuId === $event ? null : $event"
+    />
 
-      <div class="um-toolbar">
-        <label class="um-search">
-          <Search :size="15" />
-          <input v-model="search" type="search" placeholder="Search users by name, email, or ID..." aria-label="Search users">
-        </label>
-        <div class="um-filters">
-          <label class="um-select">
-            <select v-model="roleFilter" aria-label="Filter by role">
-              <option value="All">All roles</option>
-              <option value="Student">Student</option>
-              <option value="Instructor">Instructor</option>
-              <option value="Admin">Admin</option>
-            </select>
-            <ChevronDown :size="14" />
-          </label>
-          <label class="um-select">
-            <select v-model="statusFilter" aria-label="Filter by status">
-              <option value="All">All statuses</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-            <ChevronDown :size="14" />
-          </label>
-        </div>
-      </div>
-
-      <div class="um-table-wrap">
-        <table class="um-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>ID / Department</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th style="text-align: right;">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="user in pagedUsers" :key="user.id">
-              <td>
-                <div class="um-user">
-                  <span class="um-avatar" :style="{ backgroundColor: user.color }">{{ user.avatar }}</span>
-                  <div>
-                    <strong>{{ user.name }}</strong>
-                    <small>{{ user.email }}</small>
-                  </div>
-                </div>
-              </td>
-              <td class="um-muted">{{ detailLabel(user) }}</td>
-              <td><span class="um-role" :class="user.role.toLowerCase()">{{ user.role }}</span></td>
-              <td><span class="um-status" :class="{ inactive: user.status === 'Inactive' }"><i />{{ user.status }}</span></td>
-              <td class="um-actions">
-                <button type="button" class="um-edit-btn" @click="openEditModal(user)">Edit</button>
-                <button type="button" class="um-delete-btn" @click="confirmDelete(user)">Delete</button>
-                <button
-                  type="button"
-                  class="um-more-btn"
-                  aria-label="More actions"
-                  @click.stop="openMenuId = openMenuId === user.id ? null : user.id"
-                >
-                  <MoreHorizontal :size="16" />
-                </button>
-                <div v-if="openMenuId === user.id" class="um-action-menu">
-                  <button type="button" @click="toggleStatus(user)">
-                    Mark {{ user.status === 'Active' ? 'inactive' : 'active' }}
-                  </button>
-                  <button class="danger" type="button" @click="confirmDelete(user)">Delete user</button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="pagedUsers.length === 0">
-              <td colspan="5" class="um-empty">No users match your filters.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <footer class="um-footer">
-        <span>Showing {{ showingStart }} to {{ showingEnd }} of {{ filteredUsers.length }} users</span>
-        <div class="um-pagination">
-          <button type="button" :disabled="page <= 1" @click="page--">Previous</button>
-          <button
-            v-for="p in pageCount"
-            :key="p"
-            type="button"
-            :class="{ current: p === page }"
-            @click="page = p"
-          >
-            {{ p }}
-          </button>
-          <button type="button" :disabled="page >= pageCount" @click="page++">Next</button>
-        </div>
-      </footer>
-    </section>
-
-    <!-- Add / Edit User Modal -->
-    <div v-if="modalMode" class="um-modal-backdrop" @click.self="closeModal">
-      <section class="um-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
-        <header>
-          <h2 id="user-modal-title">{{ modalMode === 'add' ? 'Add user' : 'Edit user' }}</h2>
-          <button type="button" aria-label="Close" @click="closeModal"><X :size="16" /></button>
-        </header>
-        <label>
-          Full name
-          <input v-model="form.name" type="text" placeholder="Enter full name">
-        </label>
-        <label>
-          Email
-          <input v-model="form.email" type="email" placeholder="Enter email address">
-        </label>
-        <div class="um-modal-grid">
-          <label>
-            Role
-            <select v-model="form.role">
-              <option>Student</option>
-              <option>Instructor</option>
-              <option>Admin</option>
-            </select>
-          </label>
-          <label>
-            Status
-            <select v-model="form.status">
-              <option>Active</option>
-              <option>Inactive</option>
-            </select>
-          </label>
-        </div>
-        <label v-if="form.role === 'Student'">
-          Student ID
-          <input v-model="form.studentId" type="text" placeholder="e.g. 261-01234">
-        </label>
-        <label v-else-if="form.role === 'Instructor'">
-          Department
-          <input v-model="form.department" type="text" placeholder="e.g. Information Technology">
-        </label>
-        <footer>
-          <button type="button" @click="closeModal">Cancel</button>
-          <button
-            class="primary"
-            type="button"
-            :disabled="saving || !form.name.trim() || !form.email.trim()"
-            @click="saveUser"
-          >
-            {{ saving ? 'Saving...' : modalMode === 'add' ? 'Add user' : 'Save changes' }}
-          </button>
-        </footer>
-      </section>
-    </div>
-
-    <!-- Delete Confirmation Modal -->
-    <div v-if="deleteTarget" class="um-modal-backdrop" @click.self="deleteTarget = null">
-      <section class="um-modal um-modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
-        <header>
-          <h2 id="delete-user-title">Delete user</h2>
-          <button type="button" aria-label="Close" @click="deleteTarget = null"><X :size="16" /></button>
-        </header>
-        <p class="um-confirm-text">
-          Are you sure you want to delete <strong>{{ deleteTarget.name }}</strong> ({{ deleteTarget.email }})? This action cannot be undone.
-        </p>
-        <footer>
-          <button type="button" @click="deleteTarget = null">Cancel</button>
-          <button class="danger" type="button" @click="removeUser(deleteTarget)">Delete</button>
-        </footer>
-      </section>
-    </div>
+    <AdminUsersModals
+      :modal-mode="modalMode"
+      :form="form"
+      :saving="saving"
+      :delete-target="deleteTarget"
+      @close-modal="closeModal"
+      @save-user="saveUser"
+      @cancel-delete="deleteTarget = null"
+      @confirm-remove="removeUser"
+    />
 
     <div v-if="toast" class="um-toast" role="status">{{ toast }}</div>
   </div>

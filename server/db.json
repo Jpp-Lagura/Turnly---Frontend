@@ -1447,6 +1447,171 @@
           "status": "Success"
         }
       ]
+    },
+    {
+      "id": "bic1JhVjvIY",
+      "time": "2026-12-02T12:16:47.508Z",
+      "type": "Sign-in",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Signed in to instructor workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:16:46.008Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated instructor@turnly.com with role instructor",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:16:47.508Z",
+          "title": "Session issued",
+          "detail": "Redirected Mr. Lagura to /instructor/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "KM-XupZvmlo",
+      "time": "2026-12-02T12:18:12.624Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:18:11.124Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:18:12.624Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "6oUSh3Tisbs",
+      "time": "2026-12-02T12:21:09.354Z",
+      "type": "Failed sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Failed sign-in attempt with invalid credentials",
+      "activityCount": 2,
+      "status": "Failed",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:21:07.354Z",
+          "title": "Login attempted",
+          "detail": "Submitted admin for authentication",
+          "actor": "Michael Jansen",
+          "status": "Pending"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:21:09.354Z",
+          "title": "Authentication rejected",
+          "detail": "Username/email or password did not match any workspace account",
+          "actor": "Auth Service",
+          "status": "Failed"
+        }
+      ]
+    },
+    {
+      "id": "dcGeW54G3dc",
+      "time": "2026-12-02T12:21:34.681Z",
+      "type": "Failed sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Failed sign-in attempt with invalid credentials",
+      "activityCount": 2,
+      "status": "Failed",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:21:32.681Z",
+          "title": "Login attempted",
+          "detail": "Submitted admin for authentication",
+          "actor": "Michael Jansen",
+          "status": "Pending"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:21:34.681Z",
+          "title": "Authentication rejected",
+          "detail": "Username/email or password did not match any workspace account",
+          "actor": "Auth Service",
+          "status": "Failed"
+        }
+      ]
+    },
+    {
+      "id": "TKgUYVolMg4",
+      "time": "2026-12-02T12:21:40.295Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:21:38.795Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:21:40.295Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
