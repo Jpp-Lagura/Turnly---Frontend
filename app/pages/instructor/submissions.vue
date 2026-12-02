@@ -31,6 +31,18 @@ const feedback = computed({ get: () => store.selectedInput.feedback, set: (v) =>
 
 const detail = ref(null)
 const sortRoot = ref(null)
+const pdfOpen = ref(false)
+const pdfTarget = ref(null)
+
+function openPdf(item) {
+  if (!item?.file) return
+  pdfTarget.value = item
+  pdfOpen.value = true
+}
+
+function closePdf() {
+  pdfOpen.value = false
+}
 
 async function pick(r) {
   store.select(r.id)
@@ -50,6 +62,10 @@ function exportCsv() {
 }
 
 useEscapeKey(() => {
+  if (pdfOpen.value) {
+    closePdf()
+    return
+  }
   store.closeModal()
   store.sortOpen = false
 })
@@ -130,6 +146,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       :status-map="status"
       :feedback="feedback"
       @open-review="store.openModal('review')"
+      @open-pdf="openPdf"
       @publish="(id, s, fb) => store.publishGrade(id, s, fb)"
     />
 
@@ -144,6 +161,20 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       :course="course"
       :assignment-count="assignments.length"
       :store="store"
+      @open-pdf="openPdf"
+    />
+
+    <CommonPdfViewerModal
+      :open="pdfOpen"
+      :file-name="pdfTarget?.file"
+      :student-name="pdfTarget?.name"
+      :title="assignment.title"
+      :course-code="course.code"
+      :submitted-at="pdfTarget?.atLabel"
+      :size="pdfTarget?.size"
+      :pages="pdfTarget?.pages"
+      :note="pdfTarget?.note"
+      @close="closePdf"
     />
 
     <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>

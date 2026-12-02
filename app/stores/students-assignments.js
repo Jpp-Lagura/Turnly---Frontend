@@ -2,6 +2,12 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { apiFetch } from '~/utils/api'
 import { useAuthStore } from '~/stores/auth'
+import {
+  facultyDisplayName,
+  fetchTables,
+  pickFeedback,
+  resolveStudentRecord,
+} from '~/utils/db'
 
 const NOT_SUBMITTED = ['pending', 'due-soon', 'overdue']
 const SUBMITTED = ['submitted', 'needs-revision', 'late', 'graded']
@@ -30,9 +36,14 @@ const SORTERS = {
 export const useAssignmentsStore = defineStore('assignments', () => {
   const auth = useAuthStore()
 
-  const all = ref([])
-  const courseNames = ref({})
-  const semester = ref('')
+  const students = ref([])
+  const enrollments = ref([])
+  const courses = ref([])
+  const assignments = ref([])
+  const submissions = ref([])
+  const feedbackList = ref([])
+  const faculty = ref([])
+
   const tab = ref('all')
   const search = ref('')
   const course = ref('')
@@ -40,36 +51,83 @@ export const useAssignmentsStore = defineStore('assignments', () => {
   const page = ref(1)
   const pageSize = 10
 
+  const semester = computed(() => courses.value[0]?.semester || 'Fall 2026')
+
   async function load() {
-    const [assignments, catalog] = await Promise.all([
-      apiFetch('assignments'),
-      apiFetch('course-catalog'),
+    const tables = await fetchTables([
+      'students',
+      'enrollments',
+      'courses',
+      'assignments',
+      'submissions',
+      'feedback',
+      'faculty',
     ])
-
-    if (!Array.isArray(assignments)) {
-      throw new TypeError('The assignments API response must be an array.')
-    }
-    if (!catalog || !Array.isArray(catalog.courses) || typeof catalog.semester !== 'string') {
-      throw new TypeError('The course catalog API response is invalid.')
-    }
-
-    all.value = assignments.map((assignment) => ({ ...assignment }))
-    courseNames.value = Object.fromEntries(catalog.courses.map((course) => [course.code, course.name]))
-    semester.value = catalog.semester
+    students.value = tables.students
+    enrollments.value = tables.enrollments
+    courses.value = tables.courses
+    assignments.value = tables.assignments
+    submissions.value = tables.submissions
+    feedbackList.value = tables.feedback
+    faculty.value = tables.faculty
   }
 
-  // Only the logged-in student's assignments
+  // Only the logged-in student's assignments joined from normalized tables
   const rows = computed(() => {
     const uid = auth.user?.id
     if (uid == null) return []
-    return all.value
-      .filter((a) => String(a.userId) === String(uid))
-      .map((a) => ({
-        ...a,
-        due: new Date(a.dueDate),
-        points: a.maxGrade ?? 100,
-        courseName: a.courseName || courseNames.value[a.courseCode] || '',
-      }))
+    const student = resolveStudentRecord(students.value, uid)
+    if (!student) return []
+
+    const enrolledCourseIds = new Set(
+      enrollments.value
+        .filter((e) => String(e.studentId) === String(student.id))
+        .map((e) => String(e.courseId))
+    )
+    const courseById = new Map(courses.value.map((c) => [String(c.id), c]))
+    const facultyById = new Map(faculty.value.map((f) => [String(f.id), f]))
+    const subByAssignmentId = new Map(
+      submissions.value
+        .filter((s) => String(s.studentId) === String(student.id))
+        .map((s) => [String(s.assignmentId), s])
+    )
+
+    return assignments.value
+      .filter((a) => enrolledCourseIds.has(String(a.courseId)))
+      .map((a) => {
+        const c = courseById.get(String(a.courseId))
+        const sub = subByAssignmentId.get(String(a.id))
+        const fb = sub ? pickFeedback(feedbackList.value, sub.id, 'assignments') : null
+        const fac = fb ? facultyById.get(String(fb.facultyId)) : null
+
+        return {
+          id: a.id,
+          submissionId: sub?.id ?? null,
+          userId: student.userId,
+          title: a.title,
+          courseId: a.courseId,
+          courseCode: c?.code || '',
+          courseName: c?.name || '',
+          dueDate: a.dueDate,
+          due: new Date(a.dueDate),
+          status: sub?.status || 'pending',
+          grade: sub?.score ?? null,
+          maxGrade: a.maxPoints ?? 100,
+          points: a.maxPoints ?? 100,
+          submittedAt: sub?.submittedAt ?? null,
+          fileName: sub?.fileName ?? null,
+          feedback: fb
+            ? {
+                text: fb.comment,
+                by: facultyDisplayName(fac) || 'Instructor',
+                date: fb.createdAt,
+              }
+            : null,
+          description: a.description,
+          instructions: a.instructions ?? [],
+          files: a.attachments ?? [],
+        }
+      })
   })
 
   const tabs = computed(() =>
@@ -109,14 +167,25 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     page.value = 1
   })
 
-  // In-memory only (lost on refresh)
   function submit(id, fileName) {
-    const uid = auth.user?.id
-    const item = all.value.find((a) => a.id === id && String(a.userId) === String(uid))
-    if (!item) return false
-    item.status = item.status === 'overdue' ? 'late' : 'submitted'
-    item.submittedAt = new Date().toISOString()
-    item.fileName = fileName
+    const student = resolveStudentRecord(students.value, auth.user?.id)
+    if (!student) return false
+
+    const sub = submissions.value.find(
+      (s) => String(s.assignmentId) === String(id) && String(s.studentId) === String(student.id)
+    )
+    if (!sub) return false
+
+    const nextStatus = sub.status === 'overdue' ? 'late' : 'submitted'
+    const nowIso = new Date().toISOString()
+    sub.status = nextStatus
+    sub.submittedAt = nowIso
+    sub.fileName = fileName
+
+    void apiFetch(`submissions/${sub.id}`, {
+      method: 'PATCH',
+      body: { status: nextStatus, submittedAt: nowIso, fileName },
+    }).catch(() => {})
     return true
   }
 

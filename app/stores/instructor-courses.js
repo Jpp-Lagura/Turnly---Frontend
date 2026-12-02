@@ -1,16 +1,22 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import {
+  fetchTables,
+  formatDueLabel,
+  pickInstructorCourse,
+  toInstructorSubmissionStatus,
+} from '~/utils/db'
 
 let uid = 100
 
 export const useInstructorCoursesStore = defineStore('instructor-courses', {
   state: () => ({
     loaded: false,
-    workspace: '',
+    workspace: 'Fall semester 2026',
     courses: [],
     assignments: [],
     students: [],
-    footer: '',
+    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
     tab: 'active', // 'active' | 'archived'
     search: '',
     selectedCourseId: null,
@@ -22,47 +28,134 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     activeCourses: (s) => s.courses.filter((c) => !c.archived),
     archivedCourses: (s) => s.courses.filter((c) => c.archived),
     visibleCourses() { return this.tab === 'active' ? this.activeCourses : this.archivedCourses },
-    selectedCourse() { return this.courses.find((c) => c.id === this.selectedCourseId) ?? null },
-    courseStudents() { return this.students.filter((x) => x.courseId === this.selectedCourseId) },
+    selectedCourse() { return this.courses.find((c) => String(c.id) === String(this.selectedCourseId)) ?? null },
+    courseStudents() { return this.students.filter((x) => String(x.courseId) === String(this.selectedCourseId)) },
     rosterRows() {
       const q = this.search.trim().toLowerCase()
       return this.courseStudents.filter((x) => !q || x.name.toLowerCase().includes(q))
     },
     awaiting() { return this.courseStudents.filter((x) => x.reviewStatus === 'needs-review').length },
-    dueSoon() { return this.assignments.find((a) => a.courseId === this.selectedCourseId && a.dueSoon) ?? null },
+    dueSoon() { return this.assignments.find((a) => String(a.courseId) === String(this.selectedCourseId) && a.dueSoon) ?? null },
 
-    modalStudent() { return this.modal?.type === 'view-student' ? this.students.find((x) => x.id === this.modal.id) ?? null : null },
-    modalCourse() { return this.modal?.type === 'manage-course' ? this.courses.find((c) => c.id === this.modal.id) ?? null : null },
-    modalAssignment() { return this.modal?.type === 'assignment' ? this.assignments.find((a) => a.id === this.modal.id) ?? null : null },
+    modalStudent() { return this.modal?.type === 'view-student' ? this.students.find((x) => String(x.id) === String(this.modal.id)) ?? null : null },
+    modalCourse() { return this.modal?.type === 'manage-course' ? this.courses.find((c) => String(c.id) === String(this.modal.id)) ?? null : null },
+    modalAssignment() { return this.modal?.type === 'assignment' ? this.assignments.find((a) => String(a.id) === String(this.modal.id)) ?? null : null },
 
     stats() {
       const act = this.activeCourses
       const first = act[0]
       const published = act.reduce((n, c) => n + c.publishedAssignments, 0)
-      const review = this.students.filter((x) => x.reviewStatus === 'needs-review' && act.some((c) => c.id === x.courseId)).length
+      const review = this.students.filter((x) => x.reviewStatus === 'needs-review' && act.some((c) => String(c.id) === String(x.courseId))).length
       return [
         { id: 'active', label: 'Active courses', value: act.length, hint: act.length ? this.workspace : 'No active courses' },
         { id: 'enrolled', label: 'Enrolled students', value: act.reduce((n, c) => n + c.students, 0), hint: first ? `${first.code} · ${first.section}` : '—' },
-        { id: 'published', label: 'Published assignments', value: published, hint: !published ? 'Nothing published yet' : `${published === 2 ? 'Both' : 'All'} visible to students` },
+        { id: 'published', label: 'Published assignments', value: published, hint: !published ? 'Nothing published yet' : `${published} visible to students` },
         { id: 'review', label: 'To review', value: review, hint: this.assignments.find((a) => a.dueSoon)?.title ?? 'Nothing waiting' }
       ]
     }
   },
 
   actions: {
-    async load() {
-      if (this.loaded) return
-      const data = await apiFetch('instructor-courses')
-      if (!data || !Array.isArray(data.courses) || !Array.isArray(data.assignments) || !Array.isArray(data.students)) {
-        throw new TypeError('The instructor courses API response is invalid.')
-      }
+    async load(force = false) {
+      if (this.loaded && !force) return
+      const auth = useAuthStore()
+      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+        'courses',
+        'assignments',
+        'submissions',
+        'students',
+        'enrollments',
+        'faculty',
+      ])
 
-      this.workspace = data.workspace
-      this.courses = data.courses
-      this.assignments = data.assignments
-      this.students = data.students
-      this.footer = data.footer
-      this.selectedCourseId = this.courses[0]?.id ?? null
+      const studentById = new Map(students.map((s) => [String(s.id), s]))
+      const firstSem = courses[0]?.semester || 'Fall 2026'
+      this.workspace = firstSem.replace(/^(\w+)\s(\d{4})$/, '$1 semester $2')
+
+      this.courses = courses.map((c) => {
+        const enrolledCount = enrollments.filter((e) => String(e.courseId) === String(c.id)).length
+        const assignCount = assignments.filter((a) => String(a.courseId) === String(c.id)).length
+        const sec = c.section
+          ? (String(c.section).toLowerCase().startsWith('section') ? c.section : `Section ${c.section}`)
+          : 'Section A'
+        return {
+          id: c.id,
+          code: c.code,
+          title: c.name,
+          term: c.semester || 'Fall 2026',
+          section: sec,
+          students: enrolledCount,
+          publishedAssignments: assignCount,
+          enrollmentCode: c.enrollmentCode || `${c.code.replace(/\s+/g, '').toUpperCase()}-F26-A`,
+          archived: Boolean(c.archived),
+        }
+      })
+
+      this.assignments = assignments.map((a, idx) => {
+        const total = enrollments.filter((e) => String(e.courseId) === String(a.courseId)).length
+        const submitted = submissions.filter(
+          (s) => String(s.assignmentId) === String(a.id) && toInstructorSubmissionStatus(s.status) !== 'missing'
+        ).length
+        return {
+          id: a.id,
+          courseId: a.courseId,
+          title: a.title,
+          due: formatDueLabel(a.dueDate),
+          submitted,
+          total,
+          dueSoon: idx === 0 || a.courseId === 2,
+        }
+      })
+
+      const roster = []
+      for (const enr of enrollments) {
+        const st = studentById.get(String(enr.studentId))
+        const course = this.courses.find((c) => String(c.id) === String(enr.courseId))
+        if (!st || !course) continue
+        const courseAssigns = assignments.filter((a) => String(a.courseId) === String(enr.courseId))
+        const primaryAssign = courseAssigns[0]
+        const secondaryAssign = courseAssigns[1]
+        const primarySub = primaryAssign
+          ? submissions.find((s) => String(s.assignmentId) === String(primaryAssign.id) && String(s.studentId) === String(st.id))
+          : null
+        const secondarySub = secondaryAssign
+          ? submissions.find((s) => String(s.assignmentId) === String(secondaryAssign.id) && String(s.studentId) === String(st.id))
+          : null
+
+        const primaryStatus = primarySub ? toInstructorSubmissionStatus(primarySub.status) : 'missing'
+        const reviewStatus = primaryStatus === 'needs-review'
+          ? 'needs-review'
+          : primaryStatus === 'graded'
+            ? 'reviewed'
+            : 'not-submitted'
+        const report = primarySub?.status === 'graded' && primarySub.score != null
+          ? `${primarySub.score} / 100`
+          : primarySub?.draftScore != null
+            ? `${primarySub.draftScore} / 100 draft`
+            : primaryStatus === 'needs-review'
+              ? 'Submitted'
+              : 'Not submitted'
+        const sql = secondarySub
+          ? (secondarySub.status === 'graded' ? 'Graded' : toInstructorSubmissionStatus(secondarySub.status) === 'needs-review' ? 'Submitted' : 'Pending')
+          : '—'
+
+        roster.push({
+          id: `${enr.courseId}-${st.id}`,
+          studentId: st.id,
+          submissionId: primarySub?.id ?? null,
+          courseId: enr.courseId,
+          name: st.name,
+          section: course.section,
+          report,
+          score: primarySub?.score ?? primarySub?.draftScore ?? null,
+          reviewStatus,
+          sql,
+        })
+      }
+      this.students = roster
+
+      const primary = pickInstructorCourse(courses, auth.user, faculty)
+      this.selectedCourseId = primary?.id ?? this.courses[0]?.id ?? null
       this.loaded = true
     },
 
@@ -71,7 +164,9 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       this.keepSelectionVisible()
     },
     keepSelectionVisible() {
-      if (!this.visibleCourses.some((c) => c.id === this.selectedCourseId)) this.selectedCourseId = this.visibleCourses[0]?.id ?? null
+      if (!this.visibleCourses.some((c) => String(c.id) === String(this.selectedCourseId))) {
+        this.selectedCourseId = this.visibleCourses[0]?.id ?? null
+      }
     },
     selectCourse(id) { this.selectedCourseId = id },
     openModal(type, id = null) { this.modal = { type, id } },
@@ -81,23 +176,47 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       code = code.trim(); title = title.trim(); section = section.trim() || 'Section A'
       if (!code || !title) return false
       const letter = (section.match(/[A-Za-z0-9]$/)?.[0] ?? 'A').toUpperCase()
+      const enrollmentCode = `${code.replace(/\s+/g, '').toUpperCase()}-F26-${letter}`
+      const id = Date.now()
       const course = {
-        id: `c${++uid}`, code, title, term: 'Fall 2026', section, students: 0, publishedAssignments: 0,
-        enrollmentCode: `${code.replace(/\s+/g, '').toUpperCase()}-F26-${letter}`, archived: false
+        id, code, title, term: 'Fall 2026', section, students: 0, publishedAssignments: 0,
+        enrollmentCode, archived: false
       }
       this.courses.push(course)
       this.tab = 'active'
       this.selectedCourseId = course.id
       this.closeModal()
       this.flash(`${code} created`)
+
+      void apiFetch('courses', {
+        method: 'POST',
+        body: {
+          id,
+          code,
+          name: title,
+          facultyId: 7,
+          icon: 'book',
+          theme: 'cs',
+          progress: 0,
+          semester: 'Fall 2026',
+          section: letter,
+          enrollmentCode,
+          archived: false,
+        },
+      }).catch(() => {})
       return true
     },
     toggleArchive(id) {
-      const c = this.courses.find((x) => x.id === id)
+      const c = this.courses.find((x) => String(x.id) === String(id))
+      if (!c) return
       c.archived = !c.archived
       this.keepSelectionVisible()
       this.closeModal()
       this.flash(c.archived ? `${c.code} archived` : `${c.code} restored`)
+      void apiFetch(`courses/${c.id}`, {
+        method: 'PATCH',
+        body: { archived: c.archived },
+      }).catch(() => {})
     },
 
     addStudent(name) {
@@ -112,19 +231,26 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       return true
     },
     removeStudent(id) {
-      const i = this.students.findIndex((x) => x.id === id)
+      const i = this.students.findIndex((x) => String(x.id) === String(id))
       if (i < 0) return
       const [gone] = this.students.splice(i, 1)
-      this.selectedCourse.students = Math.max(0, this.selectedCourse.students - 1)
+      if (this.selectedCourse) this.selectedCourse.students = Math.max(0, this.selectedCourse.students - 1)
       this.flash(`${gone.name} removed`)
     },
     markReviewed(id, score) {
       const n = Number(score)
       if (score === '' || !(n >= 0 && n <= 100)) return this.flash('Enter a score from 0 to 100')
-      const s = this.students.find((x) => x.id === id)
+      const s = this.students.find((x) => String(x.id) === String(id))
+      if (!s) return
       s.score = n
       s.reviewStatus = 'reviewed'
       s.report = `${n} / 100`
+      if (s.submissionId) {
+        void apiFetch(`submissions/${s.submissionId}`, {
+          method: 'PATCH',
+          body: { status: 'graded', score: n, draftScore: null },
+        }).catch(() => {})
+      }
       this.closeModal()
       this.flash(`${s.name} reviewed`)
     },

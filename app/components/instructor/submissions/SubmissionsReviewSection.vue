@@ -1,4 +1,6 @@
 <script setup>
+import { FileText, Eye } from 'lucide-vue-next'
+
 const props = defineProps({
   selected: { type: Object, default: null },
   assignment: { type: Object, required: true },
@@ -7,7 +9,7 @@ const props = defineProps({
   feedback: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:score', 'open-review', 'publish'])
+const emit = defineEmits(['update:score', 'open-review', 'open-pdf', 'publish'])
 
 const root = ref(null)
 defineExpose({
@@ -31,7 +33,18 @@ const scoreModel = computed({
           <span v-else-if="selected.status === 'graded'">Published · {{ selected.scoreLabel }}</span>
           <span v-else>Not submitted yet</span>
         </p>
-        <p v-if="selected.file" class="tl-file-line">{{ selected.file }} · {{ selected.size }} · {{ selected.pages }} pages</p>
+        <button
+          v-if="selected.file"
+          type="button"
+          class="tl-file-btn"
+          @click="emit('open-pdf', selected)"
+        >
+          <span class="tl-file-btn-left">
+            <span class="tl-file-ic"><FileText :size="14" /></span>
+            <span>{{ selected.file }} · {{ selected.size }} · {{ selected.pages }} pages</span>
+          </span>
+          <span class="tl-file-view"><Eye :size="13" /> View PDF</span>
+        </button>
         <p v-if="selected.note" class="tl-quote">“{{ selected.note }}”</p>
       </template>
       <p v-else class="tl-empty">Select a submission to start reviewing.</p>

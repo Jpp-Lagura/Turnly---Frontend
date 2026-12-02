@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import {
+  fetchTables,
+  formatCourseBanner,
+  pickInstructorCourse,
+  toInstructorSubmissionStatus,
+} from '~/utils/db'
 
-let uid = 100
 const DAY = 864e5
 const fmt = (iso) => {
   const d = new Date(iso)
@@ -15,11 +20,11 @@ export const SORTS = { due: 'Due date', title: 'Title (A–Z)', submitted: 'Most
 export const useInstructorAssignmentsStore = defineStore('instructor-assignments', {
   state: () => ({
     loaded: false,
-    today: '',
-    course: { students: 0 },
+    today: new Date().toISOString().slice(0, 10),
+    course: { id: null, students: 0 },
     assignments: [],
     submissions: [],
-    footer: '',
+    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
     tab: 'all', // 'all' | 'published' | 'draft'
     sort: 'due',
     sortOpen: false,
@@ -32,7 +37,9 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     cards() {
       const todayMs = new Date(`${this.today}T00:00:00`).getTime()
       return this.assignments.map((a) => {
-        const needReview = this.submissions.filter((s) => s.assignmentId === a.id && s.status === 'needs-review').length
+        const needReview = this.submissions.filter(
+          (s) => String(s.assignmentId) === String(a.id) && s.status === 'needs-review'
+        ).length
         const published = a.status === 'published'
         const dueMs = new Date(a.dueAt).getTime()
         const days = (dueMs - todayMs) / DAY
@@ -71,7 +78,7 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
       const todayMs = new Date(`${this.today}T00:00:00`).getTime()
       const list = this.cards.filter((c) => (this.tab === 'all' || c.status === this.tab) && (!q || c.title.toLowerCase().includes(q)))
       const by = {
-        due: (a, b) => Math.abs(a.dueMs - todayMs) - Math.abs(b.dueMs - todayMs), // nearest deadline first
+        due: (a, b) => Math.abs(a.dueMs - todayMs) - Math.abs(b.dueMs - todayMs),
         title: (a, b) => a.title.localeCompare(b.title),
         submitted: (a, b) => b.submitted - a.submitted
       }
@@ -83,7 +90,9 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     progress() {
       const top = this.topReview
       if (!top) return null
-      const draft = this.submissions.find((s) => s.assignmentId === top.id && s.status === 'needs-review' && s.draftScore != null)
+      const draft = this.submissions.find(
+        (s) => String(s.assignmentId) === String(top.id) && s.status === 'needs-review' && s.draftScore != null
+      )
       return { id: top.id, title: top.title, count: top.needReview, draft }
     },
 
@@ -100,23 +109,66 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
       ]
     },
 
-    modalAssignment() { return this.modal?.id ? this.cards.find((a) => a.id === this.modal.id) ?? null : null },
-    modalSubs() { return this.modal?.type === 'submissions' ? this.submissions.filter((s) => s.assignmentId === this.modal.id) : [] }
+    modalAssignment() { return this.modal?.id ? this.cards.find((a) => String(a.id) === String(this.modal.id)) ?? null : null },
+    modalSubs() {
+      return this.modal?.type === 'submissions'
+        ? this.submissions.filter((s) => String(s.assignmentId) === String(this.modal.id))
+        : []
+    }
   },
 
   actions: {
-    async load() {
-      if (this.loaded) return
-      const data = await apiFetch('instructor-assignments')
-      if (!data || !Array.isArray(data.assignments) || !Array.isArray(data.submissions) || !data.course) {
-        throw new TypeError('The instructor assignments API response is invalid.')
-      }
+    async load(force = false) {
+      if (this.loaded && !force) return
+      const auth = useAuthStore()
+      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+        'courses',
+        'assignments',
+        'submissions',
+        'students',
+        'enrollments',
+        'faculty',
+      ])
 
-      this.today = data.today
-      this.course = data.course
-      this.assignments = data.assignments
-      this.submissions = data.submissions
-      this.footer = data.footer
+      const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+      const courseId = primaryCourse?.id
+      const totalStudents = enrollments.filter((e) => String(e.courseId) === String(courseId)).length
+      const studentById = new Map(students.map((s) => [String(s.id), s]))
+
+      const courseAssignments = assignments.filter((a) => String(a.courseId) === String(courseId))
+      const assignIds = new Set(courseAssignments.map((a) => String(a.id)))
+
+      this.today = new Date().toISOString().slice(0, 10)
+      this.course = formatCourseBanner(primaryCourse, totalStudents)
+      this.assignments = courseAssignments.map((a) => {
+        const subs = submissions.filter((s) => String(s.assignmentId) === String(a.id))
+        const submitted = subs.filter((s) => toInstructorSubmissionStatus(s.status) !== 'missing').length
+        const graded = subs.filter((s) => toInstructorSubmissionStatus(s.status) === 'graded').length
+        return {
+          id: a.id,
+          title: a.title,
+          status: a.status || 'published',
+          dueAt: a.dueDate,
+          points: a.maxPoints ?? 100,
+          description: a.description || '',
+          submitted,
+          total: totalStudents,
+          graded,
+          unit: 'submissions',
+        }
+      })
+
+      this.submissions = submissions
+        .filter((s) => assignIds.has(String(s.assignmentId)) && toInstructorSubmissionStatus(s.status) !== 'missing')
+        .map((s) => ({
+          id: s.id,
+          assignmentId: s.assignmentId,
+          name: studentById.get(String(s.studentId))?.name || 'Student',
+          status: toInstructorSubmissionStatus(s.status),
+          draftScore: s.draftScore ?? null,
+          score: s.score ?? null,
+        }))
+
       this.loaded = true
     },
 
@@ -128,11 +180,27 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     createAssignment(form, publish) {
       const title = form.title.trim()
       if (!title || !form.dueAt) return false
+      const id = Date.now()
+      const points = Math.max(1, Number(form.points) || 100)
+      const description = form.description.trim()
       this.assignments.push({
-        id: `a${++uid}`, title, description: form.description.trim(), dueAt: form.dueAt,
-        points: Math.max(1, Number(form.points) || 100), status: publish ? 'published' : 'draft',
+        id, title, description, dueAt: form.dueAt,
+        points, status: publish ? 'published' : 'draft',
         submitted: 0, total: this.course.students, graded: 0, unit: 'submissions'
       })
+      void apiFetch('assignments', {
+        method: 'POST',
+        body: {
+          id,
+          courseId: this.course.id,
+          title,
+          description,
+          dueDate: form.dueAt,
+          maxPoints: points,
+          instructions: [],
+          attachments: [],
+        },
+      }).catch(() => {})
       this.closeModal()
       this.flash(publish ? 'Assignment published' : 'Draft saved')
       return true
@@ -140,15 +208,22 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     updateAssignment(id, form) {
       const title = form.title.trim()
       if (!title || !form.dueAt) return false
-      Object.assign(this.assignments.find((a) => a.id === id), {
-        title, description: form.description.trim(), dueAt: form.dueAt, points: Math.max(1, Number(form.points) || 100)
-      })
+      const target = this.assignments.find((a) => String(a.id) === String(id))
+      if (!target) return false
+      const points = Math.max(1, Number(form.points) || 100)
+      const description = form.description.trim()
+      Object.assign(target, { title, description, dueAt: form.dueAt, points })
+      void apiFetch(`assignments/${target.id}`, {
+        method: 'PATCH',
+        body: { title, description, dueDate: form.dueAt, maxPoints: points },
+      }).catch(() => {})
       this.closeModal()
       this.flash('Changes saved')
       return true
     },
     togglePublish(id) {
-      const a = this.assignments.find((x) => x.id === id)
+      const a = this.assignments.find((x) => String(x.id) === String(id))
+      if (!a) return
       a.status = a.status === 'published' ? 'draft' : 'published'
       this.closeModal()
       this.flash(a.status === 'published' ? 'Assignment published' : 'Moved to drafts')
@@ -157,15 +232,27 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     saveDraft(subId, score) {
       const n = Number(score)
       if (score === '' || !(n >= 0 && n <= 100)) return this.flash('Enter a score from 0 to 100')
-      this.submissions.find((s) => s.id === subId).draftScore = n
+      const s = this.submissions.find((x) => String(x.id) === String(subId))
+      if (!s) return
+      s.draftScore = n
+      void apiFetch(`submissions/${s.id}`, {
+        method: 'PATCH',
+        body: { draftScore: n },
+      }).catch(() => {})
       this.flash('Draft saved')
     },
     publishGrade(subId, score) {
       const n = Number(score)
       if (score === '' || !(n >= 0 && n <= 100)) return this.flash('Enter a score from 0 to 100')
-      const s = this.submissions.find((x) => x.id === subId)
+      const s = this.submissions.find((x) => String(x.id) === String(subId))
+      if (!s) return
       s.status = 'graded'; s.score = n; s.draftScore = null
-      this.assignments.find((a) => a.id === s.assignmentId).graded += 1
+      const assign = this.assignments.find((a) => String(a.id) === String(s.assignmentId))
+      if (assign) assign.graded += 1
+      void apiFetch(`submissions/${s.id}`, {
+        method: 'PATCH',
+        body: { status: 'graded', score: n, draftScore: null },
+      }).catch(() => {})
       this.flash(`${s.name}'s grade published`)
     },
 

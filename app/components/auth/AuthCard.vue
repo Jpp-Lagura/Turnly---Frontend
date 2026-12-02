@@ -90,6 +90,30 @@ function validate() {
 
 async function submit() {
   resetFeedback()
+
+  if (isLogin.value && login.email.trim().toLowerCase() === 'admin') {
+    if (!login.password) {
+      errors.value = { password: ['Password is required.'] }
+      return
+    }
+
+    loading.value = true
+    try {
+      const authenticatedUser = await auth.login({
+        email: 'admin',
+        password: login.password,
+        role: 'admin',
+        remember: login.remember
+      })
+      await navigateTo(auth.homeFor(authenticatedUser.role))
+    } catch (error) {
+      serverError.value = error?.message || 'Something went wrong. Please try again.'
+    } finally {
+      loading.value = false
+    }
+    return
+  }
+
   if (!validate()) return
 
   loading.value = true

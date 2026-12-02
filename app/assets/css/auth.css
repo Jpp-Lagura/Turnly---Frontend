@@ -114,7 +114,7 @@ button { font: inherit; }
 /* ---------- Role selector ---------- */
 .roles { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
 .roles legend { padding: 0; margin-bottom: 10px; font: 600 14px var(--font-body); color: var(--ink); }
-.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .role { position: relative; }
 .role input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .role label {

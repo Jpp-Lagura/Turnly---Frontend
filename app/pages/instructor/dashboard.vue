@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Plus } from 'lucide-vue-next'
 import { useInstructorDashboardStore } from '@/stores/instructor-dashboard'
@@ -14,8 +15,14 @@ await store.load()
 const {
   user, today, course, overviewLabel, stats, assignments,
   pending, selected, selectedId, position, toReviewCount, reviewMeta, draft,
-  monthLabel, calendarCells, calendar, footer, toast
+  monthLabel, activeCalendarYear, activeCalendarMonth, calendarCells, calendarDeadlines, footer, toast
 } = storeToRefs(store)
+
+const pdfOpen = ref(false)
+
+useEscapeKey(() => {
+  pdfOpen.value = false
+})
 
 const pct = (a) => `${Math.round((a.submitted / a.total) * 100)}%`
 </script>
@@ -78,18 +85,36 @@ const pct = (a) => `${Math.round((a.submitted / a.total) * 100)}%`
           @update-draft="store.setDraft"
           @publish="store.publishGrade()"
           @save-draft="store.saveDraft()"
+          @open-pdf="pdfOpen = true"
         />
 
         <InstructorDashboardCalendarCard
           :month-label="monthLabel"
           :today="today"
+          :active-year="activeCalendarYear"
+          :active-month="activeCalendarMonth"
           :calendar-cells="calendarCells"
-          :deadlines="calendar.deadlines"
+          :deadlines="calendarDeadlines"
+          @prev="store.prevCalendarMonth()"
+          @next="store.nextCalendarMonth()"
         />
       </div>
     </div>
 
     <footer class="tl-footer">{{ footer }}</footer>
+
+    <CommonPdfViewerModal
+      :open="pdfOpen"
+      :file-name="selected?.file"
+      :student-name="selected?.name"
+      :title="reviewMeta.assignment"
+      :course-code="reviewMeta.course"
+      :submitted-at="selected?.submittedAt"
+      :size="selected?.size"
+      :pages="selected?.pages"
+      :note="selected?.note"
+      @close="pdfOpen = false"
+    />
 
     <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
   </div>

@@ -1,0 +1,380 @@
+import { defineStore } from 'pinia'
+import { apiFetch } from '~/utils/api'
+import { toCsv } from '~/utils/download'
+import {
+  fetchTables,
+  formatCourseBanner,
+  pickInstructorCourse,
+  toInstructorSubmissionStatus,
+} from '~/utils/db'
+
+export const STATUS_FILTERS = [
+  { key: 'all', label: 'All students' },
+  { key: 'published', label: 'Published' },
+  { key: 'draft', label: 'Draft' },
+  { key: 'in-progress', label: 'In progress' },
+  { key: 'not-submitted', label: 'Not submitted' }
+]
+
+export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
+  state: () => ({
+    loaded: false,
+    course: { id: null, code: '', title: '', term: '', section: '', students: 0 },
+    assignments: [],
+    records: [],
+    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    search: '',
+    statusFilter: 'all',
+    assignmentFilter: 'all',
+    statusMenuOpen: false,
+    assignmentMenuOpen: false,
+    selectedId: null,
+    modal: null,
+    saving: false,
+    toast: ''
+  }),
+
+  getters: {
+    orderedAssignments(state) {
+      return [...state.assignments].sort((a, b) =>
+        String(a.dueAt || '').localeCompare(String(b.dueAt || ''))
+      )
+    },
+
+    displayedAssignments(state) {
+      if (state.assignmentFilter === 'all') return this.orderedAssignments
+      return this.orderedAssignments.filter((a) => String(a.id) === String(state.assignmentFilter))
+    },
+
+    totalPoints() {
+      return this.displayedAssignments.reduce((sum, a) => sum + (Number(a.points) || 0), 0)
+    },
+
+    rows(state) {
+      const cols = this.displayedAssignments
+      return state.records.map((rec) => {
+        const entries = cols.map((a) => {
+          const entry = rec.scores?.[a.id] ?? { status: 'missing', score: null, draftScore: null }
+          return { assignment: a, ...entry }
+        })
+
+        const hasDraft = entries.some((e) => e.status !== 'graded' && e.draftScore != null)
+        const hasMissing = entries.some((e) => e.status === 'missing')
+        const hasReview = entries.some((e) => e.status === 'needs-review')
+        const allGraded = entries.length > 0 && entries.every((e) => e.status === 'graded')
+
+        let overallStatus = 'published'
+        let statusLabel = 'Published'
+        let statusPill = 'tl-pill-green'
+
+        if (hasDraft) {
+          overallStatus = 'draft'
+          statusLabel = 'Draft'
+          statusPill = 'tl-pill-amber'
+        } else if (hasReview) {
+          overallStatus = 'in-progress'
+          statusLabel = 'In progress'
+          statusPill = 'tl-pill-amber'
+        } else if (hasMissing) {
+          overallStatus = 'not-submitted'
+          statusLabel = 'Not submitted'
+          statusPill = 'tl-pill-amber'
+        }
+
+        const earned = entries.reduce(
+          (sum, e) => sum + (e.status === 'graded' && e.score != null ? Number(e.score) : 0),
+          0
+        )
+        const possible = entries.reduce(
+          (sum, e) => sum + (e.status === 'graded' ? Number(e.assignment.points) || 0 : 0),
+          0
+        )
+        const coursePct = allGraded && possible > 0 ? `${Math.round((earned / possible) * 100)}%` : '—'
+
+        return {
+          ...rec,
+          overallStatus,
+          statusLabel,
+          statusPill,
+          allGraded,
+          hasDraft,
+          earned,
+          possible,
+          coursePct
+        }
+      })
+    },
+
+    filteredRows(state) {
+      const q = state.search.trim().toLowerCase()
+      return this.rows.filter((r) => {
+        const matchesStatus = state.statusFilter === 'all' || r.overallStatus === state.statusFilter
+        const matchesQuery = !q || r.name.toLowerCase().includes(q)
+        return matchesStatus && matchesQuery
+      })
+    },
+
+    draftEntries(state) {
+      const drafts = []
+      for (const rec of state.records) {
+        for (const a of this.orderedAssignments) {
+          const entry = rec.scores?.[a.id]
+          if (entry && entry.status !== 'graded' && entry.draftScore != null) {
+            drafts.push({ record: rec, assignment: a, entry })
+          }
+        }
+      }
+      return drafts
+    },
+
+    stats(state) {
+      const assigns = this.orderedAssignments
+      const totalSlots = state.records.length * assigns.length
+      let publishedCount = 0
+      let draftCount = 0
+      let reviewCount = 0
+      let missingCount = 0
+
+      for (const rec of state.records) {
+        for (const a of assigns) {
+          const e = rec.scores?.[a.id] ?? { status: 'missing', draftScore: null }
+          if (e.status === 'graded') publishedCount += 1
+          else if (e.draftScore != null) draftCount += 1
+          else if (e.status === 'needs-review') reviewCount += 1
+          else if (e.status === 'missing') missingCount += 1
+        }
+      }
+
+      return [
+        {
+          id: 'published',
+          label: 'Published grades',
+          value: `${publishedCount} / ${totalSlots}`,
+          hint: `Across ${assigns.length} assignment${assigns.length === 1 ? '' : 's'}`,
+          icon: 'CheckCircle2',
+          tone: 'success'
+        },
+        {
+          id: 'drafts',
+          label: 'Draft scores',
+          value: draftCount,
+          hint: draftCount ? 'Ready to publish' : 'No pending drafts',
+          icon: 'Copy',
+          tone: 'neutral'
+        },
+        {
+          id: 'review',
+          label: 'Awaiting review',
+          value: reviewCount,
+          hint: 'Submitted, no grade yet',
+          icon: 'ClipboardCheck',
+          tone: 'neutral'
+        },
+        {
+          id: 'missing',
+          label: 'Not submitted',
+          value: missingCount,
+          hint: 'Missing assignment uploads',
+          icon: 'Users',
+          tone: 'neutral'
+        }
+      ]
+    },
+
+    csv() {
+      const cols = this.orderedAssignments
+      const headers = ['Student', 'Section', ...cols.map((a) => `${a.title} (/${a.points})`), 'Status', 'Course Grade']
+      const dataRows = this.rows.map((r) => [
+        r.name,
+        r.section,
+        ...cols.map((a) => {
+          const e = r.scores?.[a.id]
+          if (!e) return 'Not submitted'
+          if (e.status === 'graded' && e.score != null) return e.score
+          if (e.draftScore != null) return `${e.draftScore} (draft)`
+          return e.status === 'needs-review' ? 'Needs review' : 'Not submitted'
+        }),
+        r.statusLabel,
+        r.coursePct
+      ])
+      return toCsv([headers, ...dataRows])
+    }
+  },
+
+  actions: {
+    async load(force = false) {
+      if (this.loaded && !force) return
+      const auth = useAuthStore()
+      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+        'courses',
+        'assignments',
+        'submissions',
+        'students',
+        'enrollments',
+        'faculty',
+      ])
+
+      const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+      const courseId = primaryCourse?.id
+      const enrolledIds = new Set(
+        enrollments
+          .filter((e) => String(e.courseId) === String(courseId))
+          .map((e) => String(e.studentId))
+      )
+      const courseStudents = students.filter((s) => enrolledIds.has(String(s.id)))
+      const courseAssigns = assignments.filter((a) => String(a.courseId) === String(courseId))
+
+      this.course = formatCourseBanner(primaryCourse, courseStudents.length)
+      this.assignments = courseAssigns.map((a) => ({
+        id: a.id,
+        title: a.title,
+        points: a.maxPoints ?? 100,
+        dueAt: a.dueDate,
+      }))
+
+      this.records = courseStudents.map((st) => {
+        const scores = {}
+        for (const a of this.assignments) {
+          const sub = submissions.find(
+            (s) => String(s.assignmentId) === String(a.id) && String(s.studentId) === String(st.id)
+          )
+          scores[a.id] = {
+            submissionId: sub?.id ?? null,
+            status: sub ? toInstructorSubmissionStatus(sub.status) : 'missing',
+            score: sub?.score ?? null,
+            draftScore: sub?.draftScore ?? null,
+          }
+        }
+        return {
+          id: `gb-${st.id}`,
+          studentId: st.id,
+          name: st.name,
+          section: this.course.section,
+          scores,
+        }
+      })
+
+      this.selectedId = this.records[0]?.id ?? null
+      this.loaded = true
+    },
+
+    selectRow(id) {
+      this.selectedId = id
+    },
+
+    setStatusFilter(key) {
+      this.statusFilter = key
+      this.statusMenuOpen = false
+    },
+
+    setAssignmentFilter(key) {
+      this.assignmentFilter = key
+      this.assignmentMenuOpen = false
+    },
+
+    openModal(type, record = null) {
+      this.statusMenuOpen = false
+      this.assignmentMenuOpen = false
+      if (record) this.selectedId = record.id
+      this.modal = { type, record }
+    },
+
+    closeModal() {
+      this.modal = null
+    },
+
+    async saveStudentGrades(recordId, scoreInputs, publish) {
+      const rec = this.records.find((r) => String(r.id) === String(recordId))
+      if (!rec) return false
+
+      const nextScores = structuredClone(rec.scores || {})
+      const patches = []
+
+      for (const a of this.orderedAssignments) {
+        const prev = nextScores[a.id] ?? { submissionId: null, status: 'missing', score: null, draftScore: null }
+        const raw = scoreInputs[a.id]
+        if (raw === '' || raw === null || raw === undefined) {
+          if (prev.status !== 'missing') {
+            nextScores[a.id] = { ...prev, status: 'needs-review', score: null, draftScore: null }
+            if (prev.submissionId != null) {
+              patches.push(
+                apiFetch(`submissions/${prev.submissionId}`, {
+                  method: 'PATCH',
+                  body: { status: 'submitted', score: null, draftScore: null },
+                }).catch(() => {})
+              )
+            }
+          }
+          continue
+        }
+        const num = Number(raw)
+        if (!Number.isFinite(num) || num < 0 || num > a.points) {
+          this.flash(`Scores for ${a.title} must be between 0 and ${a.points}`)
+          return false
+        }
+        nextScores[a.id] = publish
+          ? { ...prev, status: 'graded', score: num, draftScore: null }
+          : { ...prev, status: 'needs-review', score: null, draftScore: num }
+
+        if (prev.submissionId != null) {
+          patches.push(
+            apiFetch(`submissions/${prev.submissionId}`, {
+              method: 'PATCH',
+              body: publish
+                ? { status: 'graded', score: num, draftScore: null }
+                : { draftScore: num },
+            }).catch(() => {})
+          )
+        }
+      }
+
+      this.saving = true
+      try {
+        await Promise.all(patches)
+        rec.scores = nextScores
+        this.closeModal()
+        this.flash(publish ? `Published grades for ${rec.name}` : `Saved draft for ${rec.name}`)
+        return true
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async publishAllDrafts() {
+      const drafts = this.draftEntries
+      if (!drafts.length) return
+
+      this.saving = true
+      try {
+        const patches = []
+        for (const { record, assignment, entry } of drafts) {
+          const score = Number(entry.draftScore)
+          record.scores[assignment.id] = {
+            ...entry,
+            status: 'graded',
+            score,
+            draftScore: null,
+          }
+          if (entry.submissionId != null) {
+            patches.push(
+              apiFetch(`submissions/${entry.submissionId}`, {
+                method: 'PATCH',
+                body: { status: 'graded', score, draftScore: null },
+              }).catch(() => {})
+            )
+          }
+        }
+        await Promise.all(patches)
+        this.flash(`Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'}`)
+      } finally {
+        this.saving = false
+      }
+    },
+
+    flash(msg) {
+      this.toast = msg
+      clearTimeout(this._t)
+      this._t = setTimeout(() => (this.toast = ''), 2400)
+    }
+  }
+})

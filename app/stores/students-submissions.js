@@ -1,55 +1,125 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import { apiFetch } from '~/utils/api'
 import { downloadBlob } from '~/utils/download'
+import {
+  facultyDisplayName,
+  fetchTables,
+  pickFeedback,
+  resolveStudentRecord,
+} from '~/utils/db'
 
 const AWAITING = ['Submitted', 'Late']
+
+const DATE_RANGES = [
+  { id: 'oct', label: 'Oct 1–13, 2026', start: '2026-10-01T00:00', end: '2026-10-13T23:59' },
+  { id: 'sep', label: 'Sep 1–30, 2026', start: '2026-09-01T00:00', end: '2026-09-30T23:59' },
+  { id: 'fall', label: 'Fall semester', start: '2026-08-24T00:00', end: '2026-12-18T23:59' },
+]
+
+const STATUS_META = {
+  Submitted: { tone: 'green' },
+  Late: { tone: 'amber' },
+  'Needs Revision': { tone: 'amber' },
+  Graded: { tone: 'green' },
+}
+
+const STATUS_LABEL = {
+  submitted: 'Submitted',
+  late: 'Late',
+  'needs-revision': 'Needs Revision',
+  graded: 'Graded',
+}
 
 export const useSubmissionsStore = defineStore('submissions', () => {
   const auth = useAuthStore()
 
   /* ---------- state ---------- */
-  const dateRanges = ref([])
-  const allItems = ref([])
-  const items = computed(() => {
-    const userId = auth.user?.id
-    if (userId == null) return []
-    return allItems.value.filter(item => String(item.userId) === String(userId))
-  })
-  const statusMeta = ref({})
-  const tz = ref('')
+  const dateRanges = ref(DATE_RANGES)
+  const students = ref([])
+  const coursesTable = ref([])
+  const assignmentsTable = ref([])
+  const submissionsTable = ref([])
+  const feedbackTable = ref([])
+  const facultyTable = ref([])
+  const rubricTable = ref([])
+  const statusMeta = ref(STATUS_META)
+  const tz = ref('ET')
   const loaded = ref(false)
 
   const query = ref('')
   const course = ref('')
   const status = ref('')
-  const dateRangeId = ref('')
+  const dateRangeId = ref(DATE_RANGES[0].id)
   const newestFirst = ref(true)
   const page = ref(1)
   const pageSize = ref(10)
 
-  // modal state: type is null | 'details' | 'feedback'
   const modal = ref({ type: null, id: null })
   const toast = ref('')
 
+  const items = computed(() => {
+    const uid = auth.user?.id
+    if (uid == null) return []
+    const student = resolveStudentRecord(students.value, uid)
+    if (!student) return []
+
+    const assignById = new Map(assignmentsTable.value.map((a) => [String(a.id), a]))
+    const courseById = new Map(coursesTable.value.map((c) => [String(c.id), c]))
+    const facultyById = new Map(facultyTable.value.map((f) => [String(f.id), f]))
+
+    return submissionsTable.value
+      .filter((s) => String(s.studentId) === String(student.id) && s.submittedAt && STATUS_LABEL[s.status])
+      .map((s) => {
+        const a = assignById.get(String(s.assignmentId))
+        const c = a ? courseById.get(String(a.courseId)) : null
+        const fb = pickFeedback(feedbackTable.value, s.id, 'submissions')
+        const fac = fb ? facultyById.get(String(fb.facultyId)) : null
+        const rubric = rubricTable.value
+          .filter((r) => String(r.submissionId) === String(s.id))
+          .map((r) => ({ criterion: r.criterion, score: r.score, max: r.maxScore }))
+
+        return {
+          id: s.id,
+          userId: student.userId,
+          assignment: a?.title || 'Assignment',
+          course: c?.code || '',
+          submittedAt: s.submittedAt,
+          file: s.fileName || '',
+          size: s.fileSize || '',
+          status: STATUS_LABEL[s.status],
+          grade: s.score != null ? `${s.score}/${a?.maxPoints ?? 100}` : null,
+          feedback: fb
+            ? {
+                instructor: facultyDisplayName(fac) || 'Instructor',
+                date: fb.createdAt,
+                comment: fb.comment,
+                ...(Array.isArray(fb.revise) && fb.revise.length ? { revise: fb.revise } : {}),
+                ...(rubric.length ? { rubric } : {}),
+              }
+            : null,
+        }
+      })
+  })
+
   /* ---------- getters ---------- */
-  const activeRange = computed(() => dateRanges.value.find(r => r.id === dateRangeId.value))
+  const activeRange = computed(() => dateRanges.value.find((r) => r.id === dateRangeId.value) ?? dateRanges.value[0])
 
   const inRange = computed(() => {
     const { start, end } = activeRange.value
-    return items.value.filter(s => s.submittedAt >= start && s.submittedAt <= end)
+    return items.value.filter((s) => s.submittedAt >= start && s.submittedAt <= end)
   })
 
-  const courses = computed(() => [...new Set(inRange.value.map(s => s.course))].sort())
-  const statuses = computed(() => [...new Set(inRange.value.map(s => s.status))])
+  const courses = computed(() => [...new Set(inRange.value.map((s) => s.course))].sort())
+  const statuses = computed(() => [...new Set(inRange.value.map((s) => s.status))])
 
   const filtered = computed(() => {
     const q = query.value.trim().toLowerCase()
     return inRange.value
-      .filter(s =>
-        (!course.value || s.course === course.value) &&
-        (!status.value || s.status === status.value) &&
-        (!q || s.assignment.toLowerCase().includes(q) || s.file.toLowerCase().includes(q))
+      .filter(
+        (s) =>
+          (!course.value || s.course === course.value) &&
+          (!status.value || s.status === status.value) &&
+          (!q || s.assignment.toLowerCase().includes(q) || s.file.toLowerCase().includes(q))
       )
       .sort((a, b) =>
         newestFirst.value
@@ -69,53 +139,58 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   const stats = computed(() => {
     const list = inRange.value
     const total = list.length
-    const late = list.filter(s => s.status === 'Late')
-    const awaiting = list.filter(s => AWAITING.includes(s.status))
+    const late = list.filter((s) => s.status === 'Late')
+    const awaiting = list.filter((s) => AWAITING.includes(s.status))
     const onTime = total - late.length
     return {
       total,
-      courseCount: new Set(list.map(s => s.course)).size,
+      courseCount: new Set(list.map((s) => s.course)).size,
       onTime,
       onTimePct: total ? Math.round((onTime / total) * 100) : 0,
       late: late.length,
-      lateNames: late.map(s => s.assignment).join(', '),
+      lateNames: late.map((s) => s.assignment).join(', '),
       awaiting: awaiting.length,
-      awaitingLate: awaiting.filter(s => s.status === 'Late').length
+      awaitingLate: awaiting.filter((s) => s.status === 'Late').length,
     }
   })
 
   const summary = computed(() => ({
-    graded: inRange.value.filter(s => s.status === 'Graded').length,
-    awaiting: inRange.value.filter(s => AWAITING.includes(s.status)).length,
-    revision: inRange.value.filter(s => s.status === 'Needs Revision').length
+    graded: inRange.value.filter((s) => s.status === 'Graded').length,
+    awaiting: inRange.value.filter((s) => AWAITING.includes(s.status)).length,
+    revision: inRange.value.filter((s) => s.status === 'Needs Revision').length,
   }))
 
-  const needsRevision = computed(() => inRange.value.filter(s => s.status === 'Needs Revision'))
+  const needsRevision = computed(() => inRange.value.filter((s) => s.status === 'Needs Revision'))
 
-  // modal getters
-  const modalItem = computed(() => items.value.find(s => s.id === modal.value.id) ?? null)
+  const modalItem = computed(() => items.value.find((s) => s.id === modal.value.id) ?? null)
   const modalType = computed(() => (modalItem.value ? modal.value.type : null))
 
   /* ---------- helpers ---------- */
-  const toneOf = s => statusMeta.value[s]?.tone ?? 'green'
-  const fmtDate = iso =>
+  const toneOf = (s) => statusMeta.value[s]?.tone ?? 'green'
+  const fmtDate = (iso) =>
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  const fmtTime = iso =>
+  const fmtTime = (iso) =>
     new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ` ${tz.value}`
 
   /* ---------- actions ---------- */
-  async function load() {
-    if (loaded.value) return
-    const data = await apiFetch('submission')
-    if (!data || !Array.isArray(data.dateRanges) || !Array.isArray(data.submissions) || !data.statusMeta) {
-      throw new TypeError('The submissions API response is invalid.')
-    }
-
-    dateRanges.value = data.dateRanges
-    allItems.value = data.submissions
-    statusMeta.value = data.statusMeta
-    tz.value = data.timezoneLabel
-    dateRangeId.value = data.dateRanges[0]?.id ?? ''
+  async function load(force = false) {
+    if (loaded.value && !force) return
+    const tables = await fetchTables([
+      'students',
+      'courses',
+      'assignments',
+      'submissions',
+      'feedback',
+      'faculty',
+      'rubricScores',
+    ])
+    students.value = tables.students
+    coursesTable.value = tables.courses
+    assignmentsTable.value = tables.assignments
+    submissionsTable.value = tables.submissions
+    feedbackTable.value = tables.feedback
+    facultyTable.value = tables.faculty
+    rubricTable.value = tables.rubricScores
     loaded.value = true
   }
 
@@ -136,7 +211,6 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   }
 
   function download(item) {
-    // placeholder file – swap for a real API URL
     downloadBlob(`Placeholder for ${item.file}`, item.file)
     notify(`Downloading ${item.file}`)
   }
@@ -155,6 +229,6 @@ export const useSubmissionsStore = defineStore('submissions', () => {
     showingFrom, showingTo, stats, summary, needsRevision, modalItem, modalType,
     toneOf, fmtDate, fmtTime,
     toggleSort, resetFilters, nextPage, prevPage,
-    openDetails, openFeedback, closeModal, notify, download
+    openDetails, openFeedback, closeModal, notify, download,
   }
 })

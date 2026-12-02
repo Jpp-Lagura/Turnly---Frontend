@@ -6,7 +6,7 @@ import { apiFetch } from '~/utils/api'
  * @property {string | number} id
  * @property {string} name
  * @property {string} email
- * @property {'student' | 'instructor'} role
+ * @property {'student' | 'instructor' | 'admin'} role
  * @property {string} studentId
  * @property {string} department
  */
@@ -113,6 +113,13 @@ export const useAuthStore = defineStore('auth', () => {
     })
     users.value.push(createdUser)
 
+    if (payload.role === 'student') {
+      void apiFetch('students', {
+        method: 'POST',
+        body: { id: `stu-${createdUser.id}`, userId: createdUser.id, name: createdUser.name }
+      }).catch(() => {})
+    }
+
     const { password, ...safeUser } = createdUser
 
     user.value = safeUser
@@ -137,9 +144,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function homeFor(role) {
-    return role === 'student'
-      ? '/student/dashboard'
-      : '/instructor/dashboard'
+    if (role === 'student') return '/student/dashboard'
+    if (role === 'admin') return '/admin/dashboard'
+    return '/instructor/dashboard'
   }
 
   return {

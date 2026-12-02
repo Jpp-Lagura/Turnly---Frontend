@@ -121,6 +121,30 @@
 .tl-file small { color: var(--tl-muted); font-size: 9px; }
 .tl-file button { border: 0; background: none; color: var(--tl-muted); }
 
+.tl-file-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  background: var(--tl-soft-2);
+  color: var(--tl-ink);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tl-file-btn:hover { background: var(--tl-soft); border-color: var(--tl-ink); }
+.tl-file-btn-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tl-file-btn-left span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-file-ic { width: 24px; height: 24px; border-radius: 6px; background: var(--tl-card); border: 1px solid var(--tl-border); display: grid; place-items: center; flex-shrink: 0; }
+.tl-file-view { font-size: 10.5px; font-weight: 600; color: var(--tl-ink); display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
 .tl-field-label { font-size: 10px; font-weight: 600; margin: 0 0 6px; display: block; }
 .tl-note { font-size: 10px; color: #4b5068; margin: 0 0 14px; }
 .tl-input, .tl-textarea { width: 100%; border: 1px solid var(--tl-border); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 12px; color: var(--tl-ink); background: #fff; resize: none; }

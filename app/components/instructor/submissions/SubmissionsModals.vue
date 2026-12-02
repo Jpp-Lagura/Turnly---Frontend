@@ -1,5 +1,5 @@
 <script setup>
-import { X } from 'lucide-vue-next'
+import { X, FileText, Eye } from 'lucide-vue-next'
 
 const props = defineProps({
   modal: { type: Object, default: null },
@@ -12,7 +12,7 @@ const props = defineProps({
   store: { type: Object, required: true }
 })
 
-const emit = defineEmits(['update:score', 'update:feedback'])
+const emit = defineEmits(['update:score', 'update:feedback', 'open-pdf'])
 
 const scoreModel = computed({
   get: () => props.score,
@@ -32,7 +32,18 @@ const feedbackModel = computed({
         <button type="button" class="tl-icon-btn" aria-label="Close" @click="store.closeModal()"><X :size="16" /></button>
       </div>
       <p class="tl-sub">{{ assignment.title }} · {{ course.code }} · Submitted {{ selected.atLabel }}</p>
-      <p v-if="selected.file" class="tl-file-line">{{ selected.file }} · {{ selected.size }} · {{ selected.pages }} pages</p>
+      <button
+        v-if="selected.file"
+        type="button"
+        class="tl-file-btn"
+        @click="emit('open-pdf', selected)"
+      >
+        <span class="tl-file-btn-left">
+          <span class="tl-file-ic"><FileText :size="14" /></span>
+          <span>{{ selected.file }} · {{ selected.size }} · {{ selected.pages }} pages</span>
+        </span>
+        <span class="tl-file-view"><Eye :size="13" /> View PDF</span>
+      </button>
       <p v-if="selected.note" class="tl-quote">“{{ selected.note }}”</p>
       <label class="tl-field-label" for="m-score">Score (out of {{ assignment.points }})</label>
       <input id="m-score" v-model="scoreModel" class="tl-input" type="number" min="0" :max="assignment.points" placeholder="90" />

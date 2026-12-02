@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { apiFetch } from '~/utils/api'
+import { fetchTables } from '~/utils/db'
 import { formatDate, formatTime } from '~/utils/datetime'
 
 const clone = (v) => JSON.parse(JSON.stringify(v))
@@ -11,15 +11,57 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const passwordOk = (p) => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p)
 let themeTransitionTimer
 
+const DEFAULT_SEMESTERS = ['Fall 2026', 'Spring 2026']
+const DEFAULT_OPTIONS = {
+  themes: [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'system', label: 'System' }
+  ],
+  timezones: [
+    { value: 'America/New_York', label: 'Eastern Time (New York)' },
+    { value: 'America/Chicago', label: 'Central Time (Chicago)' },
+    { value: 'America/Denver', label: 'Mountain Time (Denver)' },
+    { value: 'America/Los_Angeles', label: 'Pacific Time (Los Angeles)' },
+    { value: 'UTC', label: 'UTC' }
+  ],
+  dateFormats: [
+    { value: 'mdy-short', name: 'Month day, year' },
+    { value: 'dmy-short', name: 'Day month year' },
+    { value: 'mdy', name: 'MM/DD/YYYY' },
+    { value: 'iso', name: 'YYYY-MM-DD' }
+  ],
+  timeFormats: [
+    { value: '12h', name: '12-hour' },
+    { value: '24h', name: '24-hour' }
+  ],
+  notificationTypes: [
+    { key: 'assignmentReminders', title: 'Assignment reminders', text: 'Get notified before an assignment is due.' },
+    { key: 'gradePosted', title: 'Grades posted', text: 'Know when an instructor posts a grade.' },
+    { key: 'instructorFeedback', title: 'Instructor feedback', text: 'Get updates when feedback is added to your work.' },
+    { key: 'courseAnnouncements', title: 'Course announcements', text: 'Stay up to date with announcements from your courses.' }
+  ],
+  remindBefore: [
+    { value: '1-hour', label: '1 hour before' },
+    { value: '1-day', label: '1 day before' },
+    { value: '3-days', label: '3 days before' }
+  ],
+  delivery: [
+    { value: 'in-app', label: 'In-app only' },
+    { value: 'email', label: 'Email only' },
+    { value: 'both', label: 'In-app and email' }
+  ]
+}
+
 const emptyPreferences = () => ({
   profile: { firstName: '', lastName: '', displayName: '', email: '', avatar: null },
-  workspace: { semester: '' },
-  appearance: { theme: 'light', timezone: 'UTC', dateFormat: 'mdy-short', timeFormat: '12h' },
+  workspace: { semester: 'Fall 2026' },
+  appearance: { theme: 'light', timezone: 'America/New_York', dateFormat: 'mdy-short', timeFormat: '12h' },
   notifications: {
-    assignmentReminders: false,
-    gradePosted: false,
-    instructorFeedback: false,
-    courseAnnouncements: false,
+    assignmentReminders: true,
+    gradePosted: true,
+    instructorFeedback: true,
+    courseAnnouncements: true,
     remindBefore: '1-day',
     delivery: 'in-app'
   }
@@ -27,8 +69,7 @@ const emptyPreferences = () => ({
 
 export const useSettingsStore = defineStore('settings', {
   state: () => ({
-    // Replace with the logged-in user's id (e.g. from your auth store).
-    userId: 'stu-001',
+    userId: 1,
     loaded: false,
     hasSaved: false,
     savedAt: null,
@@ -36,16 +77,8 @@ export const useSettingsStore = defineStore('settings', {
     saved: emptyPreferences(),
     draft: emptyPreferences(),
     account: { role: 'Student', passwordChangedAt: null, twoFactor: false, sessions: [] },
-    semesters: [],
-    options: {
-      themes: [],
-      timezones: [],
-      dateFormats: [],
-      timeFormats: [],
-      notificationTypes: [],
-      remindBefore: [],
-      delivery: []
-    }
+    semesters: DEFAULT_SEMESTERS,
+    options: clone(DEFAULT_OPTIONS)
   }),
 
   getters: {
@@ -109,29 +142,44 @@ export const useSettingsStore = defineStore('settings', {
       }
 
       this.userId = user.id
-      this.account.role = user.role === 'instructor' ? 'Instructor' : 'Student'
+      this.account.role = user.role === 'instructor' ? 'Instructor' : user.role === 'admin' ? 'Admin' : 'Student'
       this.saved.profile = profile
       this.draft.profile = clone(profile)
     },
 
     async load() {
       if (!import.meta.client || this.loaded) return
-      const defaults = await apiFetch('settings')
-      if (!defaults?.preferences || !defaults.account || !defaults.options || !Array.isArray(defaults.semesters)) {
-        throw new TypeError('The settings API response is invalid.')
+      const { settings, sessions } = await fetchTables(['settings', 'sessions'])
+      const record =
+        settings.find((item) => String(item.userId) === String(this.userId)) ??
+        settings[0]
+
+      const base = emptyPreferences()
+      if (record) {
+        for (const k of Object.keys(base)) {
+          base[k] = { ...base[k], ...(record[k] ?? {}) }
+        }
       }
 
-      this.saved = clone(defaults.preferences)
-      this.draft = clone(defaults.preferences)
-      this.account = clone(defaults.account)
-      this.semesters = defaults.semesters
-      this.options = defaults.options
+      const userSessions = sessions.filter((s) =>
+        record ? String(s.userId) === String(record.userId) : true
+      )
+
+      this.saved = clone(base)
+      this.draft = clone(base)
+      this.account = {
+        role: record?.account?.role || 'Student',
+        passwordChangedAt: record?.account?.passwordChangedAt ?? null,
+        twoFactor: Boolean(record?.account?.twoFactorEnabled),
+        sessions: clone(userSessions.length ? userSessions : sessions)
+      }
+      this.semesters = DEFAULT_SEMESTERS
+      this.options = clone(DEFAULT_OPTIONS)
 
       try {
         const raw = localStorage.getItem(KEY(this.userId))
         if (raw) {
           const stored = JSON.parse(raw)
-          const base = defaults.preferences
           const prefs = {}
           for (const k of Object.keys(base)) prefs[k] = { ...base[k], ...(stored.preferences?.[k] ?? {}) }
           this.saved = prefs
@@ -227,10 +275,6 @@ export const useSettingsStore = defineStore('settings', {
       this.draft.profile.avatar = null
     },
 
-    /* ---- Security (applied immediately, not part of the draft) ---- */
-
-    // TODO: replace the simulated delay with your API, e.g.
-    // await $fetch('/api/account/password', { method: 'POST', body: { current, next } })
     async changePassword({ current, next, confirm }) {
       if (!current) return { ok: false, error: 'Enter your current password.' }
       if (!passwordOk(next)) return { ok: false, error: 'New password does not meet the requirements.' }
@@ -242,7 +286,6 @@ export const useSettingsStore = defineStore('settings', {
       return { ok: true }
     },
 
-    // TODO: verify the code on your server before turning this on.
     async enableTwoFactor(code) {
       if (!/^\d{6}$/.test(code)) return { ok: false, error: 'Enter the 6-digit code.' }
       await wait(500)
@@ -257,13 +300,21 @@ export const useSettingsStore = defineStore('settings', {
     },
 
     signOutSession(id) {
-      this.account.sessions = this.account.sessions.filter((s) => s.id !== id || s.current)
+      this.account.sessions = this.account.sessions.filter((s) => s.id !== id)
       this.persist()
     },
 
-    signOutOthers() {
+    signOutOtherSessions() {
       this.account.sessions = this.account.sessions.filter((s) => s.current)
       this.persist()
+    },
+
+    resetAll() {
+      if (import.meta.client) localStorage.removeItem(KEY(this.userId))
+      this.loaded = false
+      this.hasSaved = false
+      this.savedAt = null
+      return this.load()
     }
   }
 })

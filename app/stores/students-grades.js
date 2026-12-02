@@ -1,14 +1,31 @@
 import { defineStore } from 'pinia'
-import { apiFetch } from '~/utils/api'
 import { downloadBlob, toCsv } from '~/utils/download'
 import { useAuthStore } from '~/stores/auth'
+import {
+  facultyDisplayName,
+  fetchTables,
+  pickFeedback,
+  resolveStudentRecord,
+} from '~/utils/db'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const day = (iso) => new Date(`${iso}T12:00:00`)
+const day = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`)
 const shortDate = (iso) => `${MONTHS[day(iso).getMonth()]} ${day(iso).getDate()}`
 const pct = (a) => Math.round((a.score / a.points) * 100)
 const mean = (list) => (list.length ? list.reduce((s, n) => s + n, 0) / list.length : null)
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
+
+const DEFAULT_GRADE_SCALE = [
+  { letter: 'A', min: 90 },
+  { letter: 'B+', min: 87 },
+  { letter: 'B', min: 83 },
+  { letter: 'B-', min: 80 },
+  { letter: 'C+', min: 77 },
+  { letter: 'C', min: 73 },
+  { letter: 'C-', min: 70 },
+  { letter: 'D', min: 60 },
+  { letter: 'F', min: 0 },
+]
 
 const letterFor = (value, scale) => {
   if (value === null) return null
@@ -18,62 +35,86 @@ const letterFor = (value, scale) => {
 export const useGradesStore = defineStore('grades', {
   state: () => ({
     loaded: false,
-    semester: '',
-    semesters: [],
-    updated: '',
-    scale: [],
+    semester: 'Fall 2026',
+    semesters: ['Fall 2026', 'Spring 2026'],
+    updated: '2026-10-13',
+    scale: DEFAULT_GRADE_SCALE,
     students: [],
+    enrollments: [],
     courses: [],
-    catalog: [],
-    gradeRecords: [],
-    feedbackRecords: []
+    assignments: [],
+    submissions: [],
+    feedbackRecords: [],
+    faculty: [],
   }),
 
   getters: {
     student(state) {
       const userId = useAuthStore().user?.id
-      if (userId == null) return null
-      return state.students.find((s) => String(s.userId) === String(userId)) ?? null
+      return resolveStudentRecord(state.students, userId)
     },
 
     updatedLabel(state) {
       return day(state.updated).toLocaleDateString('en-US', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
       })
     },
 
     semCourses(state) {
-      const userId = useAuthStore().user?.id
-      if (userId == null) return []
+      const st = this.student
+      if (!st) return []
+      const enrolledIds = new Set(
+        state.enrollments
+          .filter((e) => String(e.studentId) === String(st.id))
+          .map((e) => String(e.courseId))
+      )
       return state.courses.filter(
         (course) =>
-          course.semester === state.semester &&
-          String(course.userId) === String(userId)
+          course.semester === state.semester && enrolledIds.has(String(course.id))
       )
+    },
+
+    catalog(state) {
+      const courseById = new Map(state.courses.map((c) => [String(c.id), c]))
+      return state.assignments.map((a) => {
+        const c = courseById.get(String(a.courseId))
+        return {
+          id: a.id,
+          title: a.title,
+          courseId: a.courseId,
+          courseCode: c?.code || '',
+          semester: c?.semester || state.semester,
+          points: a.maxPoints ?? 100,
+        }
+      })
     },
 
     /* Only the signed-in student's grade records, joined with assignment details. */
     records(state) {
-      const userId = useAuthStore().user?.id
-      if (userId == null) return []
-      const byId = new Map(state.catalog.map((a) => [a.id, a]))
-      return state.gradeRecords
-        .filter((g) => String(g.userId) === String(userId))
-        .map((g) => {
-          const a = byId.get(g.assignmentId)
-          return a
-            ? {
-                id: g.id,
-                assignmentId: a.id,
-                title: a.title,
-                courseCode: a.courseCode,
-                semester: a.semester,
-                points: a.points,
-                status: g.status,
-                score: g.score,
-                gradedAt: g.gradedAt
-              }
-            : null
+      const st = this.student
+      if (!st) return []
+      const byId = new Map(this.catalog.map((a) => [String(a.id), a]))
+      return state.submissions
+        .filter((s) => String(s.studentId) === String(st.id))
+        .map((s) => {
+          const a = byId.get(String(s.assignmentId))
+          if (!a) return null
+          const fb = pickFeedback(state.feedbackRecords, s.id, 'gradebook')
+          const rawDate = fb?.createdAt || s.submittedAt || ''
+          return {
+            id: s.id,
+            assignmentId: a.id,
+            title: a.title,
+            courseCode: a.courseCode,
+            semester: a.semester,
+            points: a.points,
+            status: s.status,
+            score: s.score,
+            gradedAt: rawDate ? String(rawDate).slice(0, 10) : null,
+          }
         })
         .filter(Boolean)
     },
@@ -84,8 +125,8 @@ export const useGradesStore = defineStore('grades', {
 
     graded() {
       return this.semAssignments
-        .filter((a) => a.status === 'graded')
-        .sort((a, b) => a.gradedAt.localeCompare(b.gradedAt))
+        .filter((a) => a.status === 'graded' && a.score != null)
+        .sort((a, b) => String(a.gradedAt || '').localeCompare(String(b.gradedAt || '')))
     },
 
     pendingCount() {
@@ -120,23 +161,23 @@ export const useGradesStore = defineStore('grades', {
         {
           label: 'Overall Average',
           value: has ? `${this.overall}%` : '—',
-          note: has ? `${this.graded.length} equally weighted graded` : 'No graded work yet'
+          note: has ? `${this.graded.length} equally weighted graded` : 'No graded work yet',
         },
         {
           label: 'Highest Grade',
           value: top ? `${pct(top)}%` : '—',
-          note: top ? `${top.title} · ${top.courseCode}` : 'No graded work yet'
+          note: top ? `${top.title} · ${top.courseCode}` : 'No graded work yet',
         },
         {
           label: 'Graded Assignments',
           value: this.graded.length,
-          note: `${this.pointsPossible} points possible`
+          note: `${this.pointsPossible} points possible`,
         },
         {
           label: 'Pending Grades',
           value: this.pendingCount,
-          note: revNote
-        }
+          note: revNote,
+        },
       ]
     },
 
@@ -145,7 +186,7 @@ export const useGradesStore = defineStore('grades', {
         const list = this.graded.filter((a) => a.courseCode === c.code)
         const m = mean(list.map(pct))
         const avg = m === null ? null : Math.round(m)
-        const total = state.catalog.filter(
+        const total = this.catalog.filter(
           (a) => a.courseCode === c.code && a.semester === state.semester
         ).length
         return {
@@ -154,7 +195,7 @@ export const useGradesStore = defineStore('grades', {
           total,
           gradedCount: list.length,
           avg,
-          letter: letterFor(avg, state.scale)
+          letter: letterFor(avg, state.scale),
         }
       })
     },
@@ -181,7 +222,7 @@ export const useGradesStore = defineStore('grades', {
         courseCode: a.courseCode,
         score: a.score,
         points: a.points,
-        pct: pct(a)
+        pct: pct(a),
       }))
     },
 
@@ -192,54 +233,67 @@ export const useGradesStore = defineStore('grades', {
       return `Your ${this.graded.length} graded assignments · ${month}`
     },
 
-    /* Feedback is linked to a grade record, so it belongs to that grade's student. */
     recentFeedback(state) {
-      const mine = new Map(this.semAssignments.map((r) => [r.id, r]))
-      return state.feedbackRecords
-        .filter((f) => mine.has(f.gradeId))
-        .map((f) => {
-          const r = mine.get(f.gradeId)
-          return {
-            id: f.id,
-            instructor: f.instructor,
-            courseCode: r.courseCode,
-            assignment: r.title,
-            score: r.score,
-            points: r.points,
-            comment: f.comment,
-            givenAt: f.givenAt
-          }
+      const gradedMap = new Map(this.graded.map((r) => [String(r.id), r]))
+      const facultyById = new Map(state.faculty.map((f) => [String(f.id), f]))
+      const items = []
+
+      for (const [subId, r] of gradedMap.entries()) {
+        const fb = pickFeedback(state.feedbackRecords, subId, 'gradebook')
+        if (!fb) continue
+        const fac = facultyById.get(String(fb.facultyId))
+        items.push({
+          id: fb.id,
+          instructor: facultyDisplayName(fac) || 'Instructor',
+          courseCode: r.courseCode,
+          assignment: r.title,
+          score: r.score,
+          points: r.points,
+          comment: fb.comment,
+          givenAt: String(fb.createdAt || '').slice(0, 10),
         })
+      }
+
+      return items
         .sort((a, b) => b.givenAt.localeCompare(a.givenAt))
         .slice(0, 2)
-    }
+    },
   },
 
   actions: {
-    async load() {
-      if (this.loaded) return
-      const data = await apiFetch('gradebook')
-      if (
-        !data ||
-        !Array.isArray(data.gradeScale) ||
-        !Array.isArray(data.students) ||
-        !Array.isArray(data.courses) ||
-        !Array.isArray(data.assignments) ||
-        !Array.isArray(data.grades) ||
-        !Array.isArray(data.feedback)
-      ) {
-        throw new TypeError('The gradebook API response is invalid.')
-      }
+    async load(force = false) {
+      if (this.loaded && !force) return
+      const tables = await fetchTables([
+        'students',
+        'enrollments',
+        'courses',
+        'assignments',
+        'submissions',
+        'feedback',
+        'faculty',
+        'settings',
+      ])
 
-      this.semester = data.semester
-      this.semesters = data.semesters
-      this.updated = data.updated
-      this.scale = data.gradeScale
-      this.students = data.students
-      this.courses = data.courses
-      this.catalog = data.assignments
-      this.gradeRecords = data.grades
-      this.feedbackRecords = data.feedback
+      this.students = tables.students
+      this.enrollments = tables.enrollments
+      this.courses = tables.courses
+      this.assignments = tables.assignments
+      this.submissions = tables.submissions
+      this.feedbackRecords = tables.feedback
+      this.faculty = tables.faculty
+
+      const semList = [...new Set(tables.courses.map((c) => c.semester).filter(Boolean))]
+      if (!semList.includes('Spring 2026')) semList.push('Spring 2026')
+      this.semesters = semList.length ? semList : ['Fall 2026', 'Spring 2026']
+      this.semester = tables.settings[0]?.workspace?.semester || this.semesters[0]
+
+      const latestDate = tables.feedback
+        .map((f) => String(f.createdAt || '').slice(0, 10))
+        .filter(Boolean)
+        .sort()
+        .pop()
+      if (latestDate) this.updated = latestDate
+
       this.loaded = true
     },
 
@@ -253,6 +307,6 @@ export const useGradesStore = defineStore('grades', {
         `grade-report-${this.semester.replace(/\s+/g, '-').toLowerCase()}.csv`,
         'text/csv;charset=utf-8'
       )
-    }
-  }
+    },
+  },
 })

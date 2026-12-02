@@ -1,5 +1,5 @@
 <script setup>
-import { FileText, Download } from 'lucide-vue-next'
+import { FileText, Eye } from 'lucide-vue-next'
 
 const props = defineProps({
   selected: { type: Object, required: true },
@@ -9,7 +9,7 @@ const props = defineProps({
   draft: { type: Object, required: true }
 })
 
-const emit = defineEmits(['update-draft', 'publish', 'save-draft'])
+const emit = defineEmits(['update-draft', 'publish', 'save-draft', 'open-pdf'])
 
 const score = computed({
   get: () => props.draft.score,
@@ -35,21 +35,18 @@ const feedback = computed({
     <div class="tl-review-title">{{ reviewMeta.assignment }}</div>
     <div class="tl-review-sub">{{ reviewMeta.course }} · Due {{ reviewMeta.due }}</div>
 
-    <div class="tl-preview">
-      <div class="tl-doc">
-        <h4>Database Design Report</h4>
-        <small>{{ selected.name }} · {{ reviewMeta.course }}</small>
-        <p>1. Entity relationship model</p>
-        <div class="tl-boxes"><span>Books</span><span>Users</span><span>Checkout</span></div>
-        <div class="tl-line" /><div class="tl-line" /><div class="tl-line" />
-      </div>
-    </div>
-
-    <div class="tl-file">
-      <span class="tl-ic"><FileText :size="12" /></span>
-      <div><b>{{ selected.file }}</b><small>{{ selected.size }} · {{ selected.pages }} pages</small></div>
-      <button aria-label="Download file"><Download :size="14" /></button>
-    </div>
+    <button
+      v-if="selected.file"
+      type="button"
+      class="tl-file-btn"
+      @click="emit('open-pdf')"
+    >
+      <span class="tl-file-btn-left">
+        <span class="tl-file-ic"><FileText :size="14" /></span>
+        <span>{{ selected.file }} · {{ selected.size }} · {{ selected.pages }} pages</span>
+      </span>
+      <span class="tl-file-view"><Eye :size="13" /> View PDF</span>
+    </button>
 
     <template v-if="selected.note">
       <span class="tl-field-label">Student's note</span>

@@ -10,11 +10,10 @@ import {
   Megaphone,
   X,
 } from 'lucide-vue-next'
-import { apiFetch } from '~/utils/api'
 import { useEscapeKey } from '~/composables/useEscapeKey'
 import { useSettingsStore } from '~/stores/settings'
+import { fetchTables, pickInstructorCourse, resolveStudentRecord, toInstructorSubmissionStatus } from '~/utils/db'
 
-type Id = string | number
 type NotificationKind = 'assignment' | 'submission' | 'grade' | 'feedback' | 'announcement'
 type Category = NotificationKind | 'all'
 type NotificationItem = Readonly<{
@@ -25,53 +24,6 @@ type NotificationItem = Readonly<{
   date: string | null
   to: string
 }>
-type StudentAssignment = {
-  id: Id
-  userId: Id
-  title: string
-  courseCode: string
-  status: string
-  dueDate: string
-  submittedAt?: string | null
-}
-type GradebookAssignment = {
-  id: Id
-  title: string
-  courseCode: string
-  points: number
-}
-type GradeRecord = {
-  id: Id
-  userId: Id
-  assignmentId: Id
-  status: string
-  score?: number | null
-  gradedAt?: string | null
-}
-type FeedbackRecord = {
-  id: Id
-  gradeId: Id
-  comment: string
-  givenAt?: string | null
-}
-type GradebookData = {
-  assignments: GradebookAssignment[]
-  grades: GradeRecord[]
-  feedback: FeedbackRecord[]
-}
-type InstructorAssignment = { title: string }
-type InstructorStudent = { id: Id; name: string }
-type InstructorEntry = {
-  id: Id
-  studentId: Id
-  status: string
-  at?: string | null
-}
-type InstructorSubmissionsData = {
-  assignments: InstructorAssignment[]
-  students: InstructorStudent[]
-  a1Entries: InstructorEntry[]
-}
 
 const emit = defineEmits<{ close: [] }>()
 const auth = useAuthStore()
@@ -105,91 +57,6 @@ const visibleNotifications = computed(() =>
     : notifications.value.filter(item => item.kind === activeCategory.value)
 )
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-function isId(value: unknown): value is Id {
-  return typeof value === 'string' || typeof value === 'number'
-}
-
-function isNullableString(value: unknown): value is string | null | undefined {
-  return value == null || typeof value === 'string'
-}
-
-function isStudentAssignment(value: unknown): value is StudentAssignment {
-  return isRecord(value) &&
-    isId(value.id) &&
-    isId(value.userId) &&
-    typeof value.title === 'string' &&
-    typeof value.courseCode === 'string' &&
-    typeof value.status === 'string' &&
-    typeof value.dueDate === 'string' &&
-    isNullableString(value.submittedAt)
-}
-
-function isGradebookAssignment(value: unknown): value is GradebookAssignment {
-  return isRecord(value) &&
-    isId(value.id) &&
-    typeof value.title === 'string' &&
-    typeof value.courseCode === 'string' &&
-    typeof value.points === 'number'
-}
-
-function isGradeRecord(value: unknown): value is GradeRecord {
-  return isRecord(value) &&
-    isId(value.id) &&
-    isId(value.userId) &&
-    isId(value.assignmentId) &&
-    typeof value.status === 'string' &&
-    (value.score == null || typeof value.score === 'number') &&
-    isNullableString(value.gradedAt)
-}
-
-function isFeedbackRecord(value: unknown): value is FeedbackRecord {
-  return isRecord(value) &&
-    isId(value.id) &&
-    isId(value.gradeId) &&
-    typeof value.comment === 'string' &&
-    isNullableString(value.givenAt)
-}
-
-function isGradebookData(value: unknown): value is GradebookData {
-  return isRecord(value) &&
-    Array.isArray(value.assignments) &&
-    value.assignments.every(isGradebookAssignment) &&
-    Array.isArray(value.grades) &&
-    value.grades.every(isGradeRecord) &&
-    Array.isArray(value.feedback) &&
-    value.feedback.every(isFeedbackRecord)
-}
-
-function isInstructorAssignment(value: unknown): value is InstructorAssignment {
-  return isRecord(value) && typeof value.title === 'string'
-}
-
-function isInstructorStudent(value: unknown): value is InstructorStudent {
-  return isRecord(value) && isId(value.id) && typeof value.name === 'string'
-}
-
-function isInstructorEntry(value: unknown): value is InstructorEntry {
-  return isRecord(value) &&
-    isId(value.id) &&
-    isId(value.studentId) &&
-    typeof value.status === 'string' &&
-    isNullableString(value.at)
-}
-
-function isInstructorSubmissionsData(value: unknown): value is InstructorSubmissionsData {
-  return isRecord(value) &&
-    Array.isArray(value.assignments) &&
-    value.assignments.every(isInstructorAssignment) &&
-    Array.isArray(value.students) &&
-    value.students.every(isInstructorStudent) &&
-    Array.isArray(value.a1Entries) &&
-    value.a1Entries.every(isInstructorEntry)
-}
-
 function dateLabel(value: string | null) {
   if (!value) return ''
   const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value
@@ -211,90 +78,79 @@ function sortNotifications(items: NotificationItem[]) {
 }
 
 async function loadStudentNotifications() {
-  const [assignmentResponse, gradebookResponse]: [unknown, unknown] = await Promise.all([
-    apiFetch('assignments'),
-    apiFetch('gradebook'),
+  const { students, courses, assignments, submissions, feedback } = await fetchTables([
+    'students',
+    'courses',
+    'assignments',
+    'submissions',
+    'feedback',
   ])
-  if (!Array.isArray(assignmentResponse) || !assignmentResponse.every(isStudentAssignment)) {
-    throw new TypeError('The assignments API response is invalid.')
-  }
-  if (!isGradebookData(gradebookResponse)) {
-    throw new TypeError('The gradebook API response is invalid.')
-  }
 
   const userId = auth.user?.id
   if (userId == null) throw new Error('A signed-in user is required to load notifications.')
 
+  const student = resolveStudentRecord(students, userId)
+  if (!student) {
+    notifications.value = []
+    return
+  }
+
+  const courseById = new Map(courses.map((c: any) => [String(c.id), c]))
+  const assignmentById = new Map(assignments.map((a: any) => [String(a.id), a]))
+  const mySubs = submissions.filter((s: any) => String(s.studentId) === String(student.id))
+  const subById = new Map(mySubs.map((s: any) => [String(s.id), s]))
+
   const items: NotificationItem[] = []
-  for (const assignment of assignmentResponse) {
-    if (String(assignment.userId) !== String(userId)) continue
+  for (const sub of mySubs) {
+    const assignment: any = assignmentById.get(String(sub.assignmentId))
+    if (!assignment) continue
+    const course: any = courseById.get(String(assignment.courseId))
+    const courseCode = course?.code || ''
 
     const due = new Date(assignment.dueDate)
-    if (Number.isNaN(due.getTime())) {
-      throw new TypeError(`Assignment ${assignment.id} has an invalid due date.`)
-    }
-
-    if (['pending', 'due-soon', 'overdue'].includes(assignment.status)) {
-      const overdue = due.getTime() < Date.now()
+    if (['pending', 'due-soon', 'overdue'].includes(sub.status)) {
+      const overdue = !Number.isNaN(due.getTime()) && due.getTime() < Date.now()
       items.push({
         id: `assignment-${assignment.id}`,
         kind: 'assignment',
         title: overdue ? 'Assignment overdue' : 'Upcoming assignment',
-        message: `${assignment.title} · ${assignment.courseCode} · Due ${dateLabel(assignment.dueDate)}`,
+        message: `${assignment.title} · ${courseCode} · Due ${dateLabel(assignment.dueDate)}`,
         date: assignment.dueDate,
         to: '/student/assignments',
       })
-    } else if (['submitted', 'late'].includes(assignment.status)) {
+    } else if (['submitted', 'late'].includes(sub.status)) {
       items.push({
-        id: `submission-${assignment.id}`,
+        id: `submission-${sub.id}`,
         kind: 'submission',
-        title: assignment.status === 'late' ? 'Late submission received' : 'Submission received',
-        message: `${assignment.title} · ${assignment.courseCode}`,
-        date: assignment.submittedAt ?? null,
+        title: sub.status === 'late' ? 'Late submission received' : 'Submission received',
+        message: `${assignment.title} · ${courseCode}`,
+        date: sub.submittedAt ?? null,
         to: '/student/submissions',
+      })
+    } else if (sub.status === 'graded' && sub.score != null) {
+      items.push({
+        id: `grade-${sub.id}`,
+        kind: 'grade',
+        title: 'Grade posted',
+        message: `${assignment.title} · ${courseCode} · ${sub.score} / ${assignment.maxPoints ?? 100}`,
+        date: sub.submittedAt ?? null,
+        to: '/student/grades',
       })
     }
   }
 
-  const userGrades = gradebookResponse.grades.filter(
-    grade => String(grade.userId) === String(userId)
-  )
-  const assignmentById = new Map<string, GradebookAssignment>()
-  for (const assignment of gradebookResponse.assignments) {
-    assignmentById.set(String(assignment.id), assignment)
-  }
-  const gradeById = new Map<string, GradeRecord>()
-  for (const grade of userGrades) {
-    gradeById.set(String(grade.id), grade)
-    if (grade.status !== 'graded' || grade.score == null) continue
-
-    const assignment = assignmentById.get(String(grade.assignmentId))
-    if (!assignment) {
-      throw new TypeError(`Grade ${grade.id} references an unknown assignment.`)
-    }
+  for (const fb of feedback as any[]) {
+    const sub: any = subById.get(String(fb.submissionId))
+    if (!sub) continue
+    const assignment: any = assignmentById.get(String(sub.assignmentId))
+    if (!assignment) continue
+    const course: any = courseById.get(String(assignment.courseId))
     items.push({
-      id: `grade-${grade.id}`,
-      kind: 'grade',
-      title: 'Grade posted',
-      message: `${assignment.title} · ${assignment.courseCode} · ${grade.score} / ${assignment.points}`,
-      date: grade.gradedAt ?? null,
-      to: '/student/grades',
-    })
-  }
-
-  for (const feedback of gradebookResponse.feedback) {
-    const grade = gradeById.get(String(feedback.gradeId))
-    if (!grade) continue
-    const assignment = assignmentById.get(String(grade.assignmentId))
-    if (!assignment) {
-      throw new TypeError(`Feedback ${feedback.id} references an unknown assignment.`)
-    }
-    items.push({
-      id: `feedback-${feedback.id}`,
+      id: `feedback-${fb.id}`,
       kind: 'feedback',
       title: 'Instructor feedback',
-      message: `${assignment.title} · ${assignment.courseCode} · ${feedback.comment}`,
-      date: feedback.givenAt ?? null,
+      message: `${assignment.title} · ${course?.code || ''} · ${fb.comment}`,
+      date: fb.createdAt ?? null,
       to: '/student/grades',
     })
   }
@@ -303,34 +159,35 @@ async function loadStudentNotifications() {
 }
 
 async function loadInstructorNotifications() {
-  const response: unknown = await apiFetch('instructor-submissions')
-  if (!isInstructorSubmissionsData(response)) {
-    throw new TypeError('The instructor submissions API response is invalid.')
-  }
+  const { courses, assignments, submissions, students, faculty } = await fetchTables([
+    'courses',
+    'assignments',
+    'submissions',
+    'students',
+    'faculty',
+  ])
 
-  const assignment = response.assignments[0]
-  if (!assignment && response.a1Entries.some(entry => entry.status === 'needs-review')) {
-    throw new TypeError('The instructor submissions response is missing its assignment.')
-  }
-  if (!assignment) {
-    notifications.value = []
-    return
-  }
-
-  const studentById = new Map(
-    response.students.map(student => [String(student.id), student.name])
+  const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+  const courseAssigns = assignments.filter((a: any) =>
+    primaryCourse ? String(a.courseId) === String(primaryCourse.id) : true
   )
+  const assignById = new Map(courseAssigns.map((a: any) => [String(a.id), a]))
+  const studentById = new Map(students.map((s: any) => [String(s.id), s.name]))
+
   notifications.value = sortNotifications(
-    response.a1Entries
-      .filter(entry => entry.status === 'needs-review')
-      .map(entry => ({
-        id: `submission-${entry.id}`,
-        kind: 'submission',
-        title: 'Submission needs review',
-        message: `${studentById.get(String(entry.studentId)) ?? 'A student'} submitted ${assignment.title}.`,
-        date: entry.at ?? null,
-        to: '/instructor/submissions',
-      }))
+    submissions
+      .filter((s: any) => assignById.has(String(s.assignmentId)) && toInstructorSubmissionStatus(s.status) === 'needs-review')
+      .map((s: any) => {
+        const assignment: any = assignById.get(String(s.assignmentId))
+        return {
+          id: `submission-${s.id}`,
+          kind: 'submission' as const,
+          title: 'Submission needs review',
+          message: `${studentById.get(String(s.studentId)) ?? 'A student'} submitted ${assignment?.title ?? 'an assignment'}.`,
+          date: s.submittedAt ?? null,
+          to: '/instructor/submissions',
+        }
+      })
   )
 }
 

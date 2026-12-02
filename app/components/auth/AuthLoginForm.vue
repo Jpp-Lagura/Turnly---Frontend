@@ -22,7 +22,7 @@ const showPassword = ref(false)
       data-field
       :class="{ invalid: errors.email }"
     >
-      <label for="l-email">Email</label>
+      <label for="l-email">Username or Email</label>
 
       <div class="input">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -33,9 +33,9 @@ const showPassword = ref(false)
         <input
           id="l-email"
           v-model.trim="form.email"
-          type="email"
+          type="text"
           autocomplete="email"
-          placeholder="Email"
+          placeholder="Username or Email"
           :aria-invalid="!!errors.email"
           @input="emit('clear', 'email')"
         >
