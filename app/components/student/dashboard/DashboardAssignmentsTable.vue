@@ -1,4 +1,6 @@
 <script setup>
+import { computed } from 'vue'
+import { ChevronDown } from 'lucide-vue-next'
 import { STATUS_META, isLate } from '~/utils/assignments-labels'
 
 const props = defineProps({
@@ -11,6 +13,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:activeTab', 'submit', 'view'])
+
+const selectedFilter = computed({
+  get: () => props.activeTab,
+  set: (val) => emit('update:activeTab', val)
+})
 
 const showCompleted = computed(() => props.activeTab === 'completed')
 
@@ -25,19 +32,18 @@ const statusClass = (status) =>
   <section class="card">
     <div class="card-header">
       <h2>Your Assignments</h2>
-    </div>
-
-    <div class="tabs">
-      <button
-        v-for="t in tabs"
-        :key="t.key"
-        type="button"
-        class="tab"
-        :class="{ active: activeTab === t.key }"
-        @click="emit('update:activeTab', t.key)"
-      >
-        {{ t.label }} · {{ t.count }}
-      </button>
+      <div class="filter-dropdown-wrap">
+        <select
+          v-model="selectedFilter"
+          class="filter-dropdown"
+          aria-label="Filter assignments by status"
+        >
+          <option v-for="t in tabs" :key="t.key" :value="t.key">
+            {{ t.label }} · {{ t.count }}
+          </option>
+        </select>
+        <ChevronDown :size="14" class="filter-dropdown-chevron" aria-hidden="true" />
+      </div>
     </div>
 
     <div class="table-responsive">
@@ -139,6 +145,48 @@ const statusClass = (status) =>
   margin: 14px 0 0;
   font-size: 12px;
   color: #94a3b8;
+}
+
+.filter-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.filter-dropdown {
+  appearance: none;
+  height: 34px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-dropdown:focus {
+  outline: 2px solid #5b63e6;
+  outline-offset: 1px;
+}
+
+.filter-dropdown-chevron {
+  position: absolute;
+  right: 10px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+:global(:root[data-theme="dark"]) .filter-dropdown {
+  background: #1c2332;
+  border-color: #262e40;
+  color: #e8ecf4;
+}
+
+:global(:root[data-theme="dark"]) .filter-dropdown-chevron {
+  color: #8f9bb3;
 }
 
 :global(:root[data-theme="dark"]) .badge.st-pending {

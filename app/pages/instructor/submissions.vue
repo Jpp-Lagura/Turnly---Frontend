@@ -26,7 +26,7 @@ const status = {
   missing: ['Not submitted', 'tl-pill-dark']
 }
 
-const score = computed({ get: () => store.selectedInput.score, set: (v) => store.setInput({ score: v }) })
+const rubricRows = computed({ get: () => store.selectedInput.rubricRows, set: (v) => store.setInput({ rubricRows: v }) })
 const feedback = computed({ get: () => store.selectedInput.feedback, set: (v) => store.setInput({ feedback: v }) })
 
 const detail = ref(null)
@@ -140,20 +140,20 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
     <InstructorSubmissionsReviewSection
       ref="detail"
-      v-model:score="score"
+      v-model:rubric-rows="rubricRows"
       :selected="selected"
       :assignment="assignment"
       :status-map="status"
       :feedback="feedback"
       @open-review="store.openModal('review')"
       @open-pdf="openPdf"
-      @publish="(id, s, fb) => store.publishGrade(id, s, fb)"
+      @publish="(id, rows, fb) => store.publishGrade(id, rows, fb)"
     />
 
     <footer class="tl-footer">{{ footer }}</footer>
 
     <InstructorSubmissionsModals
-      v-model:score="score"
+      v-model:rubric-rows="rubricRows"
       v-model:feedback="feedback"
       :modal="modal"
       :selected="selected"
@@ -177,6 +177,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       @close="closePdf"
     />
 
-    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>

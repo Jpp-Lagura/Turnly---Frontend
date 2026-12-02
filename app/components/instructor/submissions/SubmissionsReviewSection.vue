@@ -5,20 +5,20 @@ const props = defineProps({
   selected: { type: Object, default: null },
   assignment: { type: Object, required: true },
   statusMap: { type: Object, required: true },
-  score: { type: [String, Number], default: '' },
+  rubricRows: { type: Array, default: () => [] },
   feedback: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:score', 'open-review', 'open-pdf', 'publish'])
+const emit = defineEmits(['update:rubricRows', 'open-review', 'open-pdf', 'publish'])
 
 const root = ref(null)
 defineExpose({
   scrollIntoView: (options) => root.value?.scrollIntoView(options)
 })
 
-const scoreModel = computed({
-  get: () => props.score,
-  set: (v) => emit('update:score', v)
+const rubricModel = computed({
+  get: () => props.rubricRows,
+  set: (v) => emit('update:rubricRows', v)
 })
 </script>
 
@@ -51,14 +51,13 @@ const scoreModel = computed({
     </article>
 
     <article class="tl-card tl-detail">
-      <h3>Draft grade</h3>
+      <h3>Draft rubric grade</h3>
       <template v-if="selected && selected.status !== 'missing'">
-        <label class="tl-field-label" for="d-score">Score (out of {{ assignment.points }})</label>
-        <input id="d-score" v-model="scoreModel" class="tl-input" type="number" min="0" :max="assignment.points" placeholder="90" />
+        <InstructorRubricGrader v-model="rubricModel" title="Rubric &amp; Course Outcomes" />
         <p class="tl-hint">{{ selected.status === 'graded' ? 'This grade is visible to the student.' : 'This score is private until you publish the grade.' }}</p>
         <div class="tl-actions">
           <button class="tl-btn tl-btn-dark" @click="emit('open-review')">Open full review</button>
-          <button class="tl-btn" @click="emit('publish', selected.id, score, feedback)">{{ selected.status === 'graded' ? 'Update Grade' : 'Publish Grade' }}</button>
+          <button class="tl-btn" @click="emit('publish', selected.id, rubricRows, feedback)">{{ selected.status === 'graded' ? 'Update Grade' : 'Publish Grade' }}</button>
         </div>
       </template>
       <p v-else class="tl-empty">{{ selected ? 'Nothing to grade until this student submits.' : 'Select a submission to grade it.' }}</p>

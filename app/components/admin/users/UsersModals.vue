@@ -4,17 +4,19 @@ import { X } from 'lucide-vue-next'
 defineProps({
   modalMode: { type: String, default: null },
   form: { type: Object, required: true },
+  errors: { type: Object, default: () => ({}) },
   saving: { type: Boolean, default: false },
   deleteTarget: { type: Object, default: null },
 })
 
-const emit = defineEmits(['closeModal', 'saveUser', 'cancelDelete', 'confirmRemove'])
+const emit = defineEmits(['closeModal', 'clearError', 'saveUser', 'cancelDelete', 'confirmRemove'])
 </script>
 
 <template>
   <div>
     <!-- Add / Edit User Modal -->
-    <div v-if="modalMode" class="um-modal-backdrop" @click.self="emit('closeModal')">
+    <Transition name="turnly-modal">
+      <div v-if="modalMode" class="um-modal-backdrop" @click.self="emit('closeModal')">
       <section class="um-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
         <header>
           <h2 id="user-modal-title">{{ modalMode === 'add' ? 'Add user' : 'Edit user' }}</h2>
@@ -22,11 +24,25 @@ const emit = defineEmits(['closeModal', 'saveUser', 'cancelDelete', 'confirmRemo
         </header>
         <label>
           Full name
-          <input v-model="form.name" type="text" placeholder="Enter full name">
+          <input
+            v-model="form.name"
+            type="text"
+            placeholder="Enter full name"
+            :class="{ 'is-invalid': errors.name }"
+            @input="emit('clearError', 'name')"
+          >
+          <span v-if="errors.name" class="um-field-err" role="alert">{{ errors.name }}</span>
         </label>
         <label>
           Email
-          <input v-model="form.email" type="email" placeholder="Enter email address">
+          <input
+            v-model="form.email"
+            type="email"
+            placeholder="Enter email address"
+            :class="{ 'is-invalid': errors.email }"
+            @input="emit('clearError', 'email')"
+          >
+          <span v-if="errors.email" class="um-field-err" role="alert">{{ errors.email }}</span>
         </label>
         <div class="um-modal-grid">
           <label>
@@ -58,17 +74,19 @@ const emit = defineEmits(['closeModal', 'saveUser', 'cancelDelete', 'confirmRemo
           <button
             class="primary"
             type="button"
-            :disabled="saving || !form.name.trim() || !form.email.trim()"
+            :disabled="saving"
             @click="emit('saveUser')"
           >
             {{ saving ? 'Saving...' : modalMode === 'add' ? 'Add user' : 'Save changes' }}
           </button>
         </footer>
       </section>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Delete Confirmation Modal -->
-    <div v-if="deleteTarget" class="um-modal-backdrop" @click.self="emit('cancelDelete')">
+    <Transition name="turnly-modal">
+      <div v-if="deleteTarget" class="um-modal-backdrop" @click.self="emit('cancelDelete')">
       <section class="um-modal um-modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
         <header>
           <h2 id="delete-user-title">Delete user</h2>
@@ -82,6 +100,7 @@ const emit = defineEmits(['closeModal', 'saveUser', 'cancelDelete', 'confirmRemo
           <button class="danger" type="button" @click="emit('confirmRemove', deleteTarget)">Delete</button>
         </footer>
       </section>
-    </div>
+      </div>
+    </Transition>
   </div>
 </template>

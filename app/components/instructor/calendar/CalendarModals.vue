@@ -75,7 +75,8 @@ function formatDisplayDate(dateObj, timeLabel) {
 </script>
 
 <template>
-  <div v-if="modal" class="tl-overlay" @click.self="emit('close')">
+  <Transition name="turnly-modal">
+    <div v-if="modal" class="tl-overlay" @click.self="emit('close')">
     <!-- Create / Edit Event -->
     <form
       v-if="modal.type === 'create-event' || modal.type === 'edit-event'"
@@ -245,5 +246,6 @@ function formatDisplayDate(dateObj, timeLabel) {
         <button type="button" class="tl-btn tl-btn-dark" @click="emit('close')">Done</button>
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>

@@ -96,7 +96,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
           <span v-if="effectiveNotificationCount === null" class="notif-dot" />
           <span v-else-if="effectiveNotificationCount > 0" class="notif-count">{{ effectiveNotificationCount }}</span>
         </button>
-        <NotificationModal v-if="notificationsOpen" @close="notificationsOpen = false" />
+        <Transition name="turnly-pop">
+          <NotificationModal v-if="notificationsOpen" @close="notificationsOpen = false" />
+        </Transition>
       </div>
 
       <div class="user-chip">

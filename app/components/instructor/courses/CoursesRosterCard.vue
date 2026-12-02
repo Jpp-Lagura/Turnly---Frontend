@@ -37,14 +37,11 @@ const emit = defineEmits(['update:search', 'open-modal'])
 
       <div class="tl-table-wrap">
         <div class="tl-table">
-          <div class="tl-thead"><span>Student</span><span>Course</span><span>Report</span><span>Status</span><span>SQL</span><span>Action</span></div>
+          <div class="tl-thead"><span>Student</span><span>Course</span><span>Enrolled</span></div>
           <div v-for="s in rosterRows" :key="s.id" class="tl-trow">
             <span><b>{{ s.name }}</b><small>Student · {{ s.section }}</small></span>
             <span class="tl-muted">{{ selectedCourse.code }}</span>
-            <span class="tl-muted">{{ s.report }}</span>
-            <span><span class="tl-pill" :class="statusMap[s.reviewStatus][1]"><span class="tl-dot" /> {{ statusMap[s.reviewStatus][0] }}</span></span>
-            <span class="tl-muted">{{ s.sql }}</span>
-            <span><button class="tl-btn tl-btn-dark tl-btn-sm" @click="emit('open-modal', 'view-student', s.id)">View</button></span>
+            <span><span class="tl-pill tl-pill-green"><span class="tl-dot" /> Enrolled</span></span>
           </div>
           <p v-if="!rosterRows.length" class="tl-empty">
             {{ search ? `No students match “${search}”.` : 'No students enrolled yet. Use Manage roster to add one.' }}

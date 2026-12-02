@@ -16,6 +16,11 @@ const emit = defineEmits(['primary', 'edit'])
     </div>
     <p class="tl-due">Due {{ assignment.dueLabel }}</p>
     <p class="tl-desc">{{ assignment.description || 'No description yet.' }}</p>
+    <div v-if="assignment.rubric?.length" class="tl-rubric-chips">
+      <span class="tl-rubric-chip">
+        <b>{{ assignment.outcomeCount }} COs</b> · {{ assignment.rubric.length }} criteria · {{ assignment.points }} pts
+      </span>
+    </div>
     <div class="tl-progress-row">
       <b>{{ assignment.submitted }} / {{ assignment.total }} submitted</b>
       <span>{{ assignment.graded }} graded</span>

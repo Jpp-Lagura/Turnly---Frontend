@@ -101,6 +101,8 @@ useEscapeKey(() => store.closeModal())
       :store="store"
     />
 
-    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>

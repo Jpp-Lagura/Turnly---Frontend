@@ -61,7 +61,8 @@ function downloadFile() {
 </script>
 
 <template>
-  <div v-if="open" class="tl-overlay tl-pdf-overlay" @click.self="emit('close')">
+  <Transition name="turnly-modal">
+    <div v-if="open" class="tl-overlay tl-pdf-overlay" @click.self="emit('close')">
     <div class="tl-modal tl-pdf-modal" role="dialog" aria-modal="true" :aria-label="`Preview ${fileName}`">
       <div class="tl-pdf-head">
         <div class="tl-pdf-title">
@@ -94,7 +95,8 @@ function downloadFile() {
         />
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>

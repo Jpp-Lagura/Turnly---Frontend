@@ -142,6 +142,13 @@
 .asg-list { margin: 0; padding-left: 16px; color: #6b7280; font-size: 12px; line-height: 2; }
 
 .asg-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.asg-rubric { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.asg-rubric-item { padding: 10px 12px; border-radius: 10px; background: #f6f7fb; border: 1px solid #eceef5; }
+.asg-rubric-top { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.asg-rubric-top strong { flex: 1; font-weight: 600; color: #0f172a; }
+.asg-co-pill { padding: 2px 7px; border-radius: 5px; background: #eceefe; color: #312e81; font-size: 10px; font-weight: 700; flex: none; }
+.asg-rubric-pts { font-size: 11px; font-weight: 700; color: #475569; flex: none; }
+.asg-rubric-desc { display: block; margin-top: 4px; font-size: 11px; color: #6b7280; line-height: 1.45; }
 .asg-file { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: #f6f7fb; }
 .asg-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .asg-file-info strong { font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

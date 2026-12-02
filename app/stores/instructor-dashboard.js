@@ -8,9 +8,18 @@ import {
   formatFullDateTime,
   formatShortDateTime,
   initialsOf,
+  pickFeedback,
   pickInstructorCourse,
   toInstructorSubmissionStatus,
 } from '~/utils/db'
+import {
+  buildSubmissionRubricRows,
+  evaluateRubricEntry,
+  normalizeAssignmentRubric,
+  sumRubricMax,
+  syncSubmissionFeedback,
+  syncSubmissionRubricScores,
+} from '~/utils/rubrics'
 
 const EVENTS_KEY = 'turnly:instructor-calendar-events'
 
@@ -28,6 +37,7 @@ function readLocalEvents() {
 export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
   state: () => ({
     loaded: false,
+    facultyId: null,
     user: { greetingName: 'Instructor' },
     today: { label: '', year: 2026, month: 11, day: 1 },
     course: { id: null, code: '', title: '', term: '', section: '', students: 0 },
@@ -51,7 +61,14 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
     toReviewCount() { return this.pending.length },
     selected() { return this.submissions.find((x) => x.id === this.selectedId) ?? null },
     position() { return this.pending.findIndex((x) => x.id === this.selectedId) + 1 },
-    draft() { return this.drafts[this.selectedId] ?? { score: '', feedback: '' } },
+    draft() {
+      const sel = this.selected
+      if (!sel) return { rubricRows: [], feedback: '' }
+      return this.drafts[sel.id] ?? {
+        rubricRows: sel.rubricRows || [],
+        feedback: sel.feedback ?? '',
+      }
+    },
     primaryAssignment: (s) => s.assignments.find((a) => a.primary) ?? s.assignments[0] ?? null,
 
     stats() {
@@ -115,16 +132,19 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
     async load(force = false) {
       if (this.loaded && !force) return
       const auth = useAuthStore()
-      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+      const { courses, assignments, submissions, students, enrollments, faculty, rubricScores, feedback } = await fetchTables([
         'courses',
         'assignments',
         'submissions',
         'students',
         'enrollments',
         'faculty',
+        'rubricScores',
+        'feedback',
       ])
 
       const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+      this.facultyId = primaryCourse?.facultyId ?? null
       const courseId = primaryCourse?.id
       const enrolledIds = new Set(
         enrollments
@@ -143,11 +163,15 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
         const subs = submissions.filter((s) => String(s.assignmentId) === String(a.id))
         const submittedCount = subs.filter((s) => toInstructorSubmissionStatus(s.status) !== 'missing').length
         const gradedCount = subs.filter((s) => toInstructorSubmissionStatus(s.status) === 'graded').length
+        const rubric = normalizeAssignmentRubric(a)
+        const points = sumRubricMax(rubric) || (a.maxPoints ?? 100)
         return {
           id: a.id,
           title: a.title,
           due: formatDueLabel(a.dueDate),
           dueAt: a.dueDate,
+          points,
+          rubric,
           submitted: submittedCount,
           total: totalStudents,
           graded: gradedCount,
@@ -167,11 +191,16 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
           const name = st?.name || 'Student'
           const status = toInstructorSubmissionStatus(s.status)
           const ext = s.fileName?.split('.').pop()?.toUpperCase() || 'PDF'
+          const savedRows = Array.isArray(s.draftRubricScores) && s.draftRubricScores.length
+            ? s.draftRubricScores
+            : rubricScores.filter((r) => String(r.submissionId) === String(s.id))
+          const fb = pickFeedback(feedback, s.id, 'submissions')
           return {
             id: s.id,
             studentId: s.studentId,
             assignmentId: s.assignmentId,
             name,
+            studentName: name,
             initials: initialsOf(name),
             submittedAt: formatFullDateTime(s.submittedAt),
             short: formatShortDateTime(s.submittedAt),
@@ -183,6 +212,12 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
             status,
             score: s.score ?? null,
             draftScore: s.draftScore ?? null,
+            feedback: s.draftFeedback ?? fb?.comment ?? '',
+            rubricRows: buildSubmissionRubricRows(
+              primaryAssign?.rubric || [],
+              savedRows,
+              status === 'graded' ? s.score : s.draftScore
+            ),
           }
         })
         .filter((s) => s.status !== 'missing')
@@ -204,11 +239,13 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
         assignment: primaryAssign?.title || 'Assignment',
         course: this.course.code,
         due: primaryAssign?.due || '',
+        maxPoints: primaryAssign?.points ?? 100,
         listSubtitle: `${primaryAssign?.title || 'Submissions'} · Oldest first`,
         feedbackPlaceholder: 'Clear structure and thoughtful analysis. Add a brief explanation of key decisions.',
         scorePlaceholder: '90',
       }
       this.submissions = mappedSubmissions
+      this.drafts = {}
       this.calendarEvents = readLocalEvents()
       this.assignmentDeadlines = mappedAssignments
       this.calendarYear = now.getFullYear()
@@ -241,43 +278,27 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
     },
     saveDraft() {
       const sub = this.selected
-      if (sub && this.draft.score !== '') {
-        const score = Number(this.draft.score)
-        if (score >= 0 && score <= 100) {
-          sub.draftScore = score
-          void apiFetch(`submissions/${sub.id}`, {
-            method: 'PATCH',
-            body: { draftScore: score },
-          }).catch(() => {})
-          const auth = useAuthStore()
-          void recordTransaction({
-            type: 'Grade',
-            actor: auth.user?.name || 'Instructor',
-            actorRole: 'Instructor',
-            actorEmail: auth.user?.email || '',
-            userId: auth.user?.id ?? null,
-            description: `Saved draft score (${score}/100) for ${sub.studentName || 'student'}`,
-            status: 'Pending',
-            course: this.course ? `${this.course.code} · ${this.course.title}` : null,
-          })
-        }
-      }
-      this.flash('Draft saved')
-    },
-    publishGrade() {
-      if (!this.selected) return
-      const score = Number(this.draft.score)
-      if (this.draft.score === '' || !(score >= 0 && score <= 100)) return this.flash('Enter a score from 0 to 100')
-      const i = this.pending.findIndex((x) => x.id === this.selectedId)
-      const target = this.selected
-      target.status = 'graded'
-      target.score = score
-      target.draftScore = null
-      if (this.primaryAssignment) this.primaryAssignment.graded += 1
+      if (!sub) return
+      const rows = this.draft.rubricRows || sub.rubricRows || []
+      const check = evaluateRubricEntry(rows)
+      if (!check.valid) return this.flash(check.error)
 
-      void apiFetch(`submissions/${target.id}`, {
+      const maxPts = this.primaryAssignment?.points ?? 100
+      const cleanRows = rows.map((r) => ({
+        criterionId: r.criterionId,
+        courseOutcome: r.courseOutcome,
+        criterion: r.criterion,
+        maxScore: r.maxScore,
+        score: Number(r.score),
+      }))
+      const comment = this.draft.feedback ?? ''
+      sub.draftScore = check.total
+      sub.feedback = comment
+      sub.rubricRows = buildSubmissionRubricRows(this.primaryAssignment?.rubric || [], cleanRows)
+
+      void apiFetch(`submissions/${sub.id}`, {
         method: 'PATCH',
-        body: { status: 'graded', score, draftScore: null },
+        body: { draftScore: check.total, draftRubricScores: cleanRows, draftFeedback: comment },
       }).catch(() => {})
 
       const auth = useAuthStore()
@@ -287,11 +308,56 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
         actorRole: 'Instructor',
         actorEmail: auth.user?.email || '',
         userId: auth.user?.id ?? null,
-        description: `Published grade (${score}/100) for ${target.studentName || 'student'} in ${this.course?.code || 'course'}`,
+        description: `Saved draft score (${check.total}/${maxPts}) for ${sub.name}`,
+        status: 'Pending',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+      })
+      this.flash('Draft saved')
+    },
+    publishGrade() {
+      if (!this.selected) return
+      const rows = this.draft.rubricRows || this.selected.rubricRows || []
+      const check = evaluateRubricEntry(rows)
+      if (!check.valid) return this.flash(check.error)
+
+      const maxPts = this.primaryAssignment?.points ?? 100
+      const cleanRows = rows.map((r) => ({
+        criterionId: r.criterionId,
+        courseOutcome: r.courseOutcome,
+        criterion: r.criterion,
+        maxScore: r.maxScore,
+        score: Number(r.score),
+      }))
+      const comment = this.draft.feedback ?? ''
+      const i = this.pending.findIndex((x) => x.id === this.selectedId)
+      const target = this.selected
+      const wasGraded = target.status === 'graded'
+      target.status = 'graded'
+      target.score = check.total
+      target.draftScore = null
+      target.feedback = comment
+      target.rubricRows = buildSubmissionRubricRows(this.primaryAssignment?.rubric || [], cleanRows)
+      if (this.primaryAssignment && !wasGraded) this.primaryAssignment.graded += 1
+
+      void apiFetch(`submissions/${target.id}`, {
+        method: 'PATCH',
+        body: { status: 'graded', score: check.total, draftScore: null, draftRubricScores: null, draftFeedback: null },
+      }).catch(() => {})
+      void syncSubmissionRubricScores(apiFetch, target.id, cleanRows)
+      void syncSubmissionFeedback(apiFetch, { submissionId: target.id, facultyId: this.facultyId, comment })
+
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Published grade (${check.total}/${maxPts}) for ${target.name} in ${this.course?.code || 'course'}`,
         status: 'Success',
         course: this.course ? `${this.course.code} · ${this.course.title}` : null,
         timeline: [
-          { title: 'Score recorded', detail: `Scored ${score} / 100 for ${target.studentName || 'student'}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
+          { title: 'Rubric scored', detail: `Scored ${check.total} / ${maxPts} for ${target.name}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
           { title: 'Grade released', detail: 'Student gradebook updated', actor: 'Turnly Gradebook', status: 'Success' },
         ],
       })

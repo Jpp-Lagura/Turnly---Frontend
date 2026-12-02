@@ -13,7 +13,8 @@ const emit = defineEmits(['close'])
 </script>
 
 <template>
-  <div v-if="transaction" class="tx-drawer-backdrop" @click.self="emit('close')">
+  <Transition name="turnly-drawer">
+    <div v-if="transaction" class="tx-drawer-backdrop" @click.self="emit('close')">
     <aside class="tx-drawer" role="dialog" aria-modal="true" aria-labelledby="tx-drawer-title">
       <header class="tx-drawer-head">
         <div>
@@ -83,5 +84,6 @@ const emit = defineEmits(['close'])
         <button type="button" @click="emit('close')">Close</button>
       </footer>
     </aside>
-  </div>
+    </div>
+  </Transition>
 </template>

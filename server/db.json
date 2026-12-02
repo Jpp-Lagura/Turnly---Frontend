@@ -216,6 +216,11 @@
       "id": "stu-002",
       "userId": 3,
       "name": "Alex Morgan"
+    },
+    {
+      "id": "l8RYiPeYIP8",
+      "userId": "CINqRpK8HS4",
+      "name": "Jp Lagura"
     }
   ],
   "enrollments": [
@@ -258,6 +263,16 @@
       "studentId": "stu-002",
       "courseId": 2,
       "id": "enr-stu2-c2"
+    },
+    {
+      "id": "VCOWXNItpac",
+      "studentId": "stu-CINqRpK8HS4",
+      "courseId": 2
+    },
+    {
+      "id": "3ki8CwQr4HM",
+      "studentId": "l8RYiPeYIP8",
+      "courseId": 2
     }
   ],
   "courses": [
@@ -272,7 +287,15 @@
       "semester": "Fall 2026",
       "section": null,
       "enrollmentCode": null,
-      "archived": false
+      "archived": false,
+      "description": "An introduction to human-centered interaction design covering information architecture, wireframing, usability heuristics, and iterative interface evaluation.",
+      "credits": 3,
+      "schedule": "Tue / Thu · 10:00 AM – 11:30 AM",
+      "outcomes": [
+        "Apply usability heuristics and design principles to evaluate existing interfaces.",
+        "Produce low-fidelity and high-fidelity wireframes with clear hierarchy and navigation.",
+        "Communicate interaction flows and design rationale through iterative critiques."
+      ]
     },
     {
       "id": "2",
@@ -285,7 +308,15 @@
       "semester": "Fall 2026",
       "section": "A",
       "enrollmentCode": "CS201-F26-A",
-      "archived": false
+      "archived": false,
+      "description": "Comprehensive study of relational database design and implementation, focusing on entity-relationship modeling, normalization, SQL querying, and query optimization.",
+      "credits": 3,
+      "schedule": "Mon / Wed · 1:00 PM – 2:30 PM",
+      "outcomes": [
+        "Model real-world domains into normalized relational schemas (1NF–BCNF).",
+        "Write accurate and efficient SQL queries with joins, aggregations, and subqueries.",
+        "Analyze execution plans and select indexing strategies with clear trade-off rationale."
+      ]
     },
     {
       "id": "3",
@@ -298,7 +329,15 @@
       "semester": "Fall 2026",
       "section": null,
       "enrollmentCode": null,
-      "archived": false
+      "archived": false,
+      "description": "Applied probability, sampling distributions, hypothesis testing, and multiple linear regression with emphasis on interpreting diagnostics on real datasets.",
+      "credits": 3,
+      "schedule": "Tue / Thu · 2:00 PM – 3:30 PM",
+      "outcomes": [
+        "Select and compute appropriate probability and sampling estimators.",
+        "Clean, summarize, and visualize empirical datasets accurately.",
+        "Fit and interpret multiple regression models including residual diagnostics."
+      ]
     },
     {
       "id": "4",
@@ -311,7 +350,15 @@
       "semester": "Fall 2026",
       "section": null,
       "enrollmentCode": null,
-      "archived": false
+      "archived": false,
+      "description": "Foundations of academic inquiry, literature synthesis, research proposal formulation, and qualitative and quantitative study design.",
+      "credits": 3,
+      "schedule": "Mon / Wed · 9:00 AM – 10:30 AM",
+      "outcomes": [
+        "Formulate clear, testable research questions and methodology plans.",
+        "Synthesize and compare peer-reviewed literature to identify research gaps.",
+        "Prepare structured, properly cited scholarly proposals and literature reviews."
+      ]
     },
     {
       "id": "5",
@@ -324,7 +371,15 @@
       "semester": "Fall 2026",
       "section": "A",
       "enrollmentCode": "IT401-F26-A",
-      "archived": false
+      "archived": false,
+      "description": "Practical network defense, security auditing, vulnerability assessment, and incident containment and recovery planning for enterprise environments.",
+      "credits": 3,
+      "schedule": "Wed / Fri · 3:00 PM – 4:30 PM",
+      "outcomes": [
+        "Perform systematic network audits to identify exposed hosts and misconfigurations.",
+        "Assess threats and prioritize vulnerabilities by operational risk and impact.",
+        "Design incident response playbooks with actionable containment and remediation steps."
+      ]
     },
     {
       "id": "6",
@@ -337,7 +392,15 @@
       "semester": "Fall 2026",
       "section": null,
       "enrollmentCode": null,
-      "archived": false
+      "archived": false,
+      "description": "Advanced academic argumentation, evidence-based critical writing, rhetorical organization, and scholarly revision techniques.",
+      "credits": 3,
+      "schedule": "Fri · 10:00 AM – 1:00 PM",
+      "outcomes": [
+        "Construct coherent, thesis-driven critical responses to complex readings.",
+        "Support analytical claims using well-integrated textual evidence.",
+        "Revise prose for clarity, academic tone, structure, and citation accuracy."
+      ]
     }
   ],
   "assignments": [
@@ -349,7 +412,30 @@
       "dueDate": "2026-11-30T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-1-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-1-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-1-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "2",
@@ -375,6 +461,29 @@
           "size": "128 KB",
           "url": "/files/Evaluation-rubric.pdf"
         }
+      ],
+      "rubric": [
+        {
+          "id": "crit-2-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-2-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-2-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
       ]
     },
     {
@@ -385,7 +494,30 @@
       "dueDate": "2026-11-13T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-1796218944350-1",
+          "courseOutcome": "CO1: Core Concepts & Modeling",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements and demonstrates conceptual understanding.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-1796218944350-2",
+          "courseOutcome": "CO2: Technical Implementation",
+          "criterion": "Methodology & Execution",
+          "description": "Applies appropriate techniques, structure, and problem-solving steps.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-1796218944350-3",
+          "courseOutcome": "CO3: Analysis & Documentation",
+          "criterion": "Clarity & Rationale",
+          "description": "Presents clear reasoning, organization, and supporting documentation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "4",
@@ -395,7 +527,30 @@
       "dueDate": "2026-11-11T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-4-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-4-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-4-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "5",
@@ -405,7 +560,30 @@
       "dueDate": "2026-11-10T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-5-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-5-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-5-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "6",
@@ -415,7 +593,30 @@
       "dueDate": "2026-11-09T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-6-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-6-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-6-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "7",
@@ -425,7 +626,30 @@
       "dueDate": "2026-11-08T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-1796218964929-1",
+          "courseOutcome": "CO1: Core Concepts & Modeling",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements and demonstrates conceptual understanding.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-1796218964929-2",
+          "courseOutcome": "CO2: Technical Implementation",
+          "criterion": "Methodology & Execution",
+          "description": "Applies appropriate techniques, structure, and problem-solving steps.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-1796218964929-3",
+          "courseOutcome": "CO3: Analysis & Documentation",
+          "criterion": "Clarity & Rationale",
+          "description": "Presents clear reasoning, organization, and supporting documentation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "8",
@@ -435,7 +659,30 @@
       "dueDate": "2026-11-06T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-8-1",
+          "courseOutcome": "CO1: Information Literacy",
+          "criterion": "Source quality",
+          "description": "Selects credible peer-reviewed academic sources.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-8-2",
+          "courseOutcome": "CO2: Critical Synthesis",
+          "criterion": "Synthesis",
+          "description": "Compares themes, agreements, and research gaps.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-8-3",
+          "courseOutcome": "CO3: Academic Attribution",
+          "criterion": "Citations",
+          "description": "Consistent and accurate scholarly referencing.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "9",
@@ -445,7 +692,30 @@
       "dueDate": "2026-11-05T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-9-1",
+          "courseOutcome": "CO1: Security Auditing",
+          "criterion": "Coverage",
+          "description": "Audits all specified hosts, services, and controls.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-9-2",
+          "courseOutcome": "CO2: Threat Assessment",
+          "criterion": "Risk analysis",
+          "description": "Prioritizes vulnerabilities by severity and impact.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-9-3",
+          "courseOutcome": "CO3: Mitigation Planning",
+          "criterion": "Remediation plan",
+          "description": "Provides actionable fixes and hardening steps.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "10",
@@ -455,7 +725,30 @@
       "dueDate": "2026-11-02T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-10-1",
+          "courseOutcome": "CO1: Critical Reasoning",
+          "criterion": "Argument",
+          "description": "Presents a clear, well-defended thesis.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-10-2",
+          "courseOutcome": "CO2: Textual Evidence",
+          "criterion": "Evidence",
+          "description": "Supports claims with relevant textual citations.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-10-3",
+          "courseOutcome": "CO3: Academic Writing",
+          "criterion": "Writing",
+          "description": "Coherent organization, tone, and mechanics.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "11",
@@ -468,7 +761,30 @@
         "Benchmark all three baseline queries before adding indexes.",
         "Document index choices and explain trade-offs on writes."
       ],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-1796218961757-1",
+          "courseOutcome": "CO1: Core Concepts & Modeling",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements and demonstrates conceptual understanding.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-1796218961757-2",
+          "courseOutcome": "CO2: Technical Implementation",
+          "criterion": "Methodology & Execution",
+          "description": "Applies appropriate techniques, structure, and problem-solving steps.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-1796218961757-3",
+          "courseOutcome": "CO3: Analysis & Documentation",
+          "criterion": "Clarity & Rationale",
+          "description": "Presents clear reasoning, organization, and supporting documentation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "12",
@@ -478,7 +794,30 @@
       "dueDate": "2026-12-11T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-12-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-12-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-12-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     },
     {
       "id": "13",
@@ -488,7 +827,30 @@
       "dueDate": "2026-12-15T23:59:00",
       "maxPoints": 100,
       "instructions": [],
-      "attachments": []
+      "attachments": [],
+      "rubric": [
+        {
+          "id": "crit-13-1",
+          "courseOutcome": "CO1: Core Concepts",
+          "criterion": "Accuracy & Completeness",
+          "description": "Addresses core requirements thoroughly.",
+          "maxScore": 40
+        },
+        {
+          "id": "crit-13-2",
+          "courseOutcome": "CO2: Practical Application",
+          "criterion": "Technical Execution",
+          "description": "Applies course methods accurately.",
+          "maxScore": 30
+        },
+        {
+          "id": "crit-13-3",
+          "courseOutcome": "CO3: Communication",
+          "criterion": "Clarity & Structure",
+          "description": "Well-organized presentation and explanation.",
+          "maxScore": 30
+        }
+      ]
     }
   ],
   "submissions": [
@@ -660,6 +1022,47 @@
       "draftScore": null,
       "pages": null,
       "note": null
+    },
+    {
+      "id": "7M1AOjHNFiY",
+      "studentId": "l8RYiPeYIP8",
+      "assignmentId": "3",
+      "status": "submitted",
+      "submittedAt": "2026-12-02T13:29:19.205Z",
+      "fileName": "submission.pdf",
+      "fileSize": "1.0 MB",
+      "score": null,
+      "draftScore": null,
+      "pages": null,
+      "note": null
+    },
+    {
+      "id": "nIOx4ey7w5M",
+      "studentId": "l8RYiPeYIP8",
+      "assignmentId": "7",
+      "status": "submitted",
+      "submittedAt": "2026-12-02T13:29:26.127Z",
+      "fileName": "submission.pdf",
+      "fileSize": "1.0 MB",
+      "score": null,
+      "draftScore": null,
+      "pages": null,
+      "note": null
+    },
+    {
+      "id": "on_iqoKLRW0",
+      "studentId": "l8RYiPeYIP8",
+      "assignmentId": "11",
+      "status": "graded",
+      "submittedAt": "2026-12-02T13:29:28.297Z",
+      "fileName": "submission.pdf",
+      "fileSize": "1.0 MB",
+      "score": 90,
+      "draftScore": null,
+      "pages": null,
+      "note": null,
+      "draftRubricScores": null,
+      "draftFeedback": null
     }
   ],
   "feedback": [
@@ -782,84 +1185,135 @@
       "submissionId": 7,
       "criterion": "Correctness",
       "score": 38,
-      "maxScore": 40
+      "maxScore": 40,
+      "criterionId": "crit-7-1",
+      "courseOutcome": "CO1: Relational Querying"
     },
     {
       "id": "2",
       "submissionId": 7,
       "criterion": "Query efficiency",
       "score": 24,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-7-2",
+      "courseOutcome": "CO2: Query Optimization"
     },
     {
       "id": "3",
       "submissionId": 7,
       "criterion": "Style & readability",
       "score": 30,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-7-3",
+      "courseOutcome": "CO3: Code Quality"
     },
     {
       "id": "4",
       "submissionId": 8,
       "criterion": "Source quality",
       "score": 28,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-8-1",
+      "courseOutcome": "CO1: Information Literacy"
     },
     {
       "id": "5",
       "submissionId": 8,
       "criterion": "Synthesis",
       "score": 32,
-      "maxScore": 40
+      "maxScore": 40,
+      "criterionId": "crit-8-2",
+      "courseOutcome": "CO2: Critical Synthesis"
     },
     {
       "id": "6",
       "submissionId": 8,
       "criterion": "Citations",
       "score": 28,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-8-3",
+      "courseOutcome": "CO3: Academic Attribution"
     },
     {
       "id": "7",
       "submissionId": 9,
       "criterion": "Coverage",
       "score": 38,
-      "maxScore": 40
+      "maxScore": 40,
+      "criterionId": "crit-9-1",
+      "courseOutcome": "CO1: Security Auditing"
     },
     {
       "id": "8",
       "submissionId": 9,
       "criterion": "Risk analysis",
       "score": 30,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-9-2",
+      "courseOutcome": "CO2: Threat Assessment"
     },
     {
       "id": "9",
       "submissionId": 9,
       "criterion": "Remediation plan",
       "score": 26,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-9-3",
+      "courseOutcome": "CO3: Mitigation Planning"
     },
     {
       "id": "10",
       "submissionId": 10,
       "criterion": "Argument",
       "score": 34,
-      "maxScore": 40
+      "maxScore": 40,
+      "criterionId": "crit-10-1",
+      "courseOutcome": "CO1: Critical Reasoning"
     },
     {
       "id": "11",
       "submissionId": 10,
       "criterion": "Evidence",
       "score": 28,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-10-2",
+      "courseOutcome": "CO2: Textual Evidence"
     },
     {
       "id": "12",
       "submissionId": 10,
       "criterion": "Writing",
       "score": 26,
-      "maxScore": 30
+      "maxScore": 30,
+      "criterionId": "crit-10-3",
+      "courseOutcome": "CO3: Academic Writing"
+    },
+    {
+      "submissionId": "on_iqoKLRW0",
+      "criterionId": "crit-1796218961757-1",
+      "courseOutcome": "CO1: Core Concepts & Modeling",
+      "criterion": "Accuracy & Completeness",
+      "score": 40,
+      "maxScore": 40,
+      "id": "Rgdw4Zh7vPg"
+    },
+    {
+      "submissionId": "on_iqoKLRW0",
+      "criterionId": "crit-1796218961757-2",
+      "courseOutcome": "CO2: Technical Implementation",
+      "criterion": "Methodology & Execution",
+      "score": 20,
+      "maxScore": 30,
+      "id": "t_LmmQOkLNg"
+    },
+    {
+      "submissionId": "on_iqoKLRW0",
+      "criterionId": "crit-1796218961757-3",
+      "courseOutcome": "CO3: Analysis & Documentation",
+      "criterion": "Clarity & Rationale",
+      "score": 30,
+      "maxScore": 30,
+      "id": "nQ4BOErOqzc"
     }
   ],
   "settings": [
@@ -1808,6 +2262,345 @@
           "time": "2026-12-02T13:15:19.656Z",
           "title": "Session issued",
           "detail": "Redirected Mr. Lagura to /instructor/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "7O1w_rheUp4",
+      "time": "2026-12-02T13:25:26.195Z",
+      "type": "Enrollment",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Added Jp Lagura to CS 201 roster",
+      "activityCount": 1,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:25:26.195Z",
+          "title": "Enrollment",
+          "detail": "Added Jp Lagura to CS 201 roster",
+          "actor": "Mr. Lagura",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "Wqwj1x1uXkM",
+      "time": "2026-12-02T13:27:39.106Z",
+      "type": "Enrollment",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Added Jp Lagura to CS 201 roster",
+      "activityCount": 1,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:27:39.106Z",
+          "title": "Enrollment",
+          "detail": "Added Jp Lagura to CS 201 roster",
+          "actor": "Mr. Lagura",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "Wzww7ODsawU",
+      "time": "2026-12-02T13:29:11.412Z",
+      "type": "Sign-in",
+      "actor": "Jp Lagura",
+      "actorRole": "Student",
+      "actorEmail": "jp@gmail.com",
+      "userId": "CINqRpK8HS4",
+      "description": "Signed in to student workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:29:09.912Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated jp@gmail.com with role student",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:29:11.412Z",
+          "title": "Session issued",
+          "detail": "Redirected Jp Lagura to /student/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "32y77XRmt4U",
+      "time": "2026-12-02T13:29:26.127Z",
+      "type": "Submission",
+      "actor": "Jp Lagura",
+      "actorRole": "Student",
+      "actorEmail": "jp@gmail.com",
+      "userId": "CINqRpK8HS4",
+      "description": "Submitted SQL practice in CS 201",
+      "activityCount": 2,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:29:26.127Z",
+          "title": "Attachment attached",
+          "detail": "Selected submission.pdf",
+          "actor": "Jp Lagura",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:29:27.127Z",
+          "title": "Submission recorded",
+          "detail": "Saved submission for SQL practice",
+          "actor": "Turnly Worker",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "qQq2jEHifFk",
+      "time": "2026-12-02T13:29:28.297Z",
+      "type": "Submission",
+      "actor": "Jp Lagura",
+      "actorRole": "Student",
+      "actorEmail": "jp@gmail.com",
+      "userId": "CINqRpK8HS4",
+      "description": "Submitted Query optimization lab in CS 201",
+      "activityCount": 2,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:29:28.297Z",
+          "title": "Attachment attached",
+          "detail": "Selected submission.pdf",
+          "actor": "Jp Lagura",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:29:29.297Z",
+          "title": "Submission recorded",
+          "detail": "Saved submission for Query optimization lab",
+          "actor": "Turnly Worker",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "jti_L4Qsimw",
+      "time": "2026-12-02T13:44:04.792Z",
+      "type": "Grade",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Published grade (90/100) for Jp Lagura on Query optimization lab",
+      "activityCount": 1,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:44:04.792Z",
+          "title": "Grade",
+          "detail": "Published grade (90/100) for Jp Lagura on Query optimization lab",
+          "actor": "Mr. Lagura",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "e8pyBzVF20U",
+      "time": "2026-12-02T13:44:42.036Z",
+      "type": "Grade",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Published grade (90) for Jp Lagura on Query optimization lab",
+      "activityCount": 2,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:44:42.036Z",
+          "title": "Rubric evaluated",
+          "detail": "Scored 90 / 100 for Jp Lagura",
+          "actor": "Mr. Lagura",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:44:43.036Z",
+          "title": "Grade released",
+          "detail": "Published in CS 201",
+          "actor": "Turnly Gradebook",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "BZZ-4llxTs8",
+      "time": "2026-12-02T13:44:54.919Z",
+      "type": "Grade",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Published grade (90) for Jp Lagura on Query optimization lab",
+      "activityCount": 2,
+      "status": "Success",
+      "course": "CS 201 · Database Systems",
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T13:44:54.919Z",
+          "title": "Rubric evaluated",
+          "detail": "Scored 90 / 100 for Jp Lagura",
+          "actor": "Mr. Lagura",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T13:44:55.919Z",
+          "title": "Grade released",
+          "detail": "Published in CS 201",
+          "actor": "Turnly Gradebook",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "M9zCYVc73R8",
+      "time": "2026-12-02T14:05:49.891Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:05:48.391Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T14:05:49.891Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "TheSfy7pvyE",
+      "time": "2026-12-02T14:08:11.838Z",
+      "type": "Sign-in",
+      "actor": "Michael Jansen",
+      "actorRole": "Admin",
+      "actorEmail": "admin",
+      "userId": "4",
+      "description": "Signed in to admin workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:08:10.338Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated admin with role admin",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T14:08:11.838Z",
+          "title": "Session issued",
+          "detail": "Redirected Michael Jansen to /admin/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "j-aCZrqm9EM",
+      "time": "2026-12-02T14:08:52.246Z",
+      "type": "Sign-in",
+      "actor": "John Paul Lagura",
+      "actorRole": "Student",
+      "actorEmail": "student@turnly.com",
+      "userId": "1",
+      "description": "Signed in to student workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T14:08:50.746Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated student@turnly.com with role student",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T14:08:52.246Z",
+          "title": "Session issued",
+          "detail": "Redirected John Paul Lagura to /student/dashboard",
           "actor": "Auth Service",
           "status": "Success"
         }

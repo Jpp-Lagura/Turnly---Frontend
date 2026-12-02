@@ -66,7 +66,8 @@ function turnOffTwoFactor() {
 </script>
 
 <template>
-  <div v-if="modal" class="st-overlay" @click.self="closeModal">
+  <Transition name="turnly-modal">
+    <div v-if="modal" class="st-overlay" @click.self="closeModal">
     <div class="st-modal" role="dialog" aria-modal="true">
       <!-- Password -->
       <form v-if="modal === 'password'" @submit.prevent="submitPassword">
@@ -149,5 +150,6 @@ function turnOffTwoFactor() {
         </div>
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>

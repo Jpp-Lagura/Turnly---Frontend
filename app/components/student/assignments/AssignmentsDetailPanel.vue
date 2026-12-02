@@ -1,4 +1,6 @@
 <script setup>
+import { outcomeShortTag } from '~/utils/rubrics'
+
 defineProps({
   assignment: { type: Object, required: true },
   statusMeta: { type: Object, required: true },
@@ -44,6 +46,20 @@ const emit = defineEmits(['close', 'pick-file'])
       <ol class="asg-list">
         <li v-for="(step, i) in assignment.instructions" :key="i">{{ step }}</li>
       </ol>
+    </template>
+
+    <template v-if="assignment.rubric?.length">
+      <h3 class="asg-h3">Grading rubric ({{ assignment.points }} pts)</h3>
+      <ul class="asg-rubric">
+        <li v-for="c in assignment.rubric" :key="c.id" class="asg-rubric-item">
+          <div class="asg-rubric-top">
+            <span class="asg-co-pill" :title="c.courseOutcome">{{ outcomeShortTag(c.courseOutcome) }}</span>
+            <strong>{{ c.criterion }}</strong>
+            <span class="asg-rubric-pts">{{ c.maxScore }} pts</span>
+          </div>
+          <small v-if="c.description" class="asg-rubric-desc">{{ c.description }}</small>
+        </li>
+      </ul>
     </template>
 
     <template v-if="assignment.files?.length">

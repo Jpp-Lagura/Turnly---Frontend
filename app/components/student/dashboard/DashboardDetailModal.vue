@@ -16,7 +16,8 @@ const percent = (grade, max) => (max ? Math.round((grade / max) * 100) : 0)
 </script>
 
 <template>
-  <div v-if="assignment" class="modal-backdrop" @click.self="emit('close')">
+  <Transition name="turnly-modal">
+    <div v-if="assignment" class="modal-backdrop" @click.self="emit('close')">
     <section class="modal card" role="dialog" aria-modal="true" aria-labelledby="detail-title">
       <div class="card-header">
         <h2 id="detail-title">{{ assignment.title }}</h2>
@@ -62,7 +63,8 @@ const percent = (grade, max) => (max ? Math.round((grade / max) * 100) : 0)
         </div>
       </div>
     </section>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>

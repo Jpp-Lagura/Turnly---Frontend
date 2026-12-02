@@ -1,6 +1,7 @@
 <script setup>
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
+import { buildSubmissionRubricRows, evaluateRubricEntry } from '~/utils/rubrics'
 
 const props = defineProps({
   modal: { type: Object, default: null },
@@ -12,18 +13,34 @@ const props = defineProps({
 const emit = defineEmits(['close', 'save-grades'])
 
 const scores = reactive({})
+const rubricMap = reactive({})
+const expandedAssignId = ref(null)
 
 watch(
   () => props.modal,
   (m) => {
+    expandedAssignId.value = null
     if (m?.type === 'edit' && m.record) {
       for (const a of props.assignments) {
         const entry = m.record.scores?.[a.id]
-        scores[a.id] = entry?.score ?? entry?.draftScore ?? ''
+        const initVal = entry?.score ?? entry?.draftScore ?? ''
+        scores[a.id] = initVal
+        rubricMap[a.id] = buildSubmissionRubricRows(
+          a.rubric || [],
+          entry?.rubricRows || [],
+          initVal
+        )
       }
+      expandedAssignId.value = props.assignments[0]?.id ?? null
     }
   }
 )
+
+function updateAssignmentRubric(assignmentId, rows) {
+  rubricMap[assignmentId] = rows
+  const check = evaluateRubricEntry(rows)
+  scores[assignmentId] = check.anyFilled ? check.total : ''
+}
 
 function entryStatusLabel(record, assignmentId) {
   const entry = record?.scores?.[assignmentId]
@@ -35,11 +52,12 @@ function entryStatusLabel(record, assignmentId) {
 </script>
 
 <template>
-  <div v-if="modal" class="tl-overlay" @click.self="emit('close')">
+  <Transition name="turnly-modal">
+    <div v-if="modal" class="tl-overlay" @click.self="emit('close')">
     <!-- Edit student grades -->
     <div
       v-if="modal.type === 'edit' && modal.record"
-      class="tl-modal"
+      class="tl-modal tl-modal-wide"
       role="dialog"
       aria-modal="true"
     >
@@ -56,7 +74,16 @@ function entryStatusLabel(record, assignmentId) {
         <div v-for="a in assignments" :key="a.id" class="tl-gb-edit-row">
           <div class="tl-gb-edit-top">
             <b>{{ a.title }}</b>
-            <span class="tl-pill tl-pill-dark">{{ entryStatusLabel(modal.record, a.id) }}</span>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button
+                type="button"
+                class="tl-btn tl-btn-sm"
+                @click="expandedAssignId = expandedAssignId === a.id ? null : a.id"
+              >
+                {{ expandedAssignId === a.id ? 'Hide rubric' : 'Rubric' }}
+              </button>
+              <span class="tl-pill tl-pill-dark">{{ entryStatusLabel(modal.record, a.id) }}</span>
+            </div>
           </div>
           <div class="tl-gb-edit-input">
             <input
@@ -70,6 +97,13 @@ function entryStatusLabel(record, assignmentId) {
             />
             <span>/ {{ a.points }} points</span>
           </div>
+          <div v-if="expandedAssignId === a.id && rubricMap[a.id]" style="margin-top: 8px;">
+            <InstructorRubricGrader
+              :model-value="rubricMap[a.id]"
+              :title="`${a.title} rubric`"
+              @update:model-value="(rows) => updateAssignmentRubric(a.id, rows)"
+            />
+          </div>
         </div>
       </div>
 
@@ -79,7 +113,7 @@ function entryStatusLabel(record, assignmentId) {
           type="button"
           class="tl-btn"
           :disabled="saving"
-          @click="emit('save-grades', modal.record.id, { ...scores }, false)"
+          @click="emit('save-grades', modal.record.id, { ...scores }, false, { ...rubricMap })"
         >
           Save draft
         </button>
@@ -87,7 +121,7 @@ function entryStatusLabel(record, assignmentId) {
           type="button"
           class="tl-btn tl-btn-dark"
           :disabled="saving"
-          @click="emit('save-grades', modal.record.id, { ...scores }, true)"
+          @click="emit('save-grades', modal.record.id, { ...scores }, true, { ...rubricMap })"
         >
           {{ saving ? 'Publishing...' : 'Publish grades' }}
         </button>
@@ -119,5 +153,6 @@ function entryStatusLabel(record, assignmentId) {
         <button type="button" class="tl-btn tl-btn-dark" @click="emit('close')">Done</button>
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>

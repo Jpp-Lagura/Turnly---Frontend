@@ -8,6 +8,14 @@ import {
   pickInstructorCourse,
   toInstructorSubmissionStatus,
 } from '~/utils/db'
+import {
+  buildSubmissionRubricRows,
+  distributeScoreToRubric,
+  evaluateRubricEntry,
+  normalizeAssignmentRubric,
+  sumRubricMax,
+  syncSubmissionRubricScores,
+} from '~/utils/rubrics'
 
 export const STATUS_FILTERS = [
   { key: 'all', label: 'All students' },
@@ -206,13 +214,14 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
     async load(force = false) {
       if (this.loaded && !force) return
       const auth = useAuthStore()
-      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+      const { courses, assignments, submissions, students, enrollments, faculty, rubricScores } = await fetchTables([
         'courses',
         'assignments',
         'submissions',
         'students',
         'enrollments',
         'faculty',
+        'rubricScores',
       ])
 
       const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
@@ -226,12 +235,16 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
       const courseAssigns = assignments.filter((a) => String(a.courseId) === String(courseId))
 
       this.course = formatCourseBanner(primaryCourse, courseStudents.length)
-      this.assignments = courseAssigns.map((a) => ({
-        id: a.id,
-        title: a.title,
-        points: a.maxPoints ?? 100,
-        dueAt: a.dueDate,
-      }))
+      this.assignments = courseAssigns.map((a) => {
+        const rubric = normalizeAssignmentRubric(a)
+        return {
+          id: a.id,
+          title: a.title,
+          points: sumRubricMax(rubric) || (a.maxPoints ?? 100),
+          dueAt: a.dueDate,
+          rubric,
+        }
+      })
 
       this.records = courseStudents.map((st) => {
         const scores = {}
@@ -239,11 +252,22 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
           const sub = submissions.find(
             (s) => String(s.assignmentId) === String(a.id) && String(s.studentId) === String(st.id)
           )
+          const status = sub ? toInstructorSubmissionStatus(sub.status) : 'missing'
+          const savedRows = sub
+            ? (Array.isArray(sub.draftRubricScores) && sub.draftRubricScores.length
+                ? sub.draftRubricScores
+                : rubricScores.filter((r) => String(r.submissionId) === String(sub.id)))
+            : []
           scores[a.id] = {
             submissionId: sub?.id ?? null,
-            status: sub ? toInstructorSubmissionStatus(sub.status) : 'missing',
+            status,
             score: sub?.score ?? null,
             draftScore: sub?.draftScore ?? null,
+            rubricRows: buildSubmissionRubricRows(
+              a.rubric,
+              savedRows,
+              status === 'graded' ? sub?.score : sub?.draftScore
+            ),
           }
         }
         return {
@@ -284,7 +308,7 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
       this.modal = null
     },
 
-    async saveStudentGrades(recordId, scoreInputs, publish) {
+    async saveStudentGrades(recordId, scoreInputs, publish, rubricInputs = {}) {
       const rec = this.records.find((r) => String(r.id) === String(recordId))
       if (!rec) return false
 
@@ -292,7 +316,43 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
       const patches = []
 
       for (const a of this.orderedAssignments) {
-        const prev = nextScores[a.id] ?? { submissionId: null, status: 'missing', score: null, draftScore: null }
+        const prev = nextScores[a.id] ?? { submissionId: null, status: 'missing', score: null, draftScore: null, rubricRows: [] }
+        const customRows = rubricInputs?.[a.id]
+        const evalRows = Array.isArray(customRows) && customRows.length ? evaluateRubricEntry(customRows) : null
+
+        if (evalRows?.anyFilled) {
+          if (!evalRows.valid) {
+            this.flash(`${a.title}: ${evalRows.error}`)
+            return false
+          }
+          const cleanRows = customRows.map((r) => ({
+            criterionId: r.criterionId,
+            courseOutcome: r.courseOutcome,
+            criterion: r.criterion,
+            maxScore: r.maxScore,
+            score: Number(r.score),
+          }))
+          const num = evalRows.total
+          nextScores[a.id] = publish
+            ? { ...prev, status: 'graded', score: num, draftScore: null, rubricRows: buildSubmissionRubricRows(a.rubric || [], cleanRows) }
+            : { ...prev, status: 'needs-review', score: null, draftScore: num, rubricRows: buildSubmissionRubricRows(a.rubric || [], cleanRows) }
+
+          if (prev.submissionId != null) {
+            patches.push(
+              apiFetch(`submissions/${prev.submissionId}`, {
+                method: 'PATCH',
+                body: publish
+                  ? { status: 'graded', score: num, draftScore: null, draftRubricScores: null }
+                  : { draftScore: num, draftRubricScores: cleanRows },
+              }).catch(() => {})
+            )
+            if (publish) {
+              patches.push(syncSubmissionRubricScores(apiFetch, prev.submissionId, cleanRows))
+            }
+          }
+          continue
+        }
+
         const raw = scoreInputs[a.id]
         if (raw === '' || raw === null || raw === undefined) {
           if (prev.status !== 'missing') {
@@ -313,19 +373,23 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
           this.flash(`Scores for ${a.title} must be between 0 and ${a.points}`)
           return false
         }
+        const distributedRows = distributeScoreToRubric(a.rubric || [], num)
         nextScores[a.id] = publish
-          ? { ...prev, status: 'graded', score: num, draftScore: null }
-          : { ...prev, status: 'needs-review', score: null, draftScore: num }
+          ? { ...prev, status: 'graded', score: num, draftScore: null, rubricRows: distributedRows }
+          : { ...prev, status: 'needs-review', score: null, draftScore: num, rubricRows: distributedRows }
 
         if (prev.submissionId != null) {
           patches.push(
             apiFetch(`submissions/${prev.submissionId}`, {
               method: 'PATCH',
               body: publish
-                ? { status: 'graded', score: num, draftScore: null }
-                : { draftScore: num },
+                ? { status: 'graded', score: num, draftScore: null, draftRubricScores: null }
+                : { draftScore: num, draftRubricScores: distributedRows },
             }).catch(() => {})
           )
+          if (publish && distributedRows.length) {
+            patches.push(syncSubmissionRubricScores(apiFetch, prev.submissionId, distributedRows))
+          }
         }
       }
 
@@ -370,12 +434,18 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
             draftScore: null,
           }
           if (entry.submissionId != null) {
+            const rowsToSync = Array.isArray(entry.rubricRows) && entry.rubricRows.length
+              ? entry.rubricRows
+              : distributeScoreToRubric(assignment.rubric || [], score)
             patches.push(
               apiFetch(`submissions/${entry.submissionId}`, {
                 method: 'PATCH',
-                body: { status: 'graded', score, draftScore: null },
+                body: { status: 'graded', score, draftScore: null, draftRubricScores: null },
               }).catch(() => {})
             )
+            if (rowsToSync.length) {
+              patches.push(syncSubmissionRubricScores(apiFetch, entry.submissionId, rowsToSync))
+            }
           }
         }
         await Promise.all(patches)

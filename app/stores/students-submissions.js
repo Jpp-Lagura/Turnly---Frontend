@@ -7,6 +7,7 @@ import {
   pickFeedback,
   resolveStudentRecord,
 } from '~/utils/db'
+import { outcomeShortTag } from '~/utils/rubrics'
 
 const AWAITING = ['Submitted', 'Late']
 
@@ -76,7 +77,13 @@ export const useSubmissionsStore = defineStore('submissions', () => {
         const fac = fb ? facultyById.get(String(fb.facultyId)) : null
         const rubric = rubricTable.value
           .filter((r) => String(r.submissionId) === String(s.id))
-          .map((r) => ({ criterion: r.criterion, score: r.score, max: r.maxScore }))
+          .map((r) => ({
+            criterion: r.criterion,
+            courseOutcome: r.courseOutcome ? outcomeShortTag(r.courseOutcome) : '',
+            courseOutcomeLabel: r.courseOutcome || '',
+            score: r.score,
+            max: r.maxScore,
+          }))
 
         return {
           id: s.id,
@@ -88,12 +95,12 @@ export const useSubmissionsStore = defineStore('submissions', () => {
           size: s.fileSize || '',
           status: STATUS_LABEL[s.status],
           grade: s.score != null ? `${s.score}/${a?.maxPoints ?? 100}` : null,
-          feedback: fb
+          feedback: fb || rubric.length
             ? {
                 instructor: facultyDisplayName(fac) || 'Instructor',
-                date: fb.createdAt,
-                comment: fb.comment,
-                ...(Array.isArray(fb.revise) && fb.revise.length ? { revise: fb.revise } : {}),
+                date: fb?.createdAt || s.submittedAt,
+                comment: fb?.comment || 'Graded using assignment rubric criteria.',
+                ...(Array.isArray(fb?.revise) && fb.revise.length ? { revise: fb.revise } : {}),
                 ...(rubric.length ? { rubric } : {}),
               }
             : null,

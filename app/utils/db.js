@@ -112,3 +112,24 @@ export function pickFeedback(feedbackList, submissionId, preferredSource) {
   if (!matches.length) return null
   return matches.find((f) => f.source === preferredSource) ?? matches[0]
 }
+
+export function nextAutoId(list = [], prefix = '', padLength = 0) {
+  const rows = Array.isArray(list) ? list : []
+  const existing = new Set(rows.map((item) => String(item?.id ?? '')))
+  let max = 0
+  const pattern = prefix ? new RegExp(`^${prefix}(\\d+)$`) : /^(\d+)$/
+
+  for (const item of rows) {
+    const match = String(item?.id ?? '').trim().match(pattern)
+    if (!match) continue
+    const num = Number(match[1])
+    if (Number.isSafeInteger(num) && num < 1e9 && num > max) {
+      max = num
+    }
+  }
+
+  let next = max + 1
+  const format = (n) => prefix + (padLength > 0 ? String(n).padStart(padLength, '0') : String(n))
+  while (existing.has(format(next))) next += 1
+  return format(next)
+}

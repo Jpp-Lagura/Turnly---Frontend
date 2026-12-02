@@ -393,7 +393,9 @@ useEscapeKey(() => {
       @close="selectedTx = null"
     />
 
-    <div v-if="toast" class="tx-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tx-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>
 

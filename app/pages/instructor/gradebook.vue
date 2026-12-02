@@ -131,6 +131,8 @@ useEscapeKey(() => {
       @save-grades="store.saveStudentGrades"
     />
 
-    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>

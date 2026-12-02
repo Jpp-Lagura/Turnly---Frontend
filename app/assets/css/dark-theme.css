@@ -491,9 +491,25 @@
 }
 
 :root[data-theme="dark"] .asg-file,
-:root[data-theme="dark"] .asg-done {
+:root[data-theme="dark"] .asg-done,
+:root[data-theme="dark"] .asg-rubric-item {
   background: #1c2332;
+  border-color: #262e40;
   color: #b4bccd;
+}
+
+:root[data-theme="dark"] .asg-rubric-top strong {
+  color: #e8ecf4;
+}
+
+:root[data-theme="dark"] .asg-co-pill {
+  background: #232b45;
+  color: #aab4ff;
+}
+
+:root[data-theme="dark"] .asg-rubric-pts,
+:root[data-theme="dark"] .asg-rubric-desc {
+  color: #8f9bb3;
 }
 
 :root[data-theme="dark"] .asg-callout--indigo { --c-bg: #232b45; --c-title: #e8ecf4; --c-text: #aab4ff; }
@@ -754,6 +770,20 @@
 
 :root[data-theme="dark"] .tl-dashboard .tl-teal {
   color: #4cc9a0;
+}
+
+:root[data-theme="dark"] .tl-dashboard .tl-error {
+  color: #f87171;
+}
+
+:root[data-theme="dark"] .tl-dashboard .tl-rubric-remove:hover {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+:root[data-theme="dark"] .tl-dashboard .tl-link {
+  color: #e8ecf4;
 }
 
 /* ================= Auth & Landing ================= */

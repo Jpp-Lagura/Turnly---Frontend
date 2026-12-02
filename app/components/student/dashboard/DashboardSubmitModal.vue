@@ -83,7 +83,8 @@ async function confirmSubmission() {
 </script>
 
 <template>
-  <div v-if="assignment" class="modal-backdrop" @click.self="closeModal">
+  <Transition name="turnly-modal">
+    <div v-if="assignment" class="modal-backdrop" @click.self="closeModal">
     <section class="submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title">
       <h2 id="submit-title">Ready to submit?</h2>
 
@@ -151,7 +152,8 @@ async function confirmSubmission() {
         Cancel
       </button>
     </section>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>

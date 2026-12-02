@@ -8,6 +8,14 @@ import {
   pickInstructorCourse,
   toInstructorSubmissionStatus,
 } from '~/utils/db'
+import {
+  buildSubmissionRubricRows,
+  evaluateRubricEntry,
+  normalizeAssignmentRubric,
+  sumRubricMax,
+  syncSubmissionFeedback,
+  syncSubmissionRubricScores,
+} from '~/utils/rubrics'
 
 const fmt = (ms) => {
   const d = new Date(ms)
@@ -17,6 +25,7 @@ const fmt = (ms) => {
 export const useInstructorSubmissionsStore = defineStore('instructor-submissions', {
   state: () => ({
     loaded: false,
+    facultyId: null,
     course: { id: null, code: '', title: '', term: '', section: '', students: 0 },
     assignments: [],
     students: [],
@@ -74,8 +83,11 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
     selected() { return this.all.find((e) => String(e.id) === String(this.selectedId)) ?? null },
     selectedInput() {
       const e = this.selected
-      if (!e) return { score: '', feedback: '' }
-      return this.inputs[e.id] ?? { score: e.status === 'graded' ? e.score : e.draftScore ?? '', feedback: e.feedback ?? '' }
+      if (!e) return { rubricRows: [], feedback: '' }
+      return this.inputs[e.id] ?? {
+        rubricRows: e.rubricRows || [],
+        feedback: e.feedback ?? '',
+      }
     },
 
     stats() {
@@ -116,7 +128,7 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
     async load(force = false) {
       if (this.loaded && !force) return
       const auth = useAuthStore()
-      const { courses, assignments, submissions, students, enrollments, feedback, faculty } = await fetchTables([
+      const { courses, assignments, submissions, students, enrollments, feedback, faculty, rubricScores } = await fetchTables([
         'courses',
         'assignments',
         'submissions',
@@ -124,9 +136,11 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         'enrollments',
         'feedback',
         'faculty',
+        'rubricScores',
       ])
 
       const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+      this.facultyId = primaryCourse?.facultyId ?? null
       const courseId = primaryCourse?.id
       const enrolledIds = new Set(
         enrollments
@@ -139,14 +153,18 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         .sort((a, b) => String(b.dueDate).localeCompare(String(a.dueDate)))
 
       this.course = formatCourseBanner(primaryCourse, courseStudents.length)
-      this.assignments = courseAssignments.map((a) => ({
-        id: a.id,
-        title: a.title,
-        kind: 'Assignment',
-        fileSuffix: a.title.replace(/[^a-z0-9]+/gi, ''),
-        dueAt: a.dueDate,
-        points: a.maxPoints ?? 100,
-      }))
+      this.assignments = courseAssignments.map((a) => {
+        const rubric = normalizeAssignmentRubric(a)
+        return {
+          id: a.id,
+          title: a.title,
+          kind: 'Assignment',
+          fileSuffix: a.title.replace(/[^a-z0-9]+/gi, ''),
+          dueAt: a.dueDate,
+          points: sumRubricMax(rubric) || (a.maxPoints ?? 100),
+          rubric,
+        }
+      })
       this.students = courseStudents.map((s) => ({ id: s.id, name: s.name }))
 
       const entries = []
@@ -157,6 +175,11 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
           )
           const fb = sub ? pickFeedback(feedback, sub.id, 'submissions') : null
           const status = sub ? toInstructorSubmissionStatus(sub.status) : 'missing'
+          const savedRows = sub
+            ? (Array.isArray(sub.draftRubricScores) && sub.draftRubricScores.length
+                ? sub.draftRubricScores
+                : rubricScores.filter((r) => String(r.submissionId) === String(sub.id)))
+            : []
           entries.push({
             id: sub?.id ?? `missing-${a.id}-${st.id}`,
             submissionId: sub?.id ?? null,
@@ -170,12 +193,18 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
             size: sub?.fileSize || (status !== 'missing' ? '1.2 MB' : ''),
             pages: sub?.pages ?? (status !== 'missing' ? 4 : null),
             note: sub?.note || '',
-            feedback: fb?.comment || '',
+            feedback: sub?.draftFeedback ?? fb?.comment ?? '',
+            rubricRows: buildSubmissionRubricRows(
+              a.rubric,
+              savedRows,
+              status === 'graded' ? sub?.score : sub?.draftScore
+            ),
           })
         }
       }
 
       this.entries = entries
+      this.inputs = {}
       this.assignmentId = this.assignments[0]?.id ?? null
       this.tab = this.counts['needs-review'] ? 'needs-review' : 'all'
       this.selectedId = this.rows[0]?.id ?? this.entries[0]?.id ?? null
@@ -202,26 +231,26 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
     openModal(type) { this.modal = { type }; this.sortOpen = false },
     closeModal() { this.modal = null },
 
-    valid(score) {
-      const max = this.assignment?.points ?? 100
-      const n = Number(score)
-      if (score === '' || score == null || !(n >= 0 && n <= max)) {
-        this.flash(`Enter a score from 0 to ${max}`)
-        return null
-      }
-      return n
-    },
-    saveDraft(id, score, feedback) {
-      const n = this.valid(score)
-      if (n == null) return
+    saveDraft(id, rubricRows, feedback) {
+      const check = evaluateRubricEntry(rubricRows)
+      if (!check.valid) return this.flash(check.error)
       const e = this.entries.find((x) => String(x.id) === String(id))
       if (!e) return
-      e.draftScore = n
+      const assign = this.assignments.find((a) => String(a.id) === String(e.assignmentId))
+      const cleanRows = rubricRows.map((r) => ({
+        criterionId: r.criterionId,
+        courseOutcome: r.courseOutcome,
+        criterion: r.criterion,
+        maxScore: r.maxScore,
+        score: Number(r.score),
+      }))
+      e.draftScore = check.total
       e.feedback = feedback
+      e.rubricRows = buildSubmissionRubricRows(assign?.rubric || [], cleanRows)
       if (e.submissionId) {
         void apiFetch(`submissions/${e.submissionId}`, {
           method: 'PATCH',
-          body: { draftScore: n },
+          body: { draftScore: check.total, draftRubricScores: cleanRows, draftFeedback: feedback },
         }).catch(() => {})
       }
       const draftName = this.students.find((s) => String(s.id) === String(e.studentId))?.name || 'Student'
@@ -232,27 +261,43 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         actorRole: 'Instructor',
         actorEmail: auth.user?.email || '',
         userId: auth.user?.id ?? null,
-        description: `Saved draft score (${n}) for ${draftName} on ${this.assignment?.title || 'assignment'}`,
+        description: `Saved draft score (${check.total}) for ${draftName} on ${this.assignment?.title || 'assignment'}`,
         status: 'Pending',
         course: this.course ? `${this.course.code} · ${this.course.title}` : null,
       })
       delete this.inputs[id]
       this.flash('Draft saved')
     },
-    publishGrade(id, score, feedback) {
-      const n = this.valid(score)
-      if (n == null) return
+    publishGrade(id, rubricRows, feedback) {
+      const check = evaluateRubricEntry(rubricRows)
+      if (!check.valid) return this.flash(check.error)
       const queue = this.all.filter((r) => r.status === 'needs-review').sort((a, b) => a.at - b.at)
       const i = queue.findIndex((r) => String(r.id) === String(id))
       const e = this.entries.find((x) => String(x.id) === String(id))
       if (!e) return
+      const assign = this.assignments.find((a) => String(a.id) === String(e.assignmentId))
+      const cleanRows = rubricRows.map((r) => ({
+        criterionId: r.criterionId,
+        courseOutcome: r.courseOutcome,
+        criterion: r.criterion,
+        maxScore: r.maxScore,
+        score: Number(r.score),
+      }))
       const name = this.students.find((s) => String(s.id) === String(e.studentId))?.name || 'Student'
-      Object.assign(e, { status: 'graded', score: n, draftScore: null, feedback })
+      Object.assign(e, {
+        status: 'graded',
+        score: check.total,
+        draftScore: null,
+        feedback,
+        rubricRows: buildSubmissionRubricRows(assign?.rubric || [], cleanRows),
+      })
       if (e.submissionId) {
         void apiFetch(`submissions/${e.submissionId}`, {
           method: 'PATCH',
-          body: { status: 'graded', score: n, draftScore: null },
+          body: { status: 'graded', score: check.total, draftScore: null, draftRubricScores: null, draftFeedback: null },
         }).catch(() => {})
+        void syncSubmissionRubricScores(apiFetch, e.submissionId, cleanRows)
+        void syncSubmissionFeedback(apiFetch, { submissionId: e.submissionId, facultyId: this.facultyId, comment: feedback })
       }
       const auth = useAuthStore()
       void recordTransaction({
@@ -261,11 +306,11 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         actorRole: 'Instructor',
         actorEmail: auth.user?.email || '',
         userId: auth.user?.id ?? null,
-        description: `Published grade (${n}) for ${name} on ${this.assignment?.title || 'assignment'}`,
+        description: `Published grade (${check.total}) for ${name} on ${this.assignment?.title || 'assignment'}`,
         status: 'Success',
         course: this.course ? `${this.course.code} · ${this.course.title}` : null,
         timeline: [
-          { title: 'Evaluated submission', detail: `Scored ${n} for ${name}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
+          { title: 'Rubric evaluated', detail: `Scored ${check.total} / ${assign?.points ?? 100} for ${name}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
           { title: 'Grade released', detail: `Published in ${this.course?.code || 'course'}`, actor: 'Turnly Gradebook', status: 'Success' },
         ],
       })

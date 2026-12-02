@@ -7,16 +7,16 @@ const props = defineProps({
   assignment: { type: Object, required: true },
   course: { type: Object, required: true },
   assignmentCount: { type: Number, required: true },
-  score: { type: [String, Number], default: '' },
+  rubricRows: { type: Array, default: () => [] },
   feedback: { type: String, default: '' },
   store: { type: Object, required: true }
 })
 
-const emit = defineEmits(['update:score', 'update:feedback', 'open-pdf'])
+const emit = defineEmits(['update:rubricRows', 'update:feedback', 'open-pdf'])
 
-const scoreModel = computed({
-  get: () => props.score,
-  set: (v) => emit('update:score', v)
+const rubricModel = computed({
+  get: () => props.rubricRows,
+  set: (v) => emit('update:rubricRows', v)
 })
 const feedbackModel = computed({
   get: () => props.feedback,
@@ -25,8 +25,9 @@ const feedbackModel = computed({
 </script>
 
 <template>
-  <div v-if="modal" class="tl-overlay" @click.self="store.closeModal()">
-    <form v-if="modal.type === 'review' && selected" class="tl-modal tl-modal-wide" role="dialog" aria-modal="true" @submit.prevent="store.publishGrade(selected.id, score, feedback)">
+  <Transition name="turnly-modal">
+    <div v-if="modal" class="tl-overlay" @click.self="store.closeModal()">
+    <form v-if="modal.type === 'review' && selected" class="tl-modal tl-modal-wide" role="dialog" aria-modal="true" @submit.prevent="store.publishGrade(selected.id, rubricRows, feedback)">
       <div class="tl-modal-head">
         <h3>{{ selected.name }}</h3>
         <button type="button" class="tl-icon-btn" aria-label="Close" @click="store.closeModal()"><X :size="16" /></button>
@@ -45,13 +46,12 @@ const feedbackModel = computed({
         <span class="tl-file-view"><Eye :size="13" /> View PDF</span>
       </button>
       <p v-if="selected.note" class="tl-quote">“{{ selected.note }}”</p>
-      <label class="tl-field-label" for="m-score">Score (out of {{ assignment.points }})</label>
-      <input id="m-score" v-model="scoreModel" class="tl-input" type="number" min="0" :max="assignment.points" placeholder="90" />
+      <InstructorRubricGrader v-model="rubricModel" title="Rubric &amp; Course Outcomes" />
       <label class="tl-field-label" for="m-fb">Feedback</label>
       <textarea id="m-fb" v-model="feedbackModel" class="tl-textarea" placeholder="Clear ER diagram and thoughtful normalization. Add a brief explanation of your indexing strategy." />
       <div class="tl-modal-foot">
         <button type="button" class="tl-btn" @click="store.closeModal()">Cancel</button>
-        <button v-if="selected.status === 'needs-review'" type="button" class="tl-btn" @click="store.saveDraft(selected.id, score, feedback)">Save draft</button>
+        <button v-if="selected.status === 'needs-review'" type="button" class="tl-btn" @click="store.saveDraft(selected.id, rubricRows, feedback)">Save draft</button>
         <button class="tl-btn tl-btn-dark">{{ selected.status === 'graded' ? 'Update grade' : 'Publish grade' }}</button>
       </div>
     </form>
@@ -69,5 +69,6 @@ const feedbackModel = computed({
       </dl>
       <div class="tl-modal-foot"><button class="tl-btn tl-btn-dark" @click="store.closeModal()">Close</button></div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>

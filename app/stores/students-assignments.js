@@ -9,6 +9,7 @@ import {
   pickFeedback,
   resolveStudentRecord,
 } from '~/utils/db'
+import { normalizeAssignmentRubric, sumRubricMax } from '~/utils/rubrics'
 
 const NOT_SUBMITTED = ['pending', 'due-soon', 'overdue']
 const SUBMITTED = ['submitted', 'needs-revision', 'late', 'graded']
@@ -113,8 +114,9 @@ export const useAssignmentsStore = defineStore('assignments', () => {
           due: new Date(a.dueDate),
           status: sub?.status || 'pending',
           grade: sub?.score ?? null,
-          maxGrade: a.maxPoints ?? 100,
-          points: a.maxPoints ?? 100,
+          maxGrade: sumRubricMax(normalizeAssignmentRubric(a)) || (a.maxPoints ?? 100),
+          points: sumRubricMax(normalizeAssignmentRubric(a)) || (a.maxPoints ?? 100),
+          rubric: normalizeAssignmentRubric(a),
           submittedAt: sub?.submittedAt ?? null,
           fileName: sub?.fileName ?? null,
           feedback: fb

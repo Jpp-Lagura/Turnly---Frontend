@@ -1,6 +1,6 @@
 export const STUDENT_NAV_ITEMS = [
   { to: '/student/dashboard', label: 'Dashboard', icon: 'LayoutGrid', exact: true },
-  { to: '/student/courses', label: 'My Courses', icon: 'BookOpen', exact: true },
+  { to: '/student/courses', label: 'My Courses', icon: 'BookOpen', exact: false },
   { to: '/student/assignments', label: 'Assignments', icon: 'ClipboardList', exact: false },
   { to: '/student/submissions', label: 'Submissions', icon: 'FolderCheck', exact: false },
   { to: '/student/calendar', label: 'Calendar', icon: 'Calendar', exact: false },

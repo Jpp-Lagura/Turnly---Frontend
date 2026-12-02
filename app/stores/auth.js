@@ -1,5 +1,6 @@
 
 import { apiFetch } from '~/utils/api'
+import { nextAutoId } from '~/utils/db'
 import { capitalizeRole, recordTransaction } from '~/utils/transactions'
 
 /**
@@ -191,7 +192,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     const nowMs = Date.now()
     const newUser = {
-      id: nowMs,
+      id: nextAutoId(users.value),
       name: payload.name.trim(),
       studentId: payload.role === 'student'
         ? payload.studentId.trim()
@@ -212,9 +213,11 @@ export const useAuthStore = defineStore('auth', () => {
     users.value.push(createdUser)
 
     if (payload.role === 'student') {
+      const serverStudents = await apiFetch('students').catch(() => [])
+      const studentRowId = nextAutoId(serverStudents, 'stu-', 3)
       void apiFetch('students', {
         method: 'POST',
-        body: { id: `stu-${createdUser.id}`, userId: createdUser.id, name: createdUser.name }
+        body: { id: studentRowId, userId: createdUser.id, name: createdUser.name }
       }).catch(() => {})
     }
 

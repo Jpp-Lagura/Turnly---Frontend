@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Plus } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
+import { isValidEmail } from '~/utils/auth-schemas'
+import { nextAutoId } from '~/utils/db'
 import { recordTransaction } from '~/utils/transactions'
 
 definePageMeta({
@@ -78,6 +80,7 @@ const form = ref({
   studentId: '',
   department: '',
 })
+const formErrors = ref({})
 
 const totalCount = computed(() => users.value.length)
 const activeCount = computed(() => users.value.filter((u) => u.status === 'Active').length)
@@ -119,6 +122,7 @@ function showToast(message) {
 function openAddModal() {
   openMenuId.value = null
   editingId.value = null
+  formErrors.value = {}
   form.value = { name: '', email: '', role: 'Student', status: 'Active', studentId: '', department: '' }
   modalMode.value = 'add'
 }
@@ -126,6 +130,7 @@ function openAddModal() {
 function openEditModal(user) {
   openMenuId.value = null
   editingId.value = user.id
+  formErrors.value = {}
   form.value = {
     name: user.name,
     email: user.email,
@@ -140,12 +145,49 @@ function openEditModal(user) {
 function closeModal() {
   modalMode.value = null
   editingId.value = null
+  formErrors.value = {}
+}
+
+function clearFormError(field) {
+  if (formErrors.value[field]) {
+    const next = { ...formErrors.value }
+    delete next[field]
+    formErrors.value = next
+  }
+}
+
+function validateUserForm(name, email) {
+  const nextErrors = {}
+  if (!name) {
+    nextErrors.name = 'Full name is required.'
+  } else if (name.length < 2) {
+    nextErrors.name = 'Full name must be at least 2 characters.'
+  } else if (name.includes('@')) {
+    nextErrors.name = 'Full name cannot be an email address.'
+  }
+
+  const editingAdmin = modalMode.value === 'edit' && email.toLowerCase() === 'admin'
+  if (!email) {
+    nextErrors.email = 'Email address is required.'
+  } else if (!editingAdmin && !isValidEmail(email)) {
+    nextErrors.email = 'Please enter a valid email address.'
+  } else {
+    const dup = users.value.some(
+      (u) =>
+        String(u.email || '').trim().toLowerCase() === email.toLowerCase() &&
+        (modalMode.value !== 'edit' || String(u.id) !== String(editingId.value))
+    )
+    if (dup) nextErrors.email = 'An account with this email already exists.'
+  }
+
+  formErrors.value = nextErrors
+  return Object.keys(nextErrors).length === 0
 }
 
 async function saveUser() {
   const name = form.value.name.trim()
   const email = form.value.email.trim()
-  if (!name || !email) return
+  if (!validateUserForm(name, email)) return
 
   const roleLower = form.value.role.toLowerCase()
   const payload = {
@@ -160,13 +202,27 @@ async function saveUser() {
   saving.value = true
   try {
     if (modalMode.value === 'add') {
-      const id = Date.now()
-      const createdAt = new Date(id).toISOString()
+      const serverUsers = await apiFetch('users').catch(() => null)
+      const existingUsers = Array.isArray(serverUsers) ? serverUsers : users.value
+      const id = nextAutoId(existingUsers)
+      const createdAt = new Date().toISOString()
       const created = await apiFetch('users', {
         method: 'POST',
         body: { id, ...payload, createdAt, password: `${roleLower}123` },
       }).catch(() => ({ id, ...payload, createdAt }))
       users.value.unshift(mapApiUser(created, users.value.length))
+      if (roleLower === 'student') {
+        const serverStudents = await apiFetch('students').catch(() => [])
+        const studentRowId = nextAutoId(serverStudents, 'stu-', 3)
+        void apiFetch('students', {
+          method: 'POST',
+          body: {
+            id: studentRowId,
+            userId: created.id,
+            name: created.name || name,
+          },
+        }).catch(() => {})
+      }
       const auth = useAuthStore()
       void recordTransaction({
         type: 'User management',
@@ -310,15 +366,19 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
     <AdminUsersModals
       :modal-mode="modalMode"
       :form="form"
+      :errors="formErrors"
       :saving="saving"
       :delete-target="deleteTarget"
       @close-modal="closeModal"
+      @clear-error="clearFormError"
       @save-user="saveUser"
       @cancel-delete="deleteTarget = null"
       @confirm-remove="removeUser"
     />
 
-    <div v-if="toast" class="um-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="um-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>
 

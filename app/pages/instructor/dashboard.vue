@@ -34,7 +34,7 @@ const pct = (a) => `${Math.round((a.submitted / a.total) * 100)}%`
         <h1>Good morning, {{ user.greetingName }}!</h1>
         <p>{{ today.label }} · {{ toReviewCount }} submissions need your feedback.</p>
       </div>
-      <button class="tl-btn tl-btn-dark"><Plus :size="14" /> Create Assignment</button>
+      <NuxtLink to="/instructor/assignments?create=1" class="tl-btn tl-btn-dark" style="text-decoration: none;"><Plus :size="14" /> Create Assignment</NuxtLink>
     </section>
 
     <InstructorCourseBanner :course="course" section-class="tl-course" />
@@ -116,6 +116,8 @@ const pct = (a) => `${Math.round((a.submitted / a.total) * 100)}%`
       @close="pdfOpen = false"
     />
 
-    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>

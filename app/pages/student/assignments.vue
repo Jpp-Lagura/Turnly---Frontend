@@ -285,16 +285,19 @@ const banner = computed(() => {
       </div>
 
       <!-- Details panel -->
-      <StudentAssignmentsDetailPanel
-        v-if="selected"
-        :assignment="selected"
-        :status-meta="meta(selected.status)"
-        :callout="callout"
-        :can-submit="canSubmit(selected)"
-        :message="message"
-        @close="panelOpen = false"
-        @pick-file="pickFile"
-      />
+      <Transition name="turnly-slide" mode="out-in">
+        <StudentAssignmentsDetailPanel
+          v-if="selected"
+          :key="selected.id"
+          :assignment="selected"
+          :status-meta="meta(selected.status)"
+          :callout="callout"
+          :can-submit="canSubmit(selected)"
+          :message="message"
+          @close="panelOpen = false"
+          @pick-file="pickFile"
+        />
+      </Transition>
     </div>
 
     <input ref="fileInput" type="file" hidden accept=".pdf,.docx,.zip" @change="onFile" />

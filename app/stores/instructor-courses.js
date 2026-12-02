@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import {
   fetchTables,
   filterInstructorCourses,
@@ -19,6 +20,7 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     courses: [],
     assignments: [],
     students: [],
+    studentDirectory: [],
     footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
     tab: 'active', // 'active' | 'archived'
     search: '',
@@ -33,6 +35,15 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     visibleCourses() { return this.tab === 'active' ? this.activeCourses : this.archivedCourses },
     selectedCourse() { return this.courses.find((c) => String(c.id) === String(this.selectedCourseId)) ?? null },
     courseStudents() { return this.students.filter((x) => String(x.courseId) === String(this.selectedCourseId)) },
+    unenrolledStudents() {
+      if (!this.selectedCourseId) return []
+      const enrolledIds = new Set(this.courseStudents.map((s) => String(s.studentId)))
+      const enrolledUserIds = new Set(this.courseStudents.map((s) => String(s.userId ?? '')).filter(Boolean))
+      return this.studentDirectory.filter((st) =>
+        !enrolledIds.has(String(st.id)) &&
+        !(st.userId != null && enrolledUserIds.has(String(st.userId)))
+      )
+    },
     rosterRows() {
       const q = this.search.trim().toLowerCase()
       return this.courseStudents.filter((x) => !q || x.name.toLowerCase().includes(q))
@@ -62,14 +73,45 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     async load(force = false) {
       if (this.loaded && !force) return
       const auth = useAuthStore()
-      const { courses, assignments, submissions, students, enrollments, faculty } = await fetchTables([
+      const { courses, assignments, submissions, students, enrollments, faculty, users } = await fetchTables([
         'courses',
         'assignments',
         'submissions',
         'students',
         'enrollments',
         'faculty',
+        'users',
       ])
+
+      const userById = new Map(users.map((u) => [String(u.id), u]))
+      const directory = []
+      const seenUserIds = new Set()
+      for (const st of students) {
+        const matchedUser = st.userId != null ? userById.get(String(st.userId)) : null
+        if (st.userId != null) seenUserIds.add(String(st.userId))
+        directory.push({
+          id: st.id,
+          userId: st.userId ?? null,
+          name: st.name || matchedUser?.name || 'Student',
+          email: matchedUser?.email || '',
+          studentId: matchedUser?.studentId || '',
+          persisted: true,
+        })
+      }
+      for (const u of users) {
+        if (String(u.role || '').toLowerCase() !== 'student') continue
+        if (String(u.status || 'Active').toLowerCase() === 'inactive') continue
+        if (seenUserIds.has(String(u.id))) continue
+        directory.push({
+          id: `stu-${u.id}`,
+          userId: u.id,
+          name: u.name,
+          email: u.email || '',
+          studentId: u.studentId || '',
+          persisted: false,
+        })
+      }
+      this.studentDirectory = directory
 
       const studentById = new Map(students.map((s) => [String(s.id), s]))
       const ownedCourses = filterInstructorCourses(courses, auth.user, faculty)
@@ -153,7 +195,9 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
 
         roster.push({
           id: `${enr.courseId}-${st.id}`,
+          enrollmentId: enr.id,
           studentId: st.id,
+          userId: st.userId ?? null,
           submissionId: primarySub?.id ?? null,
           courseId: enr.courseId,
           name: st.name,
@@ -231,14 +275,92 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       }).catch(() => {})
     },
 
-    addStudent(name) {
-      name = name.trim()
-      if (!name || !this.selectedCourse) return false
+    addStudent(input) {
+      if (!this.selectedCourse) return false
+      const isObj = input && typeof input === 'object'
+      const rawName = isObj ? String(input.name || '').trim() : String(input || '').trim()
+      if (!rawName) return false
+
+      const q = rawName.toLowerCase()
+      const matched = isObj
+        ? input
+        : this.studentDirectory.find(
+            (st) =>
+              st.name.toLowerCase() === q ||
+              st.email.toLowerCase() === q ||
+              st.studentId.toLowerCase() === q
+          ) ?? null
+
+      const studentId = matched?.id || `stu-${Date.now()}`
+      const name = matched?.name || rawName
+      const alreadyEnrolled = this.courseStudents.some(
+        (s) =>
+          String(s.studentId) === String(studentId) ||
+          s.name.trim().toLowerCase() === name.trim().toLowerCase()
+      )
+      if (alreadyEnrolled) {
+        this.flash(`${name} is already enrolled`)
+        return false
+      }
+
+      if (matched && !matched.persisted) {
+        matched.persisted = true
+        void apiFetch('students', {
+          method: 'POST',
+          body: { id: studentId, userId: matched.userId, name },
+        }).catch(() => {})
+      } else if (!matched) {
+        const entry = {
+          id: studentId,
+          userId: null,
+          name,
+          email: '',
+          studentId: '',
+          persisted: true,
+        }
+        this.studentDirectory.push(entry)
+        void apiFetch('students', {
+          method: 'POST',
+          body: { id: studentId, userId: null, name },
+        }).catch(() => {})
+      }
+
+      const enrollmentId = `enr-${Date.now()}-${++uid}`
+      const numericCourseId = Number(this.selectedCourse.id)
+      const courseIdForDb = Number.isFinite(numericCourseId) ? numericCourseId : this.selectedCourse.id
+      void apiFetch('enrollments', {
+        method: 'POST',
+        body: { id: enrollmentId, studentId, courseId: courseIdForDb },
+      }).catch(() => {})
+
       this.students.push({
-        id: `s${++uid}`, courseId: this.selectedCourseId, name, section: this.selectedCourse.section,
-        report: 'Not submitted', reviewStatus: 'not-submitted', sql: 'Pending'
+        id: `${this.selectedCourseId}-${studentId}`,
+        enrollmentId,
+        studentId,
+        userId: matched?.userId ?? null,
+        submissionId: null,
+        courseId: this.selectedCourseId,
+        name,
+        section: this.selectedCourse.section,
+        report: 'Not submitted',
+        score: null,
+        reviewStatus: 'not-submitted',
+        sql: '—',
       })
       this.selectedCourse.students += 1
+
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Enrollment',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Added ${name} to ${this.selectedCourse.code} roster`,
+        status: 'Success',
+        course: `${this.selectedCourse.code} · ${this.selectedCourse.title}`,
+      })
+
       this.flash(`${name} added`)
       return true
     },
@@ -247,6 +369,9 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       if (i < 0) return
       const [gone] = this.students.splice(i, 1)
       if (this.selectedCourse) this.selectedCourse.students = Math.max(0, this.selectedCourse.students - 1)
+      if (gone.enrollmentId) {
+        void apiFetch(`enrollments/${gone.enrollmentId}`, { method: 'DELETE' }).catch(() => {})
+      }
       this.flash(`${gone.name} removed`)
     },
     markReviewed(id, score) {

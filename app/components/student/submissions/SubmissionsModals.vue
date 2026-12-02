@@ -103,10 +103,13 @@ onBeforeUnmount(() => {
           <p class="comment" :class="{ warn: item.status === 'Needs Revision' }">{{ fb.comment }}</p>
 
           <template v-if="fb.rubric">
-            <h4>Rubric</h4>
+            <h4>Rubric &amp; Course Outcomes</h4>
             <ul class="rubric">
               <li v-for="r in fb.rubric" :key="r.criterion">
-                <span>{{ r.criterion }}</span>
+                <span class="rubric-label">
+                  <small v-if="r.courseOutcome" class="co-tag" :title="r.courseOutcomeLabel">{{ r.courseOutcome }}</small>
+                  <span>{{ r.criterion }}</span>
+                </span>
                 <div class="bar"><i :style="{ width: (r.score / r.max) * 100 + '%' }" /></div>
                 <b>{{ r.score }}/{{ r.max }}</b>
               </li>
@@ -206,7 +209,9 @@ onBeforeUnmount(() => {
 .comment { font-size: 13px; line-height: 1.55; background: #f6f7fb; border-radius: 10px; padding: 12px 14px; }
 .comment.warn { background: #fff7e6; color: #7a4a12; }
 .rubric { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.rubric li { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 12px; font-size: 12.5px; }
+.rubric li { display: grid; grid-template-columns: minmax(145px, 1.2fr) 1fr 56px; align-items: center; gap: 12px; font-size: 12.5px; }
+.rubric-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.co-tag { padding: 2px 6px; border-radius: 5px; background: #eceefe; color: #312e81; font-size: 10px; font-weight: 700; flex: none; }
 .rubric .bar { height: 6px; background: #eceef5; border-radius: 99px; overflow: hidden; }
 .rubric .bar i { display: block; height: 100%; background: #1f9d63; border-radius: 99px; }
 .rubric b { text-align: right; }
@@ -264,5 +269,9 @@ onBeforeUnmount(() => {
 }
 :global(:root[data-theme="dark"]) .rubric .total {
   border-top-color: #262e40;
+}
+:global(:root[data-theme="dark"]) .co-tag {
+  background: #232b45;
+  color: #aab4ff;
 }
 </style>

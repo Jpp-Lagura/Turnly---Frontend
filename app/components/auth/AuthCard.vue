@@ -176,33 +176,39 @@ onMounted(() => {
         <p id="lead">{{ lead }}</p>
       </header>
 
-      <AuthRoleSelector v-if="!isLogin" v-model="role" />
+      <Transition name="turnly-fade">
+        <AuthRoleSelector v-if="!isLogin" v-model="role" />
+      </Transition>
 
       <div id="panel" role="tabpanel" :aria-labelledby="`tab-${mode}`">
-        <p v-if="serverError" class="form-error" role="alert">
-          {{ serverError }}
-        </p>
+        <Transition name="turnly-fade">
+          <p v-if="serverError" class="form-error" role="alert">
+            {{ serverError }}
+          </p>
+        </Transition>
 
-        <AuthLoginForm
-          v-if="isLogin"
-          :form="login"
-          :errors="errors"
-          :loading="loading"
-          @submit="submit"
-          @clear="clear"
-          @switch-mode="setMode"
-        />
+        <Transition name="turnly-fade" mode="out-in">
+          <AuthLoginForm
+            v-if="isLogin"
+            :form="login"
+            :errors="errors"
+            :loading="loading"
+            @submit="submit"
+            @clear="clear"
+            @switch-mode="setMode"
+          />
 
-        <AuthSignupForm
-          v-else
-          :role="role"
-          :form="signup"
-          :errors="errors"
-          :loading="loading"
-          @submit="submit"
-          @clear="clear"
-          @switch-mode="setMode"
-        />
+          <AuthSignupForm
+            v-else
+            :role="role"
+            :form="signup"
+            :errors="errors"
+            :loading="loading"
+            @submit="submit"
+            @clear="clear"
+            @switch-mode="setMode"
+          />
+        </Transition>
       </div>
     </section>
 

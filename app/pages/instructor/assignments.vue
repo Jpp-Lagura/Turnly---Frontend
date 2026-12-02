@@ -13,6 +13,8 @@ definePageMeta({
 
 const store = useInstructorAssignmentsStore()
 await store.load()
+const route = useRoute()
+if (route.query.create === '1') store.openModal('create')
 const {
   search, course, stats, tab, counts, sort, sortOpen, visible, progress, footer,
   modal, modalAssignment, modalSubs, toast
@@ -90,7 +92,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
         <h2>Grading progress</h2>
         <p v-if="progress">
           {{ progress.title }} has {{ progress.count }} submissions ready for feedback.
-          <template v-if="progress.draft">{{ progress.draft.name }}'s {{ progress.draft.draftScore }} / 100 is saved as a draft and is not yet visible to the student.</template>
+          <template v-if="progress.draft">{{ progress.draft.name }}'s {{ progress.draft.draftScore }} / {{ progress.points }} is saved as a draft and is not yet visible to the student.</template>
         </p>
         <p v-else>You're all caught up. No submissions are waiting for feedback.</p>
       </div>
@@ -108,6 +110,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       :store="store"
     />
 
-    <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    <Transition name="turnly-toast">
+      <div v-if="toast" class="tl-toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>

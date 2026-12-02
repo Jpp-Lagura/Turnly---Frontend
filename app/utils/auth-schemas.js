@@ -10,8 +10,21 @@ export const DEPARTMENTS = [
   'Arts and Humanities'
 ]
 
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function isValidEmail(value) {
+  return EMAIL_RE.test(String(value || '').trim())
+}
+
 export const loginSchema = z.object({
-  email: z.string().min(1, 'Username or email is required.'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Username or email is required.')
+    .refine(
+      (val) => isValidEmail(val) || val.toLowerCase() === 'admin',
+      'Please enter a valid email address.'
+    ),
   password: z.string().min(1, 'Password is required.'),
   remember: z.boolean().optional()
 })
@@ -19,10 +32,14 @@ export const loginSchema = z.object({
 export const signupSchema = z
   .object({
     role: z.enum(['student', 'instructor']),
-    name: z.string().min(2, 'Full name must be at least 2 characters.'),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Full name must be at least 2 characters.')
+      .refine((val) => !val.includes('@'), 'Full name cannot be an email address.'),
     studentId: z.string().optional(),
     department: z.string().optional(),
-    email: z.string().email('Please enter a valid email address.'),
+    email: z.string().trim().email('Please enter a valid email address.'),
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     terms: z.boolean().refine((value) => value === true, {
       message: 'You must accept the Terms of Service.'

@@ -11,12 +11,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update-draft', 'publish', 'save-draft', 'open-pdf'])
 
-const score = computed({
-  get: () => props.draft.score,
-  set: (v) => emit('update-draft', { score: v })
+const rubricRows = computed({
+  get: () => props.draft.rubricRows ?? props.selected?.rubricRows ?? [],
+  set: (v) => emit('update-draft', { rubricRows: v })
 })
 const feedback = computed({
-  get: () => props.draft.feedback,
+  get: () => props.draft.feedback ?? '',
   set: (v) => emit('update-draft', { feedback: v })
 })
 </script>
@@ -53,9 +53,10 @@ const feedback = computed({
       <p class="tl-note">“{{ selected.note }}”</p>
     </template>
 
-    <label class="tl-field-label" for="score">Score (out of 100)</label>
-    <input id="score" v-model="score" class="tl-input" type="number" min="0" max="100" :placeholder="reviewMeta.scorePlaceholder" />
-    <p class="tl-hint">Draft score · not yet visible to the student</p>
+    <InstructorRubricGrader v-model="rubricRows" title="Rubric &amp; Course Outcomes" />
+    <p class="tl-hint">
+      {{ selected.draftScore != null ? `Draft saved (${selected.draftScore} / ${reviewMeta.maxPoints || 100}) · not yet visible to the student` : 'Enter scores per criterion · draft is hidden from the student' }}
+    </p>
 
     <label class="tl-field-label" for="fb">Feedback</label>
     <textarea id="fb" v-model="feedback" class="tl-textarea" :placeholder="reviewMeta.feedbackPlaceholder" />

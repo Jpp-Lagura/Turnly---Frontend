@@ -53,7 +53,7 @@ const stats = computed(() => [
     label: 'Total Users',
     value: usersList.value.length.toLocaleString(),
     icon: 'users',
-    tone: 'blue',
+    tone: 'indigo',
   },
   {
     label: 'Active Users',
@@ -65,12 +65,12 @@ const stats = computed(() => [
     label: 'Total Transactions',
     value: transactionsList.value.length.toLocaleString(),
     icon: 'card',
-    tone: 'gray',
+    tone: 'amber',
   },
   {
     label: 'Transactions Today',
     value: transactionsTodayCount.value.toLocaleString(),
-    icon: 'revenue',
+    icon: 'activity',
     tone: 'green',
   },
 ])

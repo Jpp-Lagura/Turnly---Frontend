@@ -38,6 +38,7 @@ const pendingText = (n) => `${n} pending assignment${n === 1 ? '' : 's'}`
     <div class="card__body">
       <h3>{{ course.name }}</h3>
       <p class="prof">{{ course.instructor }}</p>
+      <p v-if="course.description" class="card__desc">{{ course.description }}</p>
       <p class="pending" :class="{ 'pending--zero': course.pendingCount === 0 }">
         {{ pendingText(course.pendingCount) }}
       </p>
