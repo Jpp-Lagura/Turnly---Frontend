@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import {
   fetchTables,
+  filterInstructorCourses,
   formatCourseBanner,
   pickInstructorCourse,
   toInstructorSubmissionStatus,
@@ -316,14 +317,15 @@ export const useInstructorCalendarStore = defineStore('instructor-calendar', {
         'faculty',
       ])
 
-      const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
+      const ownedCourses = filterInstructorCourses(courses, auth.user, faculty)
+      const primaryCourse = pickInstructorCourse(ownedCourses, auth.user, faculty)
       const courseId = primaryCourse?.id
       const totalStudents = enrollments.filter((e) => String(e.courseId) === String(courseId)).length
       const courseAssigns = assignments.filter((a) => String(a.courseId) === String(courseId))
       const assignIds = new Set(courseAssigns.map((a) => String(a.id)))
 
       this.course = formatCourseBanner(primaryCourse, totalStudents)
-      this.courses = courses
+      this.courses = ownedCourses
       this.assignments = courseAssigns.map((a) => {
         const subs = submissions.filter((s) => String(s.assignmentId) === String(a.id))
         return {

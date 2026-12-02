@@ -70,15 +70,23 @@ export function resolveStudentRecord(students, userId) {
   return students.find((s) => String(s.userId) === key || String(s.id) === key) ?? null
 }
 
+export function resolveInstructorFacultyIds(authUser, faculty = []) {
+  if (authUser?.id == null) return new Set()
+  return new Set(
+    faculty.filter((f) => String(f.userId) === String(authUser.id)).map((f) => String(f.id))
+  )
+}
+
+export function filterInstructorCourses(courses, authUser, faculty = []) {
+  const facIds = resolveInstructorFacultyIds(authUser, faculty)
+  if (!facIds.size) return courses
+  return courses.filter((c) => facIds.has(String(c.facultyId)))
+}
+
 export function pickInstructorCourse(courses, authUser, faculty = []) {
   const active = courses.filter((c) => !c.archived)
-  if (authUser?.id != null) {
-    const facIds = new Set(
-      faculty.filter((f) => String(f.userId) === String(authUser.id)).map((f) => String(f.id))
-    )
-    const owned = active.find((c) => facIds.has(String(c.facultyId)))
-    if (owned) return owned
-  }
+  const owned = filterInstructorCourses(active, authUser, faculty)
+  if (owned.length) return owned.find((c) => c.section) ?? owned[0]
   return active.find((c) => c.section) ?? active[0] ?? courses[0] ?? null
 }
 

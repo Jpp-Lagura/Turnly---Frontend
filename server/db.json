@@ -268,7 +268,7 @@
       "id": "2",
       "code": "CS 201",
       "name": "Database Systems",
-      "facultyId": 2,
+      "facultyId": 7,
       "icon": "database",
       "theme": "cs",
       "progress": 58,
@@ -307,13 +307,13 @@
       "id": "5",
       "code": "IT 401",
       "name": "Network Security",
-      "facultyId": 5,
+      "facultyId": 7,
       "icon": "shield",
       "theme": "it",
       "progress": 66,
       "semester": "Fall 2026",
-      "section": null,
-      "enrollmentCode": null,
+      "section": "A",
+      "enrollmentCode": "IT401-F26-A",
       "archived": false
     },
     {
@@ -1345,6 +1345,105 @@
           "title": "Saved workspace policy",
           "detail": "Persisted audit log retention window to 90 days",
           "actor": "Michael Jansen",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "quNJGrJ3qBA",
+      "time": "2026-12-02T12:09:47.897Z",
+      "type": "Failed sign-in",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Failed sign-in attempt on instructor account (selected student)",
+      "activityCount": 2,
+      "status": "Warning",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:09:45.896Z",
+          "title": "Role mismatch detected",
+          "detail": "Submitted instructor@turnly.com for student portal",
+          "actor": "Mr. Lagura",
+          "status": "Pending"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:09:47.896Z",
+          "title": "Sign-in blocked",
+          "detail": "Account belongs to instructor; blocked student login",
+          "actor": "Auth Service",
+          "status": "Warning"
+        }
+      ]
+    },
+    {
+      "id": "8NA_frZ2AFg",
+      "time": "2026-12-02T12:10:06.403Z",
+      "type": "Sign-in",
+      "actor": "Mr. Lagura",
+      "actorRole": "Instructor",
+      "actorEmail": "instructor@turnly.com",
+      "userId": "2",
+      "description": "Signed in to instructor workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:10:04.903Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated instructor@turnly.com with role instructor",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:10:06.403Z",
+          "title": "Session issued",
+          "detail": "Redirected Mr. Lagura to /instructor/dashboard",
+          "actor": "Auth Service",
+          "status": "Success"
+        }
+      ]
+    },
+    {
+      "id": "bOvW0A4NJkU",
+      "time": "2026-12-02T12:14:08.567Z",
+      "type": "Sign-in",
+      "actor": "John Paul Lagura",
+      "actorRole": "Student",
+      "actorEmail": "student@turnly.com",
+      "userId": "1",
+      "description": "Signed in to student workspace",
+      "activityCount": 2,
+      "status": "Success",
+      "course": null,
+      "device": "Chrome · Windows",
+      "ip": "127.0.0.1",
+      "timeline": [
+        {
+          "id": "ev-1",
+          "time": "2026-12-02T12:14:07.066Z",
+          "title": "Credentials verified",
+          "detail": "Authenticated student@turnly.com with role student",
+          "actor": "Auth Service",
+          "status": "Success"
+        },
+        {
+          "id": "ev-2",
+          "time": "2026-12-02T12:14:08.566Z",
+          "title": "Session issued",
+          "detail": "Redirected John Paul Lagura to /student/dashboard",
+          "actor": "Auth Service",
           "status": "Success"
         }
       ]

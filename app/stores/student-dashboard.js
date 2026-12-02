@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import {
   facultyDisplayName,
   fetchTables,
@@ -177,6 +178,23 @@ export const useStudentDashboardStore = defineStore('student-dashboard', () => {
       submissions.value.push(created)
       void apiFetch('submissions', { method: 'POST', body: created }).catch(() => {})
     }
+
+    const course = courses.value.find((c) => String(c.id) === String(assignment.courseId))
+    const courseLabel = course ? `${course.code} · ${course.name}` : 'Course'
+    void recordTransaction({
+      type: 'Submission',
+      actor: auth.user?.name || student.name || 'Student',
+      actorRole: 'Student',
+      actorEmail: auth.user?.email || '',
+      userId: auth.user?.id ?? null,
+      description: `Submitted ${assignment.title}${course ? ` in ${course.code}` : ''}`,
+      status: 'Success',
+      course: courseLabel,
+      timeline: [
+        { title: 'Attachment attached', detail: `Selected ${fileName}`, actor: auth.user?.name || student.name, status: 'Success' },
+        { title: 'Submission recorded', detail: `Saved submission for ${assignment.title}`, actor: 'Turnly Worker', status: 'Success' },
+      ],
+    })
   }
 
   async function fetchAll(force = false) {

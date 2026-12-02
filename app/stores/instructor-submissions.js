@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import {
   fetchTables,
   formatCourseBanner,
@@ -223,6 +224,18 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
           body: { draftScore: n },
         }).catch(() => {})
       }
+      const draftName = this.students.find((s) => String(s.id) === String(e.studentId))?.name || 'Student'
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Saved draft score (${n}) for ${draftName} on ${this.assignment?.title || 'assignment'}`,
+        status: 'Pending',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+      })
       delete this.inputs[id]
       this.flash('Draft saved')
     },
@@ -241,6 +254,21 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
           body: { status: 'graded', score: n, draftScore: null },
         }).catch(() => {})
       }
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Published grade (${n}) for ${name} on ${this.assignment?.title || 'assignment'}`,
+        status: 'Success',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+        timeline: [
+          { title: 'Evaluated submission', detail: `Scored ${n} for ${name}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
+          { title: 'Grade released', detail: `Published in ${this.course?.code || 'course'}`, actor: 'Turnly Gradebook', status: 'Success' },
+        ],
+      })
       delete this.inputs[id]
       this.selectedId = i < 0 ? id : (queue[i + 1] ?? queue[i - 1])?.id ?? id
       this.closeModal()

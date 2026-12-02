@@ -11,7 +11,6 @@ export const DEPARTMENTS = [
 ]
 
 export const loginSchema = z.object({
-  role: z.enum(['student', 'instructor']),
   email: z.string().min(1, 'Username or email is required.'),
   password: z.string().min(1, 'Password is required.'),
   remember: z.boolean().optional()

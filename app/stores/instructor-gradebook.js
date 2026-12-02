@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import { toCsv } from '~/utils/download'
+import { recordTransaction } from '~/utils/transactions'
 import {
   fetchTables,
   formatCourseBanner,
@@ -332,6 +333,19 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
       try {
         await Promise.all(patches)
         rec.scores = nextScores
+        const auth = useAuthStore()
+        void recordTransaction({
+          type: 'Grade',
+          actor: auth.user?.name || 'Instructor',
+          actorRole: 'Instructor',
+          actorEmail: auth.user?.email || '',
+          userId: auth.user?.id ?? null,
+          description: publish
+            ? `Published gradebook grades for ${rec.name} in ${this.course?.code || 'course'}`
+            : `Saved draft gradebook scores for ${rec.name}`,
+          status: publish ? 'Success' : 'Pending',
+          course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+        })
         this.closeModal()
         this.flash(publish ? `Published grades for ${rec.name}` : `Saved draft for ${rec.name}`)
         return true
@@ -365,6 +379,17 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
           }
         }
         await Promise.all(patches)
+        const auth = useAuthStore()
+        void recordTransaction({
+          type: 'Grade',
+          actor: auth.user?.name || 'Instructor',
+          actorRole: 'Instructor',
+          actorEmail: auth.user?.email || '',
+          userId: auth.user?.id ?? null,
+          description: `Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'} in ${this.course?.code || 'course'}`,
+          status: 'Success',
+          course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+        })
         this.flash(`Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'}`)
       } finally {
         this.saving = false

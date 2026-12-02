@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, MoreHorizontal, Plus, Search, X } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 
 definePageMeta({
   middleware: 'auth',
@@ -165,6 +166,16 @@ async function saveUser() {
         body: { id, ...payload, password: `${roleLower}123` },
       }).catch(() => ({ id, ...payload }))
       users.value.unshift(mapApiUser(created, users.value.length))
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'User management',
+        actor: auth.user?.name || 'Admin',
+        actorRole: 'Admin',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Created ${form.value.role.toLowerCase()} account for ${name}`,
+        status: 'Success',
+      })
       showToast(`${name} added`)
     } else if (modalMode.value === 'edit' && editingId.value != null) {
       const updated = await apiFetch(`users/${editingId.value}`, {
@@ -175,6 +186,16 @@ async function saveUser() {
       if (idx !== -1) {
         users.value[idx] = mapApiUser({ ...users.value[idx], ...updated, id: editingId.value }, idx)
       }
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'User management',
+        actor: auth.user?.name || 'Admin',
+        actorRole: 'Admin',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Updated user account details for ${name}`,
+        status: 'Success',
+      })
       showToast(`Updated ${name}`)
     }
     closeModal()
@@ -191,6 +212,16 @@ async function toggleStatus(user) {
     method: 'PATCH',
     body: { status: nextStatus },
   }).catch(() => {})
+  const auth = useAuthStore()
+  void recordTransaction({
+    type: 'User management',
+    actor: auth.user?.name || 'Admin',
+    actorRole: 'Admin',
+    actorEmail: auth.user?.email || '',
+    userId: auth.user?.id ?? null,
+    description: `Marked ${user.name} as ${nextStatus}`,
+    status: 'Success',
+  })
   showToast(`${user.name} is now ${nextStatus.toLowerCase()}`)
 }
 
@@ -205,6 +236,16 @@ async function removeUser(user) {
   deleteTarget.value = null
   users.value = users.value.filter((item) => String(item.id) !== String(user.id))
   await apiFetch(`users/${user.id}`, { method: 'DELETE' }).catch(() => {})
+  const auth = useAuthStore()
+  void recordTransaction({
+    type: 'User management',
+    actor: auth.user?.name || 'Admin',
+    actorRole: 'Admin',
+    actorEmail: auth.user?.email || '',
+    userId: auth.user?.id ?? null,
+    description: `Deleted user account ${user.name}`,
+    status: 'Warning',
+  })
   showToast(`Deleted ${user.name}`)
 }
 

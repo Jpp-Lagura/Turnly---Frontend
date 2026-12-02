@@ -72,7 +72,7 @@ function clear(key) {
 
 function validate() {
   const data = isLogin.value
-    ? { role: role.value, ...login }
+    ? { ...login }
     : { role: role.value, ...signup }
 
   const result = isLogin.value
@@ -91,29 +91,6 @@ function validate() {
 async function submit() {
   resetFeedback()
 
-  if (isLogin.value && login.email.trim().toLowerCase() === 'admin') {
-    if (!login.password) {
-      errors.value = { password: ['Password is required.'] }
-      return
-    }
-
-    loading.value = true
-    try {
-      const authenticatedUser = await auth.login({
-        email: 'admin',
-        password: login.password,
-        role: 'admin',
-        remember: login.remember
-      })
-      await navigateTo(auth.homeFor(authenticatedUser.role))
-    } catch (error) {
-      serverError.value = error?.message || 'Something went wrong. Please try again.'
-    } finally {
-      loading.value = false
-    }
-    return
-  }
-
   if (!validate()) return
 
   loading.value = true
@@ -123,7 +100,6 @@ async function submit() {
       ? await auth.login({
           email: login.email,
           password: login.password,
-          role: role.value,
           remember: login.remember
         })
       : await auth.signup({
@@ -200,7 +176,7 @@ onMounted(() => {
         <p id="lead">{{ lead }}</p>
       </header>
 
-      <AuthRoleSelector v-model="role" />
+      <AuthRoleSelector v-if="!isLogin" v-model="role" />
 
       <div id="panel" role="tabpanel" :aria-labelledby="`tab-${mode}`">
         <p v-if="serverError" class="form-error" role="alert">
@@ -209,7 +185,6 @@ onMounted(() => {
 
         <AuthLoginForm
           v-if="isLogin"
-          :role="role"
           :form="login"
           :errors="errors"
           :loading="loading"

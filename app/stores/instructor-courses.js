@@ -2,8 +2,10 @@ import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import {
   fetchTables,
+  filterInstructorCourses,
   formatDueLabel,
   pickInstructorCourse,
+  resolveInstructorFacultyIds,
   toInstructorSubmissionStatus,
 } from '~/utils/db'
 
@@ -12,6 +14,7 @@ let uid = 100
 export const useInstructorCoursesStore = defineStore('instructor-courses', {
   state: () => ({
     loaded: false,
+    ownerFacultyId: 7,
     workspace: 'Fall semester 2026',
     courses: [],
     assignments: [],
@@ -69,10 +72,16 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       ])
 
       const studentById = new Map(students.map((s) => [String(s.id), s]))
-      const firstSem = courses[0]?.semester || 'Fall 2026'
+      const ownedCourses = filterInstructorCourses(courses, auth.user, faculty)
+      const ownedCourseIds = new Set(ownedCourses.map((c) => String(c.id)))
+      const facIds = [...resolveInstructorFacultyIds(auth.user, faculty)]
+      if (facIds.length) {
+        this.ownerFacultyId = Number.isFinite(Number(facIds[0])) ? Number(facIds[0]) : facIds[0]
+      }
+      const firstSem = ownedCourses[0]?.semester || courses[0]?.semester || 'Fall 2026'
       this.workspace = firstSem.replace(/^(\w+)\s(\d{4})$/, '$1 semester $2')
 
-      this.courses = courses.map((c) => {
+      this.courses = ownedCourses.map((c) => {
         const enrolledCount = enrollments.filter((e) => String(e.courseId) === String(c.id)).length
         const assignCount = assignments.filter((a) => String(a.courseId) === String(c.id)).length
         const sec = c.section
@@ -91,24 +100,27 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
         }
       })
 
-      this.assignments = assignments.map((a, idx) => {
-        const total = enrollments.filter((e) => String(e.courseId) === String(a.courseId)).length
-        const submitted = submissions.filter(
-          (s) => String(s.assignmentId) === String(a.id) && toInstructorSubmissionStatus(s.status) !== 'missing'
-        ).length
-        return {
-          id: a.id,
-          courseId: a.courseId,
-          title: a.title,
-          due: formatDueLabel(a.dueDate),
-          submitted,
-          total,
-          dueSoon: idx === 0 || a.courseId === 2,
-        }
-      })
+      this.assignments = assignments
+        .filter((a) => ownedCourseIds.has(String(a.courseId)))
+        .map((a, idx) => {
+          const total = enrollments.filter((e) => String(e.courseId) === String(a.courseId)).length
+          const submitted = submissions.filter(
+            (s) => String(s.assignmentId) === String(a.id) && toInstructorSubmissionStatus(s.status) !== 'missing'
+          ).length
+          return {
+            id: a.id,
+            courseId: a.courseId,
+            title: a.title,
+            due: formatDueLabel(a.dueDate),
+            submitted,
+            total,
+            dueSoon: idx === 0 || a.courseId === 2,
+          }
+        })
 
       const roster = []
       for (const enr of enrollments) {
+        if (!ownedCourseIds.has(String(enr.courseId))) continue
         const st = studentById.get(String(enr.studentId))
         const course = this.courses.find((c) => String(c.id) === String(enr.courseId))
         if (!st || !course) continue
@@ -154,7 +166,7 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       }
       this.students = roster
 
-      const primary = pickInstructorCourse(courses, auth.user, faculty)
+      const primary = pickInstructorCourse(ownedCourses, auth.user, faculty)
       this.selectedCourseId = primary?.id ?? this.courses[0]?.id ?? null
       this.loaded = true
     },
@@ -194,7 +206,7 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
           id,
           code,
           name: title,
-          facultyId: 7,
+          facultyId: this.ownerFacultyId,
           icon: 'book',
           theme: 'cs',
           progress: 0,

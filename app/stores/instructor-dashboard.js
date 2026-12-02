@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import {
   fetchTables,
   formatCourseBanner,
@@ -248,6 +249,17 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
             method: 'PATCH',
             body: { draftScore: score },
           }).catch(() => {})
+          const auth = useAuthStore()
+          void recordTransaction({
+            type: 'Grade',
+            actor: auth.user?.name || 'Instructor',
+            actorRole: 'Instructor',
+            actorEmail: auth.user?.email || '',
+            userId: auth.user?.id ?? null,
+            description: `Saved draft score (${score}/100) for ${sub.studentName || 'student'}`,
+            status: 'Pending',
+            course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+          })
         }
       }
       this.flash('Draft saved')
@@ -267,6 +279,22 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
         method: 'PATCH',
         body: { status: 'graded', score, draftScore: null },
       }).catch(() => {})
+
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Published grade (${score}/100) for ${target.studentName || 'student'} in ${this.course?.code || 'course'}`,
+        status: 'Success',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+        timeline: [
+          { title: 'Score recorded', detail: `Scored ${score} / 100 for ${target.studentName || 'student'}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
+          { title: 'Grade released', detail: 'Student gradebook updated', actor: 'Turnly Gradebook', status: 'Success' },
+        ],
+      })
 
       this.selectedId = (this.pending[i] ?? this.pending[0])?.id ?? null
       this.flash('Grade published')

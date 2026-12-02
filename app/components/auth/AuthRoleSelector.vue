@@ -34,7 +34,6 @@ const emit = defineEmits(['update:modelValue'])
 
           <span class="role-tx">
             <b>Student</b>
-            <small>Submit and track work</small>
           </span>
         </label>
       </div>
@@ -59,7 +58,6 @@ const emit = defineEmits(['update:modelValue'])
 
           <span class="role-tx">
             <b>Instructor</b>
-            <small>Review and grade</small>
           </span>
         </label>
       </div>

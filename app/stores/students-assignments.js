@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import { useAuthStore } from '~/stores/auth'
 import {
   facultyDisplayName,
@@ -186,6 +187,23 @@ export const useAssignmentsStore = defineStore('assignments', () => {
       method: 'PATCH',
       body: { status: nextStatus, submittedAt: nowIso, fileName },
     }).catch(() => {})
+
+    const assignment = assignments.value.find((a) => String(a.id) === String(id))
+    const courseRec = assignment ? courses.value.find((c) => String(c.id) === String(assignment.courseId)) : null
+    void recordTransaction({
+      type: 'Submission',
+      actor: auth.user?.name || student.name || 'Student',
+      actorRole: 'Student',
+      actorEmail: auth.user?.email || '',
+      userId: auth.user?.id ?? null,
+      description: `Submitted ${assignment?.title || 'assignment'}${courseRec ? ` in ${courseRec.code}` : ''}`,
+      status: 'Success',
+      course: courseRec ? `${courseRec.code} · ${courseRec.name}` : null,
+      timeline: [
+        { title: 'Attachment attached', detail: `Selected ${fileName}`, actor: auth.user?.name || student.name, status: 'Success' },
+        { title: 'Submission recorded', detail: `Recorded with status ${nextStatus}`, actor: 'Turnly Worker', status: 'Success' },
+      ],
+    })
     return true
   }
 

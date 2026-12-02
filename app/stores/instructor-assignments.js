@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
+import { recordTransaction } from '~/utils/transactions'
 import {
   fetchTables,
   formatCourseBanner,
@@ -239,6 +240,17 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
         method: 'PATCH',
         body: { draftScore: n },
       }).catch(() => {})
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Saved draft grade (${n}/100) for ${s.name}`,
+        status: 'Pending',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+      })
       this.flash('Draft saved')
     },
     publishGrade(subId, score) {
@@ -253,6 +265,17 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
         method: 'PATCH',
         body: { status: 'graded', score: n, draftScore: null },
       }).catch(() => {})
+      const auth = useAuthStore()
+      void recordTransaction({
+        type: 'Grade',
+        actor: auth.user?.name || 'Instructor',
+        actorRole: 'Instructor',
+        actorEmail: auth.user?.email || '',
+        userId: auth.user?.id ?? null,
+        description: `Published grade (${n}/100) for ${s.name}${assign ? ` on ${assign.title}` : ''}`,
+        status: 'Success',
+        course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+      })
       this.flash(`${s.name}'s grade published`)
     },
 

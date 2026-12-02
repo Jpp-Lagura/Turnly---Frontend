@@ -1,5 +1,6 @@
 
 import { apiFetch } from '~/utils/api'
+import { capitalizeRole, recordTransaction } from '~/utils/transactions'
 
 /**
  * @typedef {object} AuthUser
@@ -44,14 +45,80 @@ export const useAuthStore = defineStore('auth', () => {
     }
     users.value = records
 
+    const emailLower = payload.email.trim().toLowerCase()
+    const emailMatch = users.value.find((item) => item.email.toLowerCase() === emailLower)
     const account = users.value.find((item) =>
-      item.email.toLowerCase() === payload.email.trim().toLowerCase() &&
-      item.password === payload.password &&
-      item.role === payload.role
+      item.email.toLowerCase() === emailLower &&
+      item.password === payload.password
     )
 
     if (!account) {
-      throw new Error('Invalid email, password, or account role.')
+      const now = Date.now()
+      await recordTransaction({
+        type: 'Failed sign-in',
+        actor: emailMatch?.name || payload.email.trim() || 'Unknown visitor',
+        actorRole: emailMatch?.role ? capitalizeRole(emailMatch.role) : 'Guest',
+        actorEmail: emailLower,
+        userId: emailMatch?.id ?? null,
+        description: 'Failed sign-in attempt with invalid credentials',
+        status: 'Failed',
+        timeline: [
+          {
+            id: 'ev-1',
+            time: new Date(now - 2000).toISOString(),
+            title: 'Login attempted',
+            detail: `Submitted ${emailLower || 'empty identifier'} for authentication`,
+            actor: emailMatch?.name || 'Visitor',
+            status: 'Pending',
+          },
+          {
+            id: 'ev-2',
+            time: new Date(now).toISOString(),
+            title: 'Authentication rejected',
+            detail: 'Username/email or password did not match any workspace account',
+            actor: 'Auth Service',
+            status: 'Failed',
+          },
+        ],
+      })
+      throw new Error('Invalid username/email or password.')
+    }
+
+    const validRoles = ['student', 'instructor', 'admin']
+    if (!validRoles.includes(account.role)) {
+      throw new Error('Your account does not have a valid role assigned.')
+    }
+
+    if (String(account.status || 'Active').toLowerCase() === 'inactive') {
+      const now = Date.now()
+      await recordTransaction({
+        type: 'Failed sign-in',
+        actor: account.name,
+        actorRole: capitalizeRole(account.role),
+        actorEmail: account.email,
+        userId: account.id,
+        description: 'Blocked sign-in attempt for inactive account',
+        status: 'Warning',
+        timeline: [
+          {
+            id: 'ev-1',
+            time: new Date(now - 1500).toISOString(),
+            title: 'Credentials verified',
+            detail: `Matched ${account.email} (${account.role})`,
+            actor: 'Auth Service',
+            status: 'Success',
+          },
+          {
+            id: 'ev-2',
+            time: new Date(now).toISOString(),
+            title: 'Sign-in blocked',
+            detail: 'Account status is Inactive',
+            actor: 'Auth Service',
+            status: 'Warning',
+          },
+        ],
+      })
+      throw new Error('This account is inactive. Please contact an administrator.')
     }
 
     const { password, ...safeUser } = account
@@ -72,6 +139,35 @@ export const useAuthStore = defineStore('auth', () => {
         localStorage.removeItem('turnly_user')
       }
     }
+
+    const now = Date.now()
+    await recordTransaction({
+      type: 'Sign-in',
+      actor: account.name,
+      actorRole: capitalizeRole(account.role),
+      actorEmail: account.email,
+      userId: account.id,
+      description: `Signed in to ${account.role} workspace`,
+      status: 'Success',
+      timeline: [
+        {
+          id: 'ev-1',
+          time: new Date(now - 1500).toISOString(),
+          title: 'Credentials verified',
+          detail: `Authenticated ${account.email} with role ${account.role}`,
+          actor: 'Auth Service',
+          status: 'Success',
+        },
+        {
+          id: 'ev-2',
+          time: new Date(now).toISOString(),
+          title: 'Session issued',
+          detail: `Redirected ${account.name} to ${homeFor(account.role)}`,
+          actor: 'Auth Service',
+          status: 'Success',
+        },
+      ],
+    })
 
     return safeUser
   }
@@ -130,6 +226,35 @@ export const useAuthStore = defineStore('auth', () => {
         JSON.stringify(safeUser)
       )
     }
+
+    const now = Date.now()
+    await recordTransaction({
+      type: 'Sign-in',
+      actor: createdUser.name,
+      actorRole: capitalizeRole(createdUser.role),
+      actorEmail: createdUser.email,
+      userId: createdUser.id,
+      description: `Registered and signed in to ${createdUser.role} workspace`,
+      status: 'Success',
+      timeline: [
+        {
+          id: 'ev-1',
+          time: new Date(now - 2000).toISOString(),
+          title: 'Account created',
+          detail: `Registered ${createdUser.email} as ${createdUser.role}`,
+          actor: 'Auth Service',
+          status: 'Success',
+        },
+        {
+          id: 'ev-2',
+          time: new Date(now).toISOString(),
+          title: 'Session issued',
+          detail: `Redirected ${createdUser.name} to ${homeFor(createdUser.role)}`,
+          actor: 'Auth Service',
+          status: 'Success',
+        },
+      ],
+    })
 
     return safeUser
   }

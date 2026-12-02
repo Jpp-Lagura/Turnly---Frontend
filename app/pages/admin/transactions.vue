@@ -341,15 +341,26 @@ useEscapeKey(() => {
         <h1>Transactions / Activities</h1>
         <p>Audit workspace sign-ins, submissions, grading updates, and user activity trails.</p>
       </div>
-      <button
-        type="button"
-        class="tx-export-btn"
-        :disabled="loading || !filtered.length"
-        @click="exportCsv"
-      >
-        <Download :size="15" />
-        Export CSV
-      </button>
+      <div class="tx-heading-actions">
+        <button
+          type="button"
+          class="tx-refresh-btn"
+          :disabled="loading"
+          @click="loadTransactions"
+        >
+          <RefreshCw :size="14" :class="{ 'is-spinning': loading }" />
+          Refresh
+        </button>
+        <button
+          type="button"
+          class="tx-export-btn"
+          :disabled="loading || !filtered.length"
+          @click="exportCsv"
+        >
+          <Download :size="15" />
+          Export CSV
+        </button>
+      </div>
     </header>
 
     <section class="tx-stats" aria-label="Activity summary metrics">
@@ -480,19 +491,19 @@ useEscapeKey(() => {
                 @keydown.enter.prevent="openDrawer(tx)"
                 @keydown.space.prevent="openDrawer(tx)"
               >
-                <td class="tx-time">{{ formatDateTime(tx.time) }}</td>
-                <td><span class="tx-type-tag">{{ tx.type }}</span></td>
-                <td>
+                <td class="tx-time" data-label="Time">{{ formatDateTime(tx.time) }}</td>
+                <td data-label="Type"><span class="tx-type-tag">{{ tx.type }}</span></td>
+                <td data-label="Actor">
                   <div class="tx-actor-cell">
                     <strong>{{ tx.actor }}</strong>
                     <small v-if="tx.actorRole">{{ tx.actorRole }}</small>
                   </div>
                 </td>
-                <td class="tx-desc">{{ tx.description }}</td>
-                <td class="tx-count-col">
+                <td class="tx-desc" data-label="Description">{{ tx.description }}</td>
+                <td class="tx-count-col" data-label="Activity count">
                   <span class="tx-activity-badge">{{ tx.activityCount }}</span>
                 </td>
-                <td>
+                <td class="tx-status-col" data-label="Status">
                   <span class="tx-pill" :class="statusClass(tx.status)">
                     <i /> {{ tx.status }}
                   </span>

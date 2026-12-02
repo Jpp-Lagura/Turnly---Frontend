@@ -1,6 +1,5 @@
 <script setup>
 defineProps({
-  role: { type: String, required: true },
   form: { type: Object, required: true },
   errors: { type: Object, required: true },
   loading: { type: Boolean, default: false }
@@ -101,7 +100,7 @@ const showPassword = ref(false)
       type="submit"
       :disabled="loading"
     >
-      {{ loading ? 'Please wait...' : `Log in as ${role}` }}
+      {{ loading ? 'Please wait...' : 'Log in' }}
     </button>
 
     <p class="switch">

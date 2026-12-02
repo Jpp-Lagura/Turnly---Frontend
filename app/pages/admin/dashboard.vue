@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ChevronDown, TrendingUp } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 
@@ -16,14 +16,21 @@ const logRoles = ['All', 'Student', 'Instructor', 'Admin']
 const usersList = ref([])
 const transactionsList = ref([])
 
-try {
-  const [uRes, tRes] = await Promise.all([
-    apiFetch('users').catch(() => []),
-    apiFetch('transactions').catch(() => []),
-  ])
-  if (Array.isArray(uRes)) usersList.value = uRes
-  if (Array.isArray(tRes)) transactionsList.value = tRes
-} catch {}
+async function refreshDashboard() {
+  try {
+    const [uRes, tRes] = await Promise.all([
+      apiFetch('users').catch(() => []),
+      apiFetch('transactions').catch(() => []),
+    ])
+    if (Array.isArray(uRes)) usersList.value = uRes
+    if (Array.isArray(tRes)) transactionsList.value = tRes
+  } catch {}
+}
+
+await refreshDashboard()
+onMounted(() => {
+  refreshDashboard()
+})
 
 const todayLabel = new Date().toLocaleDateString('en-US', {
   weekday: 'long',
@@ -134,18 +141,46 @@ const PERIOD_SERIES = {
 
 const activeSeries = computed(() => PERIOD_SERIES[period.value] ?? PERIOD_SERIES['This Week'])
 
-const userActivityLogs = [
-  { id: 1, name: 'John Paul Lagura', initials: 'JL', role: 'Student', action: 'Submitted assignment', detail: 'Database design report · CS 201', device: 'Chrome · Windows', time: 'Dec 2, 2026 · 5:12 PM', status: 'Success' },
-  { id: 2, name: 'Dr. Elena Brooks', initials: 'EB', role: 'Instructor', action: 'Published grades', detail: 'SQL practice · 24 students', device: 'Safari · macOS', time: 'Dec 2, 2026 · 4:40 PM', status: 'Success' },
-  { id: 3, name: 'Maya Chen', initials: 'MC', role: 'Student', action: 'Updated submission', detail: 'Database design report · v2.pdf', device: 'Edge · Windows', time: 'Dec 2, 2026 · 3:18 PM', status: 'Success' },
-  { id: 4, name: 'Mr. Lagura', initials: 'ML', role: 'Instructor', action: 'Created calendar event', detail: 'Office hours · CS 201', device: 'Chrome · macOS', time: 'Dec 2, 2026 · 1:55 PM', status: 'Success' },
-  { id: 5, name: 'Jane Walsh', initials: 'JW', role: 'Student', action: 'Failed sign-in attempt', detail: 'Invalid password (1st retry)', device: 'Firefox · Linux', time: 'Dec 2, 2026 · 11:24 AM', status: 'Warning' },
-  { id: 6, name: 'Michael Jansen', initials: 'MJ', role: 'Admin', action: 'Updated role permissions', detail: 'Enabled gradebook export', device: 'Chrome · Windows', time: 'Dec 2, 2026 · 9:05 AM', status: 'Success' },
-]
+function makeInitials(name) {
+  return String(name || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+function fmtLogTime(iso) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return String(iso || '')
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+}
+
+const userActivityLogs = computed(() =>
+  [...transactionsList.value]
+    .sort((a, b) => new Date(b.time || b.createdAt || 0).getTime() - new Date(a.time || a.createdAt || 0).getTime())
+    .slice(0, 8)
+    .map((t) => {
+      const actorName = t.actor || t.user || 'User'
+      const rawStatus = String(t.status || 'Success')
+      return {
+        id: t.id,
+        name: actorName,
+        initials: makeInitials(actorName),
+        role: t.actorRole || 'User',
+        action: t.type || 'Activity',
+        detail: t.description || t.reference || '',
+        device: t.device || t.method || 'Web Workspace',
+        time: fmtLogTime(t.time || t.createdAt),
+        status: rawStatus === 'Failed' || rawStatus === 'Warning' ? 'Warning' : 'Success',
+      }
+    })
+)
 
 const filteredLogs = computed(() => {
-  if (logRoleFilter.value === 'All') return userActivityLogs
-  return userActivityLogs.filter((log) => log.role === logRoleFilter.value)
+  if (logRoleFilter.value === 'All') return userActivityLogs.value
+  return userActivityLogs.value.filter((log) => log.role === logRoleFilter.value)
 })
 </script>
 
