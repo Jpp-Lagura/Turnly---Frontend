@@ -3,9 +3,14 @@ import { z } from 'zod'
 import { loginSchema, signupSchema } from '~/utils/auth-schemas'
 
 const auth = useAuthStore()
+const route = useRoute()
 
-const mode = ref('login')
+const mode = ref(route.query.mode === 'signup' ? 'signup' : 'login')
 const role = ref('student')
+
+watch(() => route.query.mode, (nextMode) => {
+  mode.value = nextMode === 'signup' ? 'signup' : 'login'
+})
 
 const login = reactive({
   email: '',

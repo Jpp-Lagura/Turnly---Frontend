@@ -40,7 +40,7 @@ const ICONS = { Upload, Bell, MessageSquareText, TrendingUp, UserPlus, FileUp, A
 
       <div class="nav-actions">
         <NuxtLink to="/auth" class="btn-text">Login</NuxtLink>
-        <a href="#" class="btn-primary">Sign Up</a>
+        <NuxtLink to="/auth?mode=signup" class="btn-primary">Sign Up</NuxtLink>
       </div>
     </header>
 
@@ -56,10 +56,10 @@ const ICONS = { Upload, Bell, MessageSquareText, TrendingUp, UserPlus, FileUp, A
           </p>
 
           <div class="hero-actions">
-            <a href="#" class="btn-primary">
+            <NuxtLink to="/auth?mode=signup" class="btn-primary">
               <Zap :size="16" />
               Get Started
-            </a>
+            </NuxtLink>
             <a href="#features" class="btn-text">Learn More</a>
           </div>
 
@@ -184,10 +184,10 @@ const ICONS = { Upload, Bell, MessageSquareText, TrendingUp, UserPlus, FileUp, A
           <h2>Ready to simplify your coursework?</h2>
           <p>Your next semester, a little more organized. Start with Turnly.</p>
         </div>
-        <a href="#" class="btn-primary">
+        <NuxtLink to="/auth?mode=signup" class="btn-primary">
           <ArrowRight :size="16" />
           Sign Up
-        </a>
+        </NuxtLink>
       </div>
     </section>
 
