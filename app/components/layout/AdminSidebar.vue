@@ -127,8 +127,8 @@ async function logout() {
 .admin-profile { position: absolute; left: 20px; bottom: 24px; display: flex; align-items: center; gap: 9px; }
 .admin-profile-avatar { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #eef0f7; color: #64748b; font-size: 9px; font-weight: 700; flex-shrink: 0; }
 .admin-profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-:global(:root[data-theme="dark"]) .admin-profile strong { color: #e8ecf4; }
-:global(:root[data-theme="dark"]) .admin-profile-avatar { background: #232b45; color: #e8ecf4; }
+:root[data-theme="dark"]:not([data-theme-pref="system"]) .admin-profile strong { color: #e8ecf4; }
+:root[data-theme="dark"]:not([data-theme-pref="system"]) .admin-profile-avatar { background: #232b45; color: #e8ecf4; }
 .admin-profile strong, .admin-profile small { display: block; }
 .admin-profile strong { font-size: 10px; color: #334155; }
 .admin-profile small { margin-top: 2px; font-size: 9px; color: #94a3b8; }

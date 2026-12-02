@@ -48,6 +48,16 @@
   --ok: #4cc9a0;
 }
 
+:root[data-theme="dark"] .st-actions {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .st-toast {
+  background: #1c2332;
+  border: 1px solid #303a5e;
+  color: #e8ecf4;
+}
+
 .st *, .st *::before, .st *::after { box-sizing: border-box; }
 .st button, .st input, .st select { font-family: inherit; }
 .st button:focus-visible, .st a:focus-visible { outline: 2px solid #8f96f3; outline-offset: 2px; }

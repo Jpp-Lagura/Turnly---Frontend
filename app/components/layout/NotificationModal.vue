@@ -3,16 +3,22 @@ import { computed, onMounted, ref, type Component } from 'vue'
 import {
   Bell,
   CalendarClock,
-  CheckCircle2,
+  ChevronRight,
   ClipboardCheck,
   GraduationCap,
   MessageSquareText,
   Megaphone,
+  RefreshCw,
   X,
 } from 'lucide-vue-next'
 import { useEscapeKey } from '~/composables/useEscapeKey'
 import { useSettingsStore } from '~/stores/settings'
-import { fetchTables, pickInstructorCourse, resolveStudentRecord, toInstructorSubmissionStatus } from '~/utils/db'
+import {
+  fetchTables,
+  filterInstructorCourses,
+  resolveStudentRecord,
+  toInstructorSubmissionStatus,
+} from '~/utils/db'
 
 type NotificationKind = 'assignment' | 'submission' | 'grade' | 'feedback' | 'announcement'
 type Category = NotificationKind | 'all'
@@ -32,16 +38,52 @@ const notifications = ref<NotificationItem[]>([])
 const activeCategory = ref<Category>('all')
 const loading = ref(true)
 const error = ref('')
-const isDarkTheme = computed(() => settings.saved.appearance.theme !== 'light')
 
-const categories: { id: Category; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'assignment', label: 'Assignments' },
-  { id: 'submission', label: 'Submissions' },
-  { id: 'grade', label: 'Grades' },
-  { id: 'feedback', label: 'Feedback' },
-  { id: 'announcement', label: 'Announcements' },
-]
+const userRole = computed(() => String(auth.user?.role ?? '').toLowerCase())
+
+const isDarkTheme = computed(() => {
+  const theme = settings.saved.appearance.theme
+  if (theme === 'dark') return true
+  if (theme === 'light') return false
+  if (import.meta.client) {
+    if (document.documentElement.dataset.theme === 'dark') return true
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+  }
+  return false
+})
+
+const headerSubtitle = computed(() => {
+  if (userRole.value === 'admin') return 'Platform activity, submissions, and alerts'
+  if (userRole.value === 'instructor') return 'Pending reviews and course deadlines'
+  return 'Assignments, submissions, grades, and feedback'
+})
+
+const categoryCounts = computed(() => {
+  const counts: Record<Category, number> = {
+    all: notifications.value.length,
+    assignment: 0,
+    submission: 0,
+    grade: 0,
+    feedback: 0,
+    announcement: 0,
+  }
+  for (const item of notifications.value) {
+    counts[item.kind] += 1
+  }
+  return counts
+})
+
+const categories = computed<{ id: Category; label: string }[]>(() => {
+  const isAdmin = userRole.value === 'admin'
+  return [
+    { id: 'all', label: `All (${categoryCounts.value.all})` },
+    { id: 'assignment', label: `${isAdmin ? 'Courses & Assignments' : 'Assignments'} (${categoryCounts.value.assignment})` },
+    { id: 'submission', label: `Submissions (${categoryCounts.value.submission})` },
+    { id: 'grade', label: `Grades (${categoryCounts.value.grade})` },
+    { id: 'feedback', label: `Feedback (${categoryCounts.value.feedback})` },
+    { id: 'announcement', label: `${isAdmin ? 'System & Security' : 'Announcements'} (${categoryCounts.value.announcement})` },
+  ]
+})
 
 const notificationIcons: Record<NotificationKind, Component> = {
   assignment: CalendarClock,
@@ -57,11 +99,28 @@ const visibleNotifications = computed(() =>
     : notifications.value.filter(item => item.kind === activeCategory.value)
 )
 
+const emptyStateMessage = computed(() => {
+  if (activeCategory.value === 'announcement') {
+    return userRole.value === 'admin'
+      ? 'No system or security activity recorded yet.'
+      : 'No course announcements are available.'
+  }
+  if (activeCategory.value !== 'all') {
+    return 'No notifications in this category.'
+  }
+  return 'You’re all caught up.'
+})
+
+function parseDateValue(value: string | null) {
+  if (!value) return null
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value
+  const date = new Date(normalized)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 function dateLabel(value: string | null) {
-  if (!value) return ''
-  const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value
-  const date = new Date(dateValue)
-  if (Number.isNaN(date.getTime())) return ''
+  const date = parseDateValue(value)
+  if (!date) return ''
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -73,14 +132,15 @@ function dateLabel(value: string | null) {
 
 function sortNotifications(items: NotificationItem[]) {
   return [...items].sort((a, b) =>
-    new Date(b.date ?? 0).getTime() - new Date(a.date ?? 0).getTime()
+    (parseDateValue(b.date)?.getTime() ?? 0) - (parseDateValue(a.date)?.getTime() ?? 0)
   )
 }
 
 async function loadStudentNotifications() {
-  const { students, courses, assignments, submissions, feedback } = await fetchTables([
+  const { students, courses, enrollments, assignments, submissions, feedback } = await fetchTables([
     'students',
     'courses',
+    'enrollments',
     'assignments',
     'submissions',
     'feedback',
@@ -97,37 +157,45 @@ async function loadStudentNotifications() {
 
   const courseById = new Map(courses.map((c: any) => [String(c.id), c]))
   const assignmentById = new Map(assignments.map((a: any) => [String(a.id), a]))
+  const enrolledCourseIds = new Set(
+    enrollments
+      .filter((e: any) => String(e.studentId) === String(student.id))
+      .map((e: any) => String(e.courseId))
+  )
   const mySubs = submissions.filter((s: any) => String(s.studentId) === String(student.id))
   const subById = new Map(mySubs.map((s: any) => [String(s.id), s]))
+  const seenAssignmentIds = new Set<string>()
 
   const items: NotificationItem[] = []
   for (const sub of mySubs) {
     const assignment: any = assignmentById.get(String(sub.assignmentId))
     if (!assignment) continue
+    seenAssignmentIds.add(String(assignment.id))
     const course: any = courseById.get(String(assignment.courseId))
     const courseCode = course?.code || ''
+    const status = String(sub.status ?? '').toLowerCase()
+    const due = parseDateValue(assignment.dueDate ?? null)
 
-    const due = new Date(assignment.dueDate)
-    if (['pending', 'due-soon', 'overdue'].includes(sub.status)) {
-      const overdue = !Number.isNaN(due.getTime()) && due.getTime() < Date.now()
+    if (['pending', 'due-soon', 'overdue', 'needs-revision'].includes(status)) {
+      const overdue = status === 'overdue' || (due !== null && due.getTime() < Date.now())
       items.push({
         id: `assignment-${assignment.id}`,
         kind: 'assignment',
-        title: overdue ? 'Assignment overdue' : 'Upcoming assignment',
+        title: status === 'needs-revision' ? 'Revision requested' : overdue ? 'Assignment overdue' : 'Upcoming assignment',
         message: `${assignment.title} · ${courseCode} · Due ${dateLabel(assignment.dueDate)}`,
-        date: assignment.dueDate,
+        date: assignment.dueDate ?? null,
         to: '/student/assignments',
       })
-    } else if (['submitted', 'late'].includes(sub.status)) {
+    } else if (['submitted', 'late'].includes(status)) {
       items.push({
         id: `submission-${sub.id}`,
         kind: 'submission',
-        title: sub.status === 'late' ? 'Late submission received' : 'Submission received',
+        title: status === 'late' ? 'Late submission received' : 'Submission received',
         message: `${assignment.title} · ${courseCode}`,
         date: sub.submittedAt ?? null,
         to: '/student/submissions',
       })
-    } else if (sub.status === 'graded' && sub.score != null) {
+    } else if (status === 'graded' && sub.score != null) {
       items.push({
         id: `grade-${sub.id}`,
         kind: 'grade',
@@ -137,6 +205,24 @@ async function loadStudentNotifications() {
         to: '/student/grades',
       })
     }
+  }
+
+  for (const assignment of assignments as any[]) {
+    if (!enrolledCourseIds.has(String(assignment.courseId)) || seenAssignmentIds.has(String(assignment.id))) {
+      continue
+    }
+    const course: any = courseById.get(String(assignment.courseId))
+    const courseCode = course?.code || ''
+    const due = parseDateValue(assignment.dueDate ?? null)
+    const overdue = due !== null && due.getTime() < Date.now()
+    items.push({
+      id: `assignment-${assignment.id}`,
+      kind: 'assignment',
+      title: overdue ? 'Assignment overdue' : 'Upcoming assignment',
+      message: `${assignment.title} · ${courseCode} · Due ${dateLabel(assignment.dueDate)}`,
+      date: assignment.dueDate ?? null,
+      to: '/student/assignments',
+    })
   }
 
   for (const fb of feedback as any[]) {
@@ -151,7 +237,7 @@ async function loadStudentNotifications() {
       title: 'Instructor feedback',
       message: `${assignment.title} · ${course?.code || ''} · ${fb.comment}`,
       date: fb.createdAt ?? null,
-      to: '/student/grades',
+      to: '/student/submissions',
     })
   }
 
@@ -167,41 +253,94 @@ async function loadInstructorNotifications() {
     'faculty',
   ])
 
-  const primaryCourse = pickInstructorCourse(courses, auth.user, faculty)
-  const courseAssigns = assignments.filter((a: any) =>
-    primaryCourse ? String(a.courseId) === String(primaryCourse.id) : true
-  )
+  const ownedCourses = filterInstructorCourses(courses, auth.user, faculty)
+  const ownedCourseIds = new Set(ownedCourses.map((c: any) => String(c.id)))
+  const courseById = new Map(ownedCourses.map((c: any) => [String(c.id), c]))
+  const courseAssigns = ownedCourseIds.size
+    ? assignments.filter((a: any) => ownedCourseIds.has(String(a.courseId)))
+    : []
   const assignById = new Map(courseAssigns.map((a: any) => [String(a.id), a]))
   const studentById = new Map(students.map((s: any) => [String(s.id), s.name]))
 
-  notifications.value = sortNotifications(
-    submissions
-      .filter((s: any) => assignById.has(String(s.assignmentId)) && toInstructorSubmissionStatus(s.status) === 'needs-review')
-      .map((s: any) => {
-        const assignment: any = assignById.get(String(s.assignmentId))
-        return {
-          id: `submission-${s.id}`,
-          kind: 'submission' as const,
-          title: 'Submission needs review',
-          message: `${studentById.get(String(s.studentId)) ?? 'A student'} submitted ${assignment?.title ?? 'an assignment'}.`,
-          date: s.submittedAt ?? null,
-          to: '/instructor/submissions',
-        }
-      })
-  )
+  const items: NotificationItem[] = []
+  for (const sub of submissions as any[]) {
+    if (!assignById.has(String(sub.assignmentId))) continue
+    if (toInstructorSubmissionStatus(sub.status) !== 'needs-review') continue
+    const assignment: any = assignById.get(String(sub.assignmentId))
+    items.push({
+      id: `submission-${sub.id}`,
+      kind: 'submission',
+      title: 'Submission needs review',
+      message: `${studentById.get(String(sub.studentId)) ?? 'A student'} submitted ${assignment?.title ?? 'an assignment'}.`,
+      date: sub.submittedAt ?? null,
+      to: '/instructor/submissions',
+    })
+  }
+
+  for (const assignment of courseAssigns as any[]) {
+    const course: any = courseById.get(String(assignment.courseId))
+    const courseCode = course?.code || ''
+    const due = parseDateValue(assignment.dueDate ?? null)
+    const overdue = due !== null && due.getTime() < Date.now()
+    items.push({
+      id: `assignment-${assignment.id}`,
+      kind: 'assignment',
+      title: overdue ? 'Assignment deadline passed' : 'Upcoming assignment deadline',
+      message: `${assignment.title} · ${courseCode} · Due ${dateLabel(assignment.dueDate)}`,
+      date: assignment.dueDate ?? null,
+      to: '/instructor/assignments',
+    })
+  }
+
+  notifications.value = sortNotifications(items)
+}
+
+function mapAdminTransactionKind(typeValue: string): { kind: NotificationKind; to: string } {
+  const lower = typeValue.toLowerCase()
+  if (lower.includes('submission')) return { kind: 'submission', to: '/admin/transactions' }
+  if (lower.includes('grade')) return { kind: 'grade', to: '/admin/transactions' }
+  if (lower.includes('feedback')) return { kind: 'feedback', to: '/admin/transactions' }
+  if (lower.includes('assign') || lower.includes('enroll') || lower.includes('course')) {
+    return { kind: 'assignment', to: '/admin/transactions' }
+  }
+  if (lower.includes('user')) return { kind: 'announcement', to: '/admin/users' }
+  if (lower.includes('setting')) return { kind: 'announcement', to: '/admin/settings' }
+  return { kind: 'announcement', to: '/admin/transactions' }
+}
+
+async function loadAdminNotifications() {
+  const { transactions } = await fetchTables(['transactions'])
+
+  const items: NotificationItem[] = (transactions as any[]).map((tx) => {
+    const typeText = String(tx.type ?? 'System activity')
+    const mapped = mapAdminTransactionKind(typeText)
+    const summaryParts = [tx.actor || 'System', tx.description, tx.course].filter(Boolean)
+    return {
+      id: `tx-${tx.id}`,
+      kind: mapped.kind,
+      title: typeText,
+      message: summaryParts.join(' · '),
+      date: tx.time ?? null,
+      to: mapped.to,
+    }
+  })
+
+  notifications.value = sortNotifications(items).slice(0, 40)
 }
 
 async function loadNotifications() {
   loading.value = true
   error.value = ''
   try {
-    const role = String(auth.user?.role ?? '').toLowerCase()
+    const role = userRole.value
     if (role === 'student') {
       await loadStudentNotifications()
     } else if (role === 'instructor') {
       await loadInstructorNotifications()
+    } else if (role === 'admin') {
+      await loadAdminNotifications()
     } else {
-      throw new Error('Notifications are unavailable for this account.')
+      notifications.value = []
     }
   } catch (cause) {
     console.error('Unable to load notifications.', cause)
@@ -231,12 +370,23 @@ onMounted(() => {
           <span class="notification-heading-icon"><Bell :size="18" /></span>
           <div>
             <h2 id="notification-title">Notifications</h2>
-            <p>Assignments, submissions, grades, and feedback</p>
+            <p>{{ headerSubtitle }}</p>
           </div>
         </div>
-        <button class="notification-close" type="button" aria-label="Close notifications" @click="emit('close')">
-          <X :size="18" />
-        </button>
+        <div class="notification-header-actions">
+          <button
+            class="notification-icon-btn"
+            type="button"
+            aria-label="Refresh notifications"
+            :disabled="loading"
+            @click="loadNotifications"
+          >
+            <RefreshCw :size="16" :class="{ 'is-spinning': loading }" />
+          </button>
+          <button class="notification-close" type="button" aria-label="Close notifications" @click="emit('close')">
+            <X :size="18" />
+          </button>
+        </div>
       </header>
 
       <div class="notification-categories">
@@ -261,11 +411,7 @@ onMounted(() => {
       </div>
       <div v-else-if="!visibleNotifications.length" class="notification-state">
         <Megaphone :size="24" aria-hidden="true" />
-        <p>
-          {{ activeCategory === 'announcement'
-            ? 'No course announcements are available.'
-            : 'You’re all caught up.' }}
-        </p>
+        <p>{{ emptyStateMessage }}</p>
       </div>
       <ul v-else class="notification-list">
         <li v-for="item in visibleNotifications" :key="item.id">
@@ -278,7 +424,7 @@ onMounted(() => {
               <span>{{ item.message }}</span>
               <time v-if="item.date" :datetime="item.date">{{ dateLabel(item.date) }}</time>
             </span>
-            <CheckCircle2 class="notification-open-icon" :size="15" aria-hidden="true" />
+            <ChevronRight class="notification-open-icon" :size="16" aria-hidden="true" />
           </NuxtLink>
         </li>
       </ul>
@@ -292,13 +438,13 @@ onMounted(() => {
   top: calc(100% + 10px);
   right: 0;
   z-index: 100;
-  width: min(440px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 24px));
 }
 
 .notification-modal {
   display: flex;
   flex-direction: column;
-  width: min(620px, 100%);
+  width: 100%;
   max-height: min(680px, calc(100dvh - 100px));
   overflow: hidden;
   border: 1px solid #e6e9f0;
@@ -336,7 +482,7 @@ onMounted(() => {
 .notification-header h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .notification-header p {
@@ -345,6 +491,14 @@ onMounted(() => {
   font-size: 11px;
 }
 
+.notification-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.notification-icon-btn,
 .notification-close {
   display: grid;
   place-items: center;
@@ -355,11 +509,28 @@ onMounted(() => {
   background: transparent;
   color: #64748b;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
+.notification-icon-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.notification-icon-btn:hover:not(:disabled),
 .notification-close:hover {
   background: #f1f4f9;
   color: #172033;
+}
+
+@keyframes notification-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.is-spinning {
+  animation: notification-spin 0.8s linear infinite;
 }
 
 .notification-categories {
@@ -395,8 +566,8 @@ onMounted(() => {
 }
 
 .notification-list {
-  display: grid;
-  gap: 0;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -416,6 +587,7 @@ onMounted(() => {
   padding: 15px 20px;
   color: inherit;
   text-decoration: none;
+  transition: background-color 0.16s ease;
 }
 
 .notification-item:hover {
@@ -492,9 +664,11 @@ onMounted(() => {
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background-color 0.16s ease;
 }
 
-.notification-dropdown.is-dark .notification-modal {
+.notification-dropdown.is-dark .notification-modal,
+:root[data-theme="dark"] .notification-modal {
   border-color: #293244;
   background: #151b28;
   color: #e8ecf4;
@@ -503,12 +677,19 @@ onMounted(() => {
 
 .notification-dropdown.is-dark .notification-header,
 .notification-dropdown.is-dark .notification-categories,
-.notification-dropdown.is-dark .notification-list li + li {
+.notification-dropdown.is-dark .notification-list li + li,
+:root[data-theme="dark"] .notification-header,
+:root[data-theme="dark"] .notification-categories,
+:root[data-theme="dark"] .notification-list li + li {
   border-color: #293244;
 }
 
 .notification-dropdown.is-dark .notification-heading-icon,
-.notification-dropdown.is-dark .notification-close:hover {
+.notification-dropdown.is-dark .notification-icon-btn:hover:not(:disabled),
+.notification-dropdown.is-dark .notification-close:hover,
+:root[data-theme="dark"] .notification-heading-icon,
+:root[data-theme="dark"] .notification-icon-btn:hover:not(:disabled),
+:root[data-theme="dark"] .notification-close:hover {
   border-color: #354056;
   background: #20293a;
   color: #e8ecf4;
@@ -516,39 +697,58 @@ onMounted(() => {
 
 .notification-dropdown.is-dark .notification-category-filter,
 .notification-dropdown.is-dark .notification-header p,
-.notification-dropdown.is-dark .notification-close {
+.notification-dropdown.is-dark .notification-icon-btn,
+.notification-dropdown.is-dark .notification-close,
+:root[data-theme="dark"] .notification-category-filter,
+:root[data-theme="dark"] .notification-header p,
+:root[data-theme="dark"] .notification-icon-btn,
+:root[data-theme="dark"] .notification-close {
   color: #9aa6ba;
 }
 
-.notification-dropdown.is-dark .notification-category-filter select {
+.notification-dropdown.is-dark .notification-category-filter select,
+:root[data-theme="dark"] .notification-category-filter select {
   border-color: #354056;
   background-color: #20293a;
   color: #e8ecf4;
 }
 
-.notification-dropdown.is-dark .notification-item:hover {
+.notification-dropdown.is-dark .notification-item:hover,
+:root[data-theme="dark"] .notification-item:hover {
   background: #1b2332;
 }
 
-.notification-dropdown.is-dark .notification-copy > span {
+.notification-dropdown.is-dark .notification-copy > span,
+:root[data-theme="dark"] .notification-copy > span {
   color: #aab4c5;
 }
 
-.notification-dropdown.is-dark .notification-state {
+.notification-dropdown.is-dark .notification-copy time,
+.notification-dropdown.is-dark .notification-open-icon,
+:root[data-theme="dark"] .notification-copy time,
+:root[data-theme="dark"] .notification-open-icon {
+  color: #7d899d;
+}
+
+.notification-dropdown.is-dark .notification-state,
+:root[data-theme="dark"] .notification-state {
   color: #9aa6ba;
 }
 
-.notification-dropdown.is-dark .notification-error {
+.notification-dropdown.is-dark .notification-error,
+:root[data-theme="dark"] .notification-error {
   color: #ff8f94;
 }
 
-.notification-dropdown.is-dark .notification-error button {
+.notification-dropdown.is-dark .notification-error button,
+:root[data-theme="dark"] .notification-error button {
   border-color: #354056;
   background: #20293a;
   color: #e8ecf4;
 }
 
-.notification-dropdown.is-dark .notification-error button:hover {
+.notification-dropdown.is-dark .notification-error button:hover,
+:root[data-theme="dark"] .notification-error button:hover {
   background: #293244;
 }
 
@@ -556,7 +756,7 @@ onMounted(() => {
   .notification-dropdown {
     top: 100%;
     right: 12px;
-    width: min(440px, calc(100vw - 24px));
+    width: min(460px, calc(100vw - 24px));
     max-height: calc(100dvh - 80px);
   }
 

@@ -60,7 +60,13 @@ function toggleNotifications() {
 }
 
 function closeNotificationsOnOutsideClick(event: PointerEvent) {
-  if (!(event.target instanceof Node) || !notificationAnchor.value?.contains(event.target)) {
+  if (!notificationsOpen.value) return
+  const anchor = notificationAnchor.value
+  if (!anchor) return
+  // Check composedPath first so clicking a button that unmounts itself (e.g. "Try again") stays inside the panel.
+  const path = typeof event.composedPath === 'function' ? event.composedPath() : []
+  if (path.includes(anchor)) return
+  if (!(event.target instanceof Node) || !anchor.contains(event.target)) {
     notificationsOpen.value = false
   }
 }
@@ -154,7 +160,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
   text-align: center;
 }
 
-:global(:root[data-theme="dark"]) .notif-count {
+:root[data-theme="dark"] .notif-count {
   border-color: #151b28;
   background: #f1f3f9;
   color: #0d111a;

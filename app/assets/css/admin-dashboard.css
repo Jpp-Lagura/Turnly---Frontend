@@ -62,14 +62,6 @@
   opacity: 0.65;
   cursor: wait;
 }
-:root[data-theme="dark"] .admin-refresh-btn {
-  background: #151b28;
-  border-color: #262e40;
-  color: #e8ecf4;
-}
-:root[data-theme="dark"] .admin-refresh-btn:hover:not(:disabled) {
-  background: #1c2332;
-}
 
 .admin-stats {
   display: grid;

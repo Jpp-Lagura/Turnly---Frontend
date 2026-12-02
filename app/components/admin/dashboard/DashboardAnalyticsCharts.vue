@@ -206,9 +206,9 @@ const barSeries = computed(() => {
         >
           <defs>
             <linearGradient id="userNavyFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.45" />
-              <stop offset="55%" stop-color="#c7d2fe" stop-opacity="0.22" />
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="0%" style="stop-color: var(--chart-grad-top, #93c5fd); stop-opacity: var(--chart-grad-top-op, 0.45)" />
+              <stop offset="55%" style="stop-color: var(--chart-grad-mid, #c7d2fe); stop-opacity: var(--chart-grad-mid-op, 0.22)" />
+              <stop offset="100%" style="stop-color: var(--chart-grad-bot, #ffffff); stop-opacity: 0" />
             </linearGradient>
           </defs>
 
@@ -235,6 +235,7 @@ const barSeries = computed(() => {
           <path
             v-if="userGrowthSeries.path"
             :d="userGrowthSeries.path"
+            class="logs-spline-line"
             fill="none"
             stroke="#0f172a"
             stroke-width="2.5"

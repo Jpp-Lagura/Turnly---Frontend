@@ -1362,7 +1362,7 @@
         "semester": "Fall 2026"
       },
       "appearance": {
-        "theme": "light",
+        "theme": "dark",
         "timezone": "America/New_York",
         "dateFormat": "mdy-short",
         "timeFormat": "12h"

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@source "../..";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  ol.asg-list {
+    list-style: decimal;
+  }
+
+  ul.checklist {
+    list-style: disc;
+  }
+}

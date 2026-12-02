@@ -258,4 +258,46 @@ const selectedSummary = computed(() => {
 .cal-foot a:hover {
   text-decoration: underline;
 }
+
+:root[data-theme="dark"] .cal-head h2,
+:root[data-theme="dark"] .cal-foot strong,
+:root[data-theme="dark"] .cal-foot a {
+  color: #e8ecf4;
+}
+:root[data-theme="dark"] .cal-nav button,
+:root[data-theme="dark"] .cal-weekdays,
+:root[data-theme="dark"] .cal-legend,
+:root[data-theme="dark"] .cal-foot {
+  color: #9aa6ba;
+}
+:root[data-theme="dark"] .cal-nav button:hover,
+:root[data-theme="dark"] .cal-cell.has-day:hover {
+  background: #232b45;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .cal-cell {
+  color: #e2e8f0;
+}
+:root[data-theme="dark"] .cal-cell.activity {
+  background: #283354;
+  color: #c7d2fe;
+}
+:root[data-theme="dark"] .cal-cell.failed {
+  background: rgba(229, 72, 77, 0.22);
+  color: #fda4af;
+}
+:root[data-theme="dark"] .cal-cell.selected {
+  border-color: #8f96f3;
+}
+:root[data-theme="dark"] .cal-cell.today,
+:root[data-theme="dark"] .cal-cell.today:hover {
+  background: #f1f3f9;
+  color: #0d111a;
+}
+:root[data-theme="dark"] .cal-dot-today {
+  background: #f1f3f9;
+}
+:root[data-theme="dark"] .cal-foot {
+  border-top-color: #262e40;
+}
 </style>

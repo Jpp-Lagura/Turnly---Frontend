@@ -11,7 +11,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
+  <div class="min-h-screen antialiased">
     <NuxtLoadingIndicator color="#5b63e6" :height="3" />
     <Transition name="turnly-splash">
       <div v-if="booting" class="turnly-splash" role="status" aria-label="Refreshing Turnly">

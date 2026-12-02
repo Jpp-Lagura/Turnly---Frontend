@@ -1,3 +1,5 @@
+import tailwindcss from '@tailwindcss/vite'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -10,6 +12,7 @@ export default defineNuxtConfig({
   ],
 
   css: [
+    '~/assets/css/tailwind.css',       // Tailwind CSS v4 utilities & theme tokens
     '~/assets/css/sidebar-layout.css', // color variables
     '~/assets/css/main.css',           // resets + base typography
     '~/assets/css/animations.css',     // system-wide animations & transitions
@@ -17,6 +20,7 @@ export default defineNuxtConfig({
   ],
 
   vite: {
+    plugins: [tailwindcss()],
     optimizeDeps: {
       include: ['@vue/devtools-core', 'lucide-vue-next', 'zod',],
     },
