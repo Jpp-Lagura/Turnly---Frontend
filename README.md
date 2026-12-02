@@ -57,6 +57,29 @@ npm run build
 npm run preview
 ```
 
+## Deploy on Render
+
+This project includes a [render.yaml](render.yaml) Blueprint and `.node-version` (`22.22.3`) configured for a single Node Web Service on Render. In production, Nitro serves both the Nuxt application and built-in `/api/*` REST endpoints seeded from `server/db.json` (plus a `/api/health` endpoint for Render health checks).
+
+### Option 1: Blueprint (`render.yaml`)
+
+1. Push this repository to GitHub/GitLab.
+2. In the Render dashboard, select **New + → Blueprint** and connect the repository.
+3. Render detects `render.yaml` automatically (`buildCommand: npm ci && npm run build`, `startCommand: npm run start`, `healthCheckPath: /api/health`).
+
+### Option 2: Manual Web Service
+
+- **Environment / Runtime**: Node
+- **Build Command**: `npm ci && npm run build`
+- **Start Command**: `npm run start`
+- **Health Check Path**: `/api/health`
+- **Environment Variables**:
+  - `NODE_VERSION=22.22.3`
+  - `NITRO_HOST=0.0.0.0`
+  - `NUXT_PUBLIC_API_BASE=/api`
+
+> **Persistence note:** On Render's free tier, writes to `server/db.json` are ephemeral across redeploys or restarts. For persistent runtime writes across restarts on paid plans, mount a Render Disk (for example at `/var/data`) and set `TURNLY_DB_FILE=/var/data/db.json`. To connect an external API instead of the built-in mock server, set `NUXT_PUBLIC_API_BASE` or `NUXT_API_PROXY_TARGET`.
+
 ## Technology
 
 - Nuxt 4 and Vue 3

@@ -4,12 +4,16 @@
   "private": true,
   "scripts": {
     "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
     "dev": "nuxt dev",
     "api": "json-server server/db.json --host 127.0.0.1 --port 3001",
     "dev:all": "concurrently -n WEB,API -c cyan,green \"npm run dev\" \"npm run api\"",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"
+  },
+  "engines": {
+    "node": ">=22.22.3"
   },
   "dependencies": {
     "@nuxt/icon": "^2.5.1",

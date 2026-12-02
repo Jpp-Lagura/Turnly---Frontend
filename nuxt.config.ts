@@ -1,5 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 
+const externalApiProxy = process.env.NUXT_API_PROXY_TARGET?.trim().replace(/\/+$/, '')
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -22,8 +24,12 @@ export default defineNuxtConfig({
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ['@vue/devtools-core', 'lucide-vue-next', 'zod',],
+      include: ['@vue/devtools-core', 'lucide-vue-next', 'zod'],
     },
+  },
+
+  nitro: {
+    preset: 'node-server',
   },
 
   runtimeConfig: {
@@ -31,10 +37,17 @@ export default defineNuxtConfig({
       apiBase: '/api',
     },
   },
+
   routeRules: {
     '/student/**': { ssr: false },
     '/instructor/**': { ssr: false },
     '/admin/**': { ssr: false },
-    '/api/**': { proxy: 'http://127.0.0.1:3001/**' },
+    ...(externalApiProxy ? { '/api/**': { proxy: `${externalApiProxy}/**` } } : {}),
+  },
+
+  $development: {
+    routeRules: {
+      '/api/**': { proxy: 'http://127.0.0.1:3001/**' },
+    },
   },
 })

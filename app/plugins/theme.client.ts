@@ -1,6 +1,7 @@
 import { useSettingsStore } from '~/stores/settings'
 
-export default defineNuxtPlugin(async () => {
+export default defineNuxtPlugin(() => {
   const settings = useSettingsStore()
-  await settings.load()
+  // Run non-blocking on boot so SSR hydration completes immediately without plugin errors.
+  void settings.load().catch(() => {})
 })

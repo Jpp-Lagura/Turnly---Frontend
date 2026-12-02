@@ -12,6 +12,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const passwordOk = (p) => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p)
 let themeTransitionTimer
+let pendingLoadPromise = null
+let pendingLoadUid = null
 
 const DEFAULT_SEMESTERS = ['Fall 2026', 'Spring 2026']
 const DEFAULT_OPTIONS = {
@@ -160,55 +162,73 @@ export const useSettingsStore = defineStore('settings', {
     async load() {
       const uid = useAuthStore().user?.id ?? this.userId
       if (!import.meta.client || (this.loaded && String(this.userId) === String(uid))) return
-      this.userId = uid
-      const { settings, sessions } = await fetchTables(['settings', 'sessions'])
-      const record =
-        settings.find((item) => String(item.userId) === String(uid)) ??
-        null
-      this.settingsRecordId = record?.id ?? null
-      this.settingsRecordUserId = record?.userId ?? null
-
-      const base = emptyPreferences()
-      if (record) {
-        for (const k of Object.keys(base)) {
-          base[k] = { ...base[k], ...(record[k] ?? {}) }
+      if (pendingLoadPromise && String(pendingLoadUid) === String(uid)) {
+        return pendingLoadPromise
+      }
+      pendingLoadUid = uid
+      pendingLoadPromise = (async () => {
+        this.userId = uid
+        let settings = []
+        let sessions = []
+        try {
+          const tables = await fetchTables(['settings', 'sessions'])
+          settings = tables.settings
+          sessions = tables.sessions
+        } catch {
+          /* Fall back cleanly to localStorage and defaults if API is temporarily unavailable */
         }
-      }
+        const record =
+          settings.find((item) => String(item.userId) === String(uid)) ??
+          null
+        this.settingsRecordId = record?.id ?? null
+        this.settingsRecordUserId = record?.userId ?? null
 
-      const userSessions = sessions.filter((s) =>
-        record ? String(s.userId) === String(record.userId) : true
-      )
-
-      this.saved = clone(base)
-      this.draft = clone(base)
-      this.savedAt = record?.savedAt ?? null
-      this.hasSaved = Boolean(record?.savedAt)
-      this.account = {
-        role: record?.account?.role || 'Student',
-        passwordChangedAt: record?.account?.passwordChangedAt ?? null,
-        twoFactor: Boolean(record?.account?.twoFactorEnabled),
-        sessions: clone(userSessions.length ? userSessions : sessions)
-      }
-      this.semesters = DEFAULT_SEMESTERS
-      this.options = clone(DEFAULT_OPTIONS)
-
-      try {
-        const raw = localStorage.getItem(KEY(this.userId))
-        if (raw) {
-          const stored = JSON.parse(raw)
-          const prefs = {}
-          for (const k of Object.keys(base)) prefs[k] = { ...base[k], ...(stored.preferences?.[k] ?? {}) }
-          this.saved = prefs
-          this.draft = clone(prefs)
-          this.account = { ...this.account, ...(stored.account ?? {}) }
-          this.savedAt = stored.savedAt ?? null
-          this.hasSaved = Boolean(stored.savedAt)
+        const base = emptyPreferences()
+        if (record) {
+          for (const k of Object.keys(base)) {
+            base[k] = { ...base[k], ...(record[k] ?? {}) }
+          }
         }
-      } catch {
-        /* ignore corrupted storage and keep defaults */
-      }
-      this.loaded = true
-      this.applyTheme(this.saved.appearance.theme, false)
+
+        const userSessions = sessions.filter((s) =>
+          record ? String(s.userId) === String(record.userId) : true
+        )
+
+        this.saved = clone(base)
+        this.draft = clone(base)
+        this.savedAt = record?.savedAt ?? null
+        this.hasSaved = Boolean(record?.savedAt)
+        this.account = {
+          role: record?.account?.role || 'Student',
+          passwordChangedAt: record?.account?.passwordChangedAt ?? null,
+          twoFactor: Boolean(record?.account?.twoFactorEnabled),
+          sessions: clone(userSessions.length ? userSessions : sessions)
+        }
+        this.semesters = DEFAULT_SEMESTERS
+        this.options = clone(DEFAULT_OPTIONS)
+
+        try {
+          const raw = localStorage.getItem(KEY(this.userId))
+          if (raw) {
+            const stored = JSON.parse(raw)
+            const prefs = {}
+            for (const k of Object.keys(base)) prefs[k] = { ...base[k], ...(stored.preferences?.[k] ?? {}) }
+            this.saved = prefs
+            this.draft = clone(prefs)
+            this.account = { ...this.account, ...(stored.account ?? {}) }
+            this.savedAt = stored.savedAt ?? null
+            this.hasSaved = Boolean(stored.savedAt)
+          }
+        } catch {
+          /* ignore corrupted storage and keep defaults */
+        }
+        this.loaded = true
+        this.applyTheme(this.saved.appearance.theme, false)
+      })().finally(() => {
+        pendingLoadPromise = null
+        pendingLoadUid = null
+      })
+      return pendingLoadPromise
     },
 
     persist() {

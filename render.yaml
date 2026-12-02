@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: turnly
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.3
+      - key: NITRO_HOST
+        value: 0.0.0.0
+      - key: NUXT_PUBLIC_API_BASE
+        value: /api
+      # Optional: attach a Render Persistent Disk (e.g. mounted at /var/data) and set:
+      # - key: TURNLY_DB_FILE
+      #   value: /var/data/db.json
