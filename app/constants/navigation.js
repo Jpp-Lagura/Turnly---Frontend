@@ -23,6 +23,5 @@ export const ADMIN_NAV_ITEMS = [
   { to: '/admin/users', label: 'User Management', icon: 'Users', exact: false },
   { to: '/admin/transactions', label: 'Transactions', icon: 'CreditCard', exact: false },
   { to: '/admin/reports', label: 'Reports & Analytics', icon: 'BarChart3', exact: false },
-  { to: '/admin/notifications', label: 'Notifications', icon: 'Bell', exact: false },
   { to: '/admin/settings', label: 'Settings', icon: 'Settings', exact: false }
 ]

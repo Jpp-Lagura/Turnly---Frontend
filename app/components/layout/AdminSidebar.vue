@@ -5,7 +5,6 @@ import {
   Users,
   CreditCard,
   BarChart3,
-  Bell,
   Settings,
   ArrowBigLeft,
   X,
@@ -19,7 +18,6 @@ const ICONS = {
   Users,
   CreditCard,
   BarChart3,
-  Bell,
   Settings,
 }
 
