@@ -487,7 +487,6 @@ const visiblePages = computed(() => {
               <td data-label="Module">
                 <div class="tx-module-cell">
                   <span class="tx-type-tag">{{ item.module }}</span>
-                  <small>{{ item.activity_type }}</small>
                 </div>
               </td>
               <td data-label="Action">
@@ -560,7 +559,6 @@ const visiblePages = computed(() => {
                 <div class="tx-stream-foot">
                   <div class="tx-stream-tags">
                     <span class="tx-mono-tag">{{ item.id }}</span>
-                    <span class="tx-mono-tag">{{ item.activity_type }}</span>
                     <span v-if="item.reference_id" class="tx-ref-code">Ref: {{ item.reference_id }}</span>
                     <span v-if="item.archived" class="tx-archived-tag">Archived</span>
                   </div>

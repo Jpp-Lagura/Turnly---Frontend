@@ -1257,29 +1257,14 @@
   color: #8f9bb3;
 }
 
-:root[data-theme="dark"] .tx-stat strong {
+:root[data-theme="dark"] .tx-stat strong,
+:root[data-theme="dark"] .tx-stat .tx-stat-val {
   color: #e8ecf4;
 }
 
-:root[data-theme="dark"] .tx-stat.tone-success strong {
-  color: #4cc9a0;
-}
-
-:root[data-theme="dark"] .tx-stat.tone-danger strong {
-  color: #ff8f94;
-}
-
-:root[data-theme="dark"] .tx-stat.tone-indigo strong {
-  color: #aab4ff;
-}
-
-:root[data-theme="dark"] .tx-stat.tone-amber strong {
-  color: #fcd34d;
-}
-
 :root[data-theme="dark"] .tx-stat-icon.tone-neutral {
-  background: rgba(56, 189, 248, 0.16);
-  color: #38bdf8;
+  background: rgba(76, 201, 160, 0.16);
+  color: #4cc9a0;
 }
 
 :root[data-theme="dark"] .tx-stat-icon.tone-success {
@@ -1293,8 +1278,8 @@
 }
 
 :root[data-theme="dark"] .tx-stat-icon.tone-indigo {
-  background: #232b45;
-  color: #aab4ff;
+  background: rgba(76, 201, 160, 0.16);
+  color: #4cc9a0;
 }
 
 :root[data-theme="dark"] .tx-stat-icon.tone-amber {
@@ -1377,8 +1362,8 @@
 }
 
 :root[data-theme="dark"] .tx-activity-badge {
-  background: #232b45;
-  color: #aab4ff;
+  background: rgba(76, 201, 160, 0.16);
+  color: #4cc9a0;
 }
 
 :root[data-theme="dark"] .tx-pill.is-success {
@@ -1387,8 +1372,8 @@
 }
 
 :root[data-theme="dark"] .tx-pill.is-pending {
-  background: #232b45;
-  color: #aab4ff;
+  background: rgba(76, 201, 160, 0.16);
+  color: #4cc9a0;
 }
 
 :root[data-theme="dark"] .tx-pill.is-failed {
@@ -1402,9 +1387,9 @@
 }
 
 :root[data-theme="dark"] .tx-pagination button.current {
-  background: #232b45;
-  border-color: #303a5e;
-  color: #e8ecf4;
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #34d399;
+  color: #ecfdf5;
 }
 
 :root[data-theme="dark"] .tx-drawer {
