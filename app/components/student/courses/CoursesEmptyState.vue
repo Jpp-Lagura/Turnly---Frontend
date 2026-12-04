@@ -15,8 +15,8 @@ const emit = defineEmits(['browse', 'contact'])
       assignments, and progress will appear in this space.
     </p>
     <div class="empty-state__actions">
-      <button class="empty-btn empty-btn--primary" type="button" @click="emit('browse')">
-        Browse course catalog
+      <button class="empty-btn empty-btn--primary" type="button" @click="emit('contact')">
+        Contact academic advisor
       </button>
       <button class="empty-btn empty-btn--ghost" type="button" @click="emit('contact')">
         Contact advisor
@@ -93,27 +93,27 @@ const emit = defineEmits(['browse', 'contact'])
   color: #94a3b8;
 }
 
-:global(:root[data-theme="dark"]) .empty-state {
+:root[data-theme="dark"] .empty-state {
   background: #151b28;
   border-color: #262e40;
 }
-:global(:root[data-theme="dark"]) .empty-state__icon {
+:root[data-theme="dark"] .empty-state__icon {
   background: #232b45;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .empty-state h2 {
+:root[data-theme="dark"] .empty-state h2 {
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .empty-state p,
-:global(:root[data-theme="dark"]) .empty-state small {
+:root[data-theme="dark"] .empty-state p,
+:root[data-theme="dark"] .empty-state small {
   color: #8f9bb3;
 }
-:global(:root[data-theme="dark"]) .empty-btn--primary {
+:root[data-theme="dark"] .empty-btn--primary {
   background: #f1f3f9;
   color: #0d111a;
   border-color: #f1f3f9;
 }
-:global(:root[data-theme="dark"]) .empty-btn--ghost {
+:root[data-theme="dark"] .empty-btn--ghost {
   background: #1c2332;
   color: #e8ecf4;
   border-color: #2a3347;

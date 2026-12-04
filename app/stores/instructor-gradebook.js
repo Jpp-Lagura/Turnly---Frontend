@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import { toCsv } from '~/utils/download'
 import { recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 import {
   fetchTables,
   formatCourseBanner,
@@ -31,7 +33,7 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
     course: { id: null, code: '', title: '', term: '', section: '', students: 0 },
     assignments: [],
     records: [],
-    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    footer: 'Turnly · Fall 2026 · All times shown in local workspace time',
     search: '',
     statusFilter: 'all',
     assignmentFilter: 'all',
@@ -393,11 +395,19 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
         }
       }
 
+      const prevSummary = Object.fromEntries(
+        this.orderedAssignments.map((a) => [a.title, rec.scores?.[a.id]?.score ?? null])
+      )
+      const nextSummary = Object.fromEntries(
+        this.orderedAssignments.map((a) => [a.title, nextScores[a.id]?.score ?? nextScores[a.id]?.draftScore ?? null])
+      )
+
       this.saving = true
       try {
         await Promise.all(patches)
         rec.scores = nextScores
         const auth = useAuthStore()
+        const corrId = createCorrelationId()
         void recordTransaction({
           type: 'Grade',
           actor: auth.user?.name || 'Instructor',
@@ -410,6 +420,29 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
           status: publish ? 'Success' : 'Pending',
           course: this.course ? `${this.course.code} · ${this.course.title}` : null,
         })
+        void logActivity({
+          user: auth.user,
+          activity_type: 'USER_ACTION',
+          module: 'GradeBook',
+          action: 'UPDATE',
+          description: publish
+            ? `Published gradebook grades for ${rec.name} in ${this.course?.code || 'course'}`
+            : `Saved draft gradebook scores for ${rec.name}`,
+          reference_id: corrId,
+        })
+        if (publish) {
+          void logAudit({
+            actor: auth.user,
+            event_category: 'ACADEMIC_RECORD',
+            action: 'GRADE_PUBLISHED',
+            target_type: 'GRADEBOOK',
+            target_id: String(rec.studentId || rec.id),
+            old_values: prevSummary,
+            new_values: nextSummary,
+            status: 'SUCCESS',
+            correlation_id: corrId,
+          })
+        }
         this.closeModal()
         this.flash(publish ? `Published grades for ${rec.name}` : `Saved draft for ${rec.name}`)
         return true
@@ -450,6 +483,7 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
         }
         await Promise.all(patches)
         const auth = useAuthStore()
+        const corrId = createCorrelationId()
         void recordTransaction({
           type: 'Grade',
           actor: auth.user?.name || 'Instructor',
@@ -459,6 +493,25 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
           description: `Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'} in ${this.course?.code || 'course'}`,
           status: 'Success',
           course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+        })
+        void logActivity({
+          user: auth.user,
+          activity_type: 'USER_ACTION',
+          module: 'GradeBook',
+          action: 'UPDATE',
+          description: `Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'} in ${this.course?.code || 'course'}`,
+          reference_id: corrId,
+        })
+        void logAudit({
+          actor: auth.user,
+          event_category: 'ACADEMIC_RECORD',
+          action: 'GRADE_PUBLISHED',
+          target_type: 'GRADEBOOK',
+          target_id: String(this.course?.id || 'course'),
+          old_values: { pendingDrafts: drafts.length },
+          new_values: { publishedCount: drafts.length, course: this.course?.code || '' },
+          status: 'SUCCESS',
+          correlation_id: corrId,
         })
         this.flash(`Published ${drafts.length} draft grade${drafts.length === 1 ? '' : 's'}`)
       } finally {

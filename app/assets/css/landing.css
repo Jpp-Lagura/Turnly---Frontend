@@ -13,10 +13,28 @@ html {
 }
 
 /* ===== FOCUS + MOTION ===== */
-.landing a:focus-visible {
+.landing a:focus-visible,
+.landing button:focus-visible {
   outline: 2px solid #000000;
   outline-offset: 3px;
   border-radius: 6px;
+}
+
+.mobile-menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #16172a;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mobile-nav {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,6 +63,7 @@ html {
   font-weight: 700;
   font-size: 16px;
   color: #1e1f2e;
+  text-decoration: none;
 }
 
 .nav-brand .brand-mark {
@@ -282,6 +301,7 @@ html {
   margin-bottom: 24px;
 }
 
+.submit-header h2,
 .submit-header h3 {
   font-size: 18px;
   font-weight: 700;
@@ -297,6 +317,16 @@ html {
   padding: 5px 12px;
   border-radius: 20px;
   white-space: nowrap;
+}
+
+.submit-badge.is-submitted {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.submit-badge.is-graded {
+  background: #dcfce7;
+  color: #047857;
 }
 
 .submit-body {
@@ -346,6 +376,11 @@ html {
 }
 
 .upload-place {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: inherit;
   border: 2px dashed #d0d2de;
   border-radius: 14px;
   padding: 28px;
@@ -360,9 +395,25 @@ html {
   border-color: #999999;
 }
 
+.upload-place.is-submitted {
+  border-style: solid;
+  border-color: #38bdf8;
+  background: #f0f9ff;
+}
+
+.upload-place.is-graded {
+  border-style: solid;
+  border-color: #34d399;
+  background: #ecfdf5;
+}
+
 .upload-icon {
   color: #000000;
   margin-bottom: 10px;
+}
+
+.upload-icon.is-success {
+  color: #047857;
 }
 
 .upload-label {
@@ -747,6 +798,7 @@ html {
   outline-color: #ffffff;
 }
 
+.footer-col h3,
 .footer-col h4 {
   font-size: 13px;
   font-weight: 700;
@@ -868,6 +920,51 @@ html {
 
   .nav-links {
     display: none;
+  }
+
+  .nav-actions > .btn-text,
+  .nav-actions > .btn-primary {
+    display: none;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 0 4px;
+    border-top: 1px solid #f0f0f5;
+  }
+
+  .mobile-nav > a {
+    padding: 11px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e1f2e;
+  }
+
+  .mobile-nav > a:hover {
+    background: #f3f3f6;
+  }
+
+  .mobile-nav-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #f0f0f5;
+  }
+
+  .mobile-nav-actions .btn-primary,
+  .mobile-nav-actions .btn-secondary {
+    justify-content: center;
   }
 
   .hero-wrap {

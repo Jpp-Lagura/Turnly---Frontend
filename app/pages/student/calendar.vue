@@ -225,7 +225,7 @@ const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
             <option :value="semester">{{ semester }}</option>
           </select>
         </label>
-        <span class="calendar-timezone"><span aria-hidden="true">◷</span> All deadlines · 11:59 PM Eastern Time</span>
+        <span class="calendar-timezone"><span aria-hidden="true">◷</span> All deadlines · 11:59 PM local time</span>
       </div>
     </header>
 
@@ -375,7 +375,7 @@ const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
     </section>
 
     <footer class="calendar-footer">
-      Turnly · {{ semester }} · All times shown in Eastern Time
+      Turnly · {{ semester }} · All times shown in local workspace time
     </footer>
   </div>
 </template>

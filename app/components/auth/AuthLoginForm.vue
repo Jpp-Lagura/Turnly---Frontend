@@ -7,6 +7,7 @@ defineProps({
 
 const emit = defineEmits(['submit', 'clear', 'switch-mode'])
 const showPassword = ref(false)
+const showResetHelp = ref(false)
 </script>
 
 <template>
@@ -24,7 +25,7 @@ const showPassword = ref(false)
       <label for="l-email">Username or Email</label>
 
       <div class="input">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="5" width="18" height="14" rx="2" />
           <path d="m3 7 9 6 9-6" />
         </svg>
@@ -33,14 +34,15 @@ const showPassword = ref(false)
           id="l-email"
           v-model.trim="form.email"
           type="text"
-          autocomplete="email"
+          autocomplete="username"
           placeholder="Username or Email"
           :aria-invalid="!!errors.email"
+          :aria-describedby="errors.email ? 'l-email-error' : undefined"
           @input="emit('clear', 'email')"
         >
       </div>
 
-      <span v-if="errors.email" class="err">
+      <span v-if="errors.email" id="l-email-error" class="err">
         {{ errors.email[0] }}
       </span>
     </div>
@@ -53,11 +55,25 @@ const showPassword = ref(false)
     >
       <div class="label-row">
         <label for="l-pw">Password</label>
-        <a href="#" @click.prevent>Forgot password?</a>
+        <button
+          type="button"
+          class="forgot-trigger"
+          :aria-expanded="showResetHelp"
+          aria-controls="login-reset-help"
+          @click="showResetHelp = !showResetHelp"
+        >
+          Forgot password?
+        </button>
       </div>
 
+      <p v-if="showResetHelp" id="login-reset-help" class="reset-help" role="status">
+        Contact your workspace administrator or email
+        <a href="mailto:support@turnly.com?subject=Password%20reset">support@turnly.com</a>
+        for an audited password reset.
+      </p>
+
       <div class="input has-toggle">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="4" y="11" width="16" height="9" rx="2" />
           <path d="M8 11V8a4 4 0 0 1 8 0v3" />
         </svg>
@@ -69,6 +85,7 @@ const showPassword = ref(false)
           autocomplete="current-password"
           placeholder="Enter Password"
           :aria-invalid="!!errors.password"
+          :aria-describedby="errors.password ? 'l-password-error' : undefined"
           @input="emit('clear', 'password')"
         >
 
@@ -82,7 +99,7 @@ const showPassword = ref(false)
         </button>
       </div>
 
-      <span v-if="errors.password" class="err">
+      <span v-if="errors.password" id="l-password-error" class="err">
         {{ errors.password[0] }}
       </span>
     </div>
@@ -100,7 +117,7 @@ const showPassword = ref(false)
       type="submit"
       :disabled="loading"
     >
-      {{ loading ? 'Please wait...' : 'Log in' }}
+      {{ loading ? 'Signing in…' : 'Log in' }}
     </button>
 
     <p class="switch">
@@ -111,3 +128,36 @@ const showPassword = ref(false)
     </p>
   </form>
 </template>
+
+<style scoped>
+.forgot-trigger {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font: 600 13px var(--font-body);
+  color: var(--brand);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.forgot-trigger:hover {
+  text-decoration: underline;
+}
+
+.reset-help {
+  margin: 2px 0 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.reset-help a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+}
+</style>

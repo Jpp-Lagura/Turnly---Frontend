@@ -50,7 +50,7 @@ export const useInstructorDashboardStore = defineStore('instructor-dashboard', {
     assignmentDeadlines: [],
     calendarYear: null,
     calendarMonth: null,
-    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    footer: 'Turnly · Fall 2026 · All times shown in local workspace time',
     selectedId: null,
     drafts: {}, // { [submissionId]: { score, feedback } }
     toast: ''

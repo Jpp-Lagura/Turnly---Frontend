@@ -67,7 +67,7 @@ const { semester } = storeToRefs(store)
       <StudentGradesFeedbackCard :items="store.recentFeedback" />
     </div>
 
-    <footer class="gr-foot">SubmitHub · {{ store.semester }} · All times shown in Eastern Time</footer>
+    <footer class="gr-foot">Turnly · {{ store.semester }} · All times shown in local workspace time</footer>
   </div>
 </template>
 

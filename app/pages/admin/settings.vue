@@ -184,7 +184,7 @@ onBeforeRouteLeave((to) => {
       </div>
     </div>
 
-    <footer class="st-foot">Turnly · Administration · All times shown in Eastern Time</footer>
+    <footer class="st-foot">Turnly · Administration · All times shown in local workspace time</footer>
 
     <Transition name="st-toast">
       <div v-if="toast" class="st-toast" role="status">{{ toast }}</div>

@@ -134,27 +134,27 @@ const calCells = computed(() => {
 .cal-dot-today { background: #0f172a; }
 .cal-dot-deadline { background: #6366f1; }
 
-:global(:root[data-theme="dark"]) .cal-nav button:hover {
+:root[data-theme="dark"] .cal-nav button:hover {
   background: #1c2332;
 }
-:global(:root[data-theme="dark"]) .cal-cell {
+:root[data-theme="dark"] .cal-cell {
   color: #b4bccd;
 }
-:global(:root[data-theme="dark"]) .cal-cell.deadline {
+:root[data-theme="dark"] .cal-cell.deadline {
   background: #232b45;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cal-cell.overdue {
+:root[data-theme="dark"] .cal-cell.overdue {
   background: rgba(229, 72, 77, 0.2);
   color: #ff6b70;
 }
-:global(:root[data-theme="dark"]) .cal-cell.today,
-:global(:root[data-theme="dark"]) .cal-dot-today {
+:root[data-theme="dark"] .cal-cell.today,
+:root[data-theme="dark"] .cal-dot-today {
   background: #f1f3f9;
   color: #0d111a;
 }
-:global(:root[data-theme="dark"]) .cal-legend,
-:global(:root[data-theme="dark"]) .cal-weekdays {
+:root[data-theme="dark"] .cal-legend,
+:root[data-theme="dark"] .cal-weekdays {
   color: #8f9bb3;
 }
 </style>

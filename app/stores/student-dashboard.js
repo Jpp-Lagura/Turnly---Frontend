@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
+import { logActivity } from '~/utils/activity-logs'
 import {
   facultyDisplayName,
   fetchTables,
@@ -194,6 +195,14 @@ export const useStudentDashboardStore = defineStore('student-dashboard', () => {
         { title: 'Attachment attached', detail: `Selected ${fileName}`, actor: auth.user?.name || student.name, status: 'Success' },
         { title: 'Submission recorded', detail: `Saved submission for ${assignment.title}`, actor: 'Turnly Worker', status: 'Success' },
       ],
+    })
+    void logActivity({
+      user: auth.user,
+      activity_type: 'USER_ACTION',
+      module: 'Assignments',
+      action: 'SUBMIT',
+      description: `Submitted ${assignment.title}${course ? ` in ${course.code}` : ''} (${fileName})`,
+      reference_id: String(assignment.id),
     })
   }
 

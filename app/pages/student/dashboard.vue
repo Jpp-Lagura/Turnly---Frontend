@@ -1,11 +1,27 @@
 <script setup>
+import { AlertCircle, RefreshCw } from 'lucide-vue-next'
 import { useStudentDashboardStore } from '~/stores/student-dashboard'
 
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const auth = useAuthStore()
 const dash = useStudentDashboardStore()
-await dash.fetchAll()
+const loadError = ref('')
+const retrying = ref(false)
+
+async function initDashboard(force = false) {
+  loadError.value = ''
+  if (force) retrying.value = true
+  try {
+    await dash.fetchAll(force)
+  } catch (err) {
+    loadError.value = err?.message || 'Unable to load your coursework right now. Check your connection and try again.'
+  } finally {
+    retrying.value = false
+  }
+}
+
+await initDashboard()
 
 const {
   rows, pending, submitted, graded, completed,
@@ -38,7 +54,7 @@ const submittingAssignment = ref(null)
 
 <template>
   <div class="page-wrap">
-    <main class="main">
+    <div class="main">
       <!-- WELCOME -->
       <div class="welcome-row">
         <div>
@@ -46,6 +62,17 @@ const submittingAssignment = ref(null)
           <p>{{ subtitle }}</p>
         </div>
         <div class="today-date">{{ today }}</div>
+      </div>
+
+      <div v-if="loadError" class="dash-error-banner" role="alert">
+        <div class="dash-error-copy">
+          <AlertCircle :size="16" aria-hidden="true" />
+          <span>{{ loadError }}</span>
+        </div>
+        <button type="button" class="btn-view" :disabled="retrying" @click="initDashboard(true)">
+          <RefreshCw :size="14" :class="{ 'is-spinning': retrying }" />
+          {{ retrying ? 'Retrying...' : 'Retry' }}
+        </button>
       </div>
 
       <!-- STATS -->
@@ -88,16 +115,16 @@ const submittingAssignment = ref(null)
           />
         </div>
       </div>
-    </main>
+    </div>
 
-    <StudentDashboardSubmitModal
+    <LazyStudentDashboardSubmitModal
       :assignment="submittingAssignment"
       :submit-fn="dash.submit"
       :store-error="dash.error"
       @close="submittingAssignment = null"
     />
 
-    <StudentDashboardDetailModal
+    <LazyStudentDashboardDetailModal
       :assignment="selected"
       @close="selected = null"
     />
@@ -105,3 +132,24 @@ const submittingAssignment = ref(null)
 </template>
 
 <style src="~/assets/css/student-dashboard.css"></style>
+<style scoped>
+.dash-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--color-danger, #b42318);
+  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-danger, #b42318);
+  font-size: 13px;
+}
+.dash-error-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+</style>

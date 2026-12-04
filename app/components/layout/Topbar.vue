@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Bell, Search, Menu } from 'lucide-vue-next'
 import NotificationModal from '~/components/layout/NotificationModal.vue'
 import { useSettingsStore } from '~/stores/settings'
@@ -16,17 +16,21 @@ const props = withDefaults(defineProps<{
   notificationCount?: number | null
   searchPlaceholder?: string
   showMenuButton?: boolean
+  menuOpen?: boolean
 }>(), {
   user: null,
   notificationCount: null,
   searchPlaceholder: 'Search courses, assignments...',
   showMenuButton: false,
+  menuOpen: false,
 })
 
 const emit = defineEmits<{ openMenu: [] }>()
 const notificationsOpen = ref(false)
+const notificationButton = ref<HTMLButtonElement | null>(null)
 const notificationsViewed = ref(false)
 const notificationAnchor = ref<HTMLElement | null>(null)
+const paletteOpen = ref(false)
 
 const auth = useAuthStore()
 const settings = useSettingsStore()
@@ -59,11 +63,15 @@ function toggleNotifications() {
   notificationsOpen.value = !notificationsOpen.value
 }
 
+function closeNotifications() {
+  notificationsOpen.value = false
+  nextTick(() => notificationButton.value?.focus())
+}
+
 function closeNotificationsOnOutsideClick(event: PointerEvent) {
   if (!notificationsOpen.value) return
   const anchor = notificationAnchor.value
   if (!anchor) return
-  // Check composedPath first so clicking a button that unmounts itself (e.g. "Try again") stays inside the panel.
   const path = typeof event.composedPath === 'function' ? event.composedPath() : []
   if (path.includes(anchor)) return
   if (!(event.target instanceof Node) || !anchor.contains(event.target)) {
@@ -71,32 +79,55 @@ function closeNotificationsOnOutsideClick(event: PointerEvent) {
   }
 }
 
-onMounted(() => document.addEventListener('pointerdown', closeNotificationsOnOutsideClick))
-onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificationsOnOutsideClick))
+function onGlobalKeydown(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    notificationsOpen.value = false
+    paletteOpen.value = !paletteOpen.value
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', closeNotificationsOnOutsideClick)
+  window.addEventListener('keydown', onGlobalKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeNotificationsOnOutsideClick)
+  window.removeEventListener('keydown', onGlobalKeydown)
+})
 </script>
 
 <template>
   <header class="topbar">
-    <!-- Hamburger – only visible on mobile, rendered by sidebar components -->
     <button
       v-if="showMenuButton"
       class="topbar-hamburger"
       type="button"
       aria-label="Open navigation menu"
+      :aria-expanded="menuOpen"
       @click="emit('openMenu')"
     >
       <Menu :size="22" />
     </button>
 
-    <label class="search-box">
+    <button
+      type="button"
+      class="search-box search-trigger"
+      aria-haspopup="dialog"
+      :aria-expanded="paletteOpen"
+      aria-label="Open workspace search (Command or Control K)"
+      @click="paletteOpen = true"
+    >
       <Search :size="16" aria-hidden="true" />
-      <input type="search" :placeholder="searchPlaceholder" />
-      <kbd>⌘ K</kbd>
-    </label>
+      <span class="search-placeholder">{{ searchPlaceholder }}</span>
+      <kbd aria-hidden="true">⌘ K</kbd>
+    </button>
 
     <div class="topbar-right">
       <div ref="notificationAnchor" class="notification-anchor">
         <button
+          ref="notificationButton"
           class="icon-btn"
           type="button"
           :aria-label="notificationLabel"
@@ -110,13 +141,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
           <span v-else-if="effectiveNotificationCount > 0" class="notif-count">{{ effectiveNotificationCount }}</span>
         </button>
         <Transition name="turnly-pop">
-          <NotificationModal v-if="notificationsOpen" @close="notificationsOpen = false" />
+          <NotificationModal v-if="notificationsOpen" @close="closeNotifications" />
         </Transition>
       </div>
 
       <div class="user-chip">
         <div class="avatar">
-          <img v-if="avatar" :src="avatar" :alt="name" />
+          <img v-if="avatar" :src="avatar" :alt="name" width="32" height="32" />
           <template v-else>{{ initials }}</template>
         </div>
         <div class="user-info">
@@ -125,10 +156,27 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
         </div>
       </div>
     </div>
+
+    <LazyCommonCommandPalette :open="paletteOpen" @close="paletteOpen = false" />
   </header>
 </template>
 
 <style scoped>
+.search-trigger {
+  text-align: left;
+  font-family: inherit;
+}
+
+.search-placeholder {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-text-muted, #556075);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .avatar {
   overflow: hidden;
 }
@@ -158,6 +206,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
   font-size: 9px;
   line-height: 12px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 :root[data-theme="dark"] .notif-count {
@@ -168,17 +217,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeNotificat
 
 @media (max-width: 520px) {
   .avatar {
-  overflow: hidden;
-}
-
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.notification-anchor {
+    overflow: hidden;
+  }
+  .notification-anchor {
     position: static;
   }
 }

@@ -8,12 +8,30 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   srcDir: 'app/',
 
+  app: {
+    head: {
+      htmlAttrs: {
+        lang: 'en',
+      },
+      title: 'Turnly',
+      titleTemplate: '%s · Turnly',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        {
+          name: 'description',
+          content: 'Turnly keeps students, instructors, and administrators in sync across coursework submissions, rubric grading, and academic analytics.',
+        },
+      ],
+    },
+  },
+
   modules: [
     '@nuxt/icon',      // usually just the package name, no /module
     '@pinia/nuxt',
   ],
 
   css: [
+    '~/assets/css/tokens.css',         // Design system custom properties & WCAG focus rules
     '~/assets/css/tailwind.css',       // Tailwind CSS v4 utilities & theme tokens
     '~/assets/css/sidebar-layout.css', // color variables
     '~/assets/css/main.css',           // resets + base typography

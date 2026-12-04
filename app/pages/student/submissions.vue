@@ -175,7 +175,7 @@ const banner = computed(() => store.needsRevision[0])
       {{ store.summary.revision }} needs revision. Your original files and submission
       timestamps are always saved.
     </p>
-    <p class="foot-brand">SubmitHub · Fall 2026 · All times shown in Eastern Time</p>
+    <p class="foot-brand">Turnly · Fall 2026 · All times shown in local workspace time</p>
 
     <StudentSubmissionsModals />
   </div>

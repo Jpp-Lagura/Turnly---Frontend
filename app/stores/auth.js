@@ -2,6 +2,8 @@
 import { apiFetch } from '~/utils/api'
 import { nextAutoId } from '~/utils/db'
 import { capitalizeRole, recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 
 /**
  * @typedef {object} AuthUser
@@ -82,6 +84,18 @@ export const useAuthStore = defineStore('auth', () => {
           },
         ],
       })
+      void logAudit({
+        actor_id: emailMatch?.id ?? null,
+        actor_username: emailMatch?.name || emailLower || 'Unknown visitor',
+        actor_role: emailMatch?.role || 'Unauthenticated',
+        event_category: 'AUTHENTICATION',
+        action: 'LOGIN_FAILED',
+        target_type: 'AUTH_SESSION',
+        target_id: emailLower || 'unknown',
+        old_values: null,
+        new_values: { identifier: emailLower || 'empty', reason: 'Invalid email or password' },
+        status: 'FAILURE',
+      })
       throw new Error('Invalid username/email or password.')
     }
 
@@ -141,6 +155,15 @@ export const useAuthStore = defineStore('auth', () => {
           status: 'Success',
         },
       ],
+    })
+
+    void logActivity({
+      user: safeUser,
+      activity_type: 'AUTH',
+      module: 'Authentication',
+      action: 'LOGIN',
+      description: `Signed in to ${capitalizeRole(account.role)} workspace`,
+      reference_id: homeFor(account.role),
     })
 
     return safeUser
@@ -235,6 +258,32 @@ export const useAuthStore = defineStore('auth', () => {
       ],
     })
 
+    const signupCorr = createCorrelationId()
+    void logActivity({
+      user: safeUser,
+      activity_type: 'USER_ACTION',
+      module: 'Authentication',
+      action: 'CREATE',
+      description: `Registered and signed in as ${capitalizeRole(createdUser.role)}`,
+      reference_id: String(createdUser.id),
+    })
+    void logAudit({
+      actor: safeUser,
+      event_category: 'USER_MANAGEMENT',
+      action: 'USER_CREATED',
+      target_type: 'USER',
+      target_id: String(createdUser.id),
+      old_values: null,
+      new_values: {
+        name: createdUser.name,
+        email: createdUser.email,
+        role: createdUser.role,
+        status: createdUser.status,
+      },
+      status: 'SUCCESS',
+      correlation_id: signupCorr,
+    })
+
     return safeUser
   }
 
@@ -262,6 +311,15 @@ export const useAuthStore = defineStore('auth', () => {
         description: `Signed out of ${current.role || 'workspace'} session`,
         status: 'Success',
       }).catch(() => {})
+
+      void logActivity({
+        user: current,
+        activity_type: 'AUTH',
+        module: 'Authentication',
+        action: 'LOGOUT',
+        description: `Signed out of ${capitalizeRole(current.role)} session`,
+        reference_id: '/auth',
+      })
     }
   }
 

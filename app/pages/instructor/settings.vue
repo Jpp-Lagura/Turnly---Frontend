@@ -97,7 +97,7 @@ onBeforeRouteLeave((to) => {
     <header class="st-head">
       <div>
         <h1 class="st-title">Settings</h1>
-        <p class="st-sub">Make SubmitHub work for you. Manage your profile and workspace preferences.</p>
+        <p class="st-sub">Make Turnly work for you. Manage your profile and workspace preferences.</p>
       </div>
       <div class="st-semester">
         <label for="st-sem">Semester</label>
@@ -173,7 +173,7 @@ onBeforeRouteLeave((to) => {
       <div>
         <strong>Your workspace, your way</strong>
         <small :class="{ 'is-dirty': store.isDirty }">
-          {{ store.isDirty ? 'You have unsaved changes.' : 'Changes apply to your SubmitHub account.' }}
+          {{ store.isDirty ? 'You have unsaved changes.' : 'Changes apply to your Turnly account.' }}
         </small>
       </div>
       <div class="st-actions-btns">
@@ -182,7 +182,7 @@ onBeforeRouteLeave((to) => {
       </div>
     </div>
 
-    <footer class="st-foot">SubmitHub · Fall 2026 · All times shown in Eastern Time</footer>
+    <footer class="st-foot">Turnly · Fall 2026 · All times shown in local workspace time</footer>
 
     <Transition name="st-toast">
       <div v-if="toast" class="st-toast" role="status">{{ toast }}</div>

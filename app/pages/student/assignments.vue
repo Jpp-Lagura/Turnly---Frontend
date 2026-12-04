@@ -137,7 +137,7 @@ const banner = computed(() => {
   const parts = [`${plural(store.notSubmitted.length, 'assignment')} not yet submitted.`]
   const rev = store.needsRevision.map((a) => a.title)
   if (rev.length) parts.push(`${rev.join(', ')} also ${rev.length === 1 ? 'needs' : 'need'} revision.`)
-  parts.push('All deadlines are at 11:59 PM Eastern Time.')
+  parts.push('All deadlines are at 11:59 PM local workspace time.')
   return parts.join(' ')
 })
 </script>
@@ -302,7 +302,7 @@ const banner = computed(() => {
 
     <input ref="fileInput" type="file" hidden accept=".pdf,.docx,.zip" @change="onFile" />
 
-    <footer class="asg-foot">SubmitHub · {{ semester }} · All times shown in Eastern Time</footer>
+    <footer class="asg-foot">Turnly · {{ semester }} · All times shown in local workspace time</footer>
   </div>
 </template>
 

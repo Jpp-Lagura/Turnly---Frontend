@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 import {
   fetchTables,
   formatCourseBanner,
@@ -29,7 +31,7 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
     course: { id: null, code: '', title: '', term: '', section: '', students: 0 },
     assignments: [],
     students: [],
-    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    footer: 'Turnly · Fall 2026 · All times shown in local workspace time',
     entries: [],
     assignmentId: null,
     tab: 'needs-review', // 'needs-review' | 'graded' | 'missing' | 'all'
@@ -265,6 +267,14 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         status: 'Pending',
         course: this.course ? `${this.course.code} · ${this.course.title}` : null,
       })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Submissions',
+        action: 'UPDATE',
+        description: `Saved draft score (${check.total}) for ${draftName} on ${this.assignment?.title || 'assignment'}`,
+        reference_id: String(e.submissionId || e.id),
+      })
       delete this.inputs[id]
       this.flash('Draft saved')
     },
@@ -275,6 +285,8 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
       const i = queue.findIndex((r) => String(r.id) === String(id))
       const e = this.entries.find((x) => String(x.id) === String(id))
       if (!e) return
+      const prevStatus = e.status
+      const prevScore = e.score ?? null
       const assign = this.assignments.find((a) => String(a.id) === String(e.assignmentId))
       const cleanRows = rubricRows.map((r) => ({
         criterionId: r.criterionId,
@@ -300,6 +312,7 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
         void syncSubmissionFeedback(apiFetch, { submissionId: e.submissionId, facultyId: this.facultyId, comment: feedback })
       }
       const auth = useAuthStore()
+      const corrId = createCorrelationId()
       void recordTransaction({
         type: 'Grade',
         actor: auth.user?.name || 'Instructor',
@@ -313,6 +326,31 @@ export const useInstructorSubmissionsStore = defineStore('instructor-submissions
           { title: 'Rubric evaluated', detail: `Scored ${check.total} / ${assign?.points ?? 100} for ${name}`, actor: auth.user?.name || 'Instructor', status: 'Success' },
           { title: 'Grade released', detail: `Published in ${this.course?.code || 'course'}`, actor: 'Turnly Gradebook', status: 'Success' },
         ],
+      })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Submissions',
+        action: 'UPDATE',
+        description: `Published grade (${check.total}) for ${name} on ${this.assignment?.title || 'assignment'}`,
+        reference_id: corrId,
+      })
+      void logAudit({
+        actor: auth.user,
+        event_category: 'ACADEMIC_RECORD',
+        action: 'GRADE_PUBLISHED',
+        target_type: 'SUBMISSION',
+        target_id: String(e.submissionId || e.id),
+        old_values: { status: prevStatus, score: prevScore },
+        new_values: {
+          status: 'graded',
+          score: check.total,
+          student: name,
+          assignment: this.assignment?.title || '',
+          course: this.course?.code || '',
+        },
+        status: 'SUCCESS',
+        correlation_id: corrId,
       })
       delete this.inputs[id]
       this.selectedId = i < 0 ? id : (queue[i + 1] ?? queue[i - 1])?.id ?? id

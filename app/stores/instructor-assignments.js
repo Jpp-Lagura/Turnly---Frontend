@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 import {
   fetchTables,
   formatCourseBanner,
@@ -36,7 +38,7 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
     course: { id: null, students: 0 },
     assignments: [],
     submissions: [],
-    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    footer: 'Turnly · Fall 2026 · All times shown in local workspace time',
     tab: 'all', // 'all' | 'published' | 'draft'
     sort: 'due',
     sortOpen: false,
@@ -240,6 +242,13 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
           attachments: [],
         },
       }).catch(() => {})
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Assignments',
+        action: 'CREATE',
+        description: `${publish ? 'Published' : 'Saved draft'} assignment "${title}"`,
+        reference_id: id,
+      })
       this.closeModal()
       this.flash(publish ? 'Assignment published' : 'Draft saved')
       return { ok: true }
@@ -268,6 +277,13 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
         method: 'PATCH',
         body: { title, description, dueDate: form.dueAt, maxPoints: points, rubric },
       }).catch(() => {})
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Assignments',
+        action: 'UPDATE',
+        description: `Updated assignment "${title}"`,
+        reference_id: String(target.id),
+      })
       this.closeModal()
       this.flash('Changes saved')
       return { ok: true }
@@ -280,6 +296,13 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
         method: 'PATCH',
         body: { status: a.status },
       }).catch(() => {})
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Assignments',
+        action: 'UPDATE',
+        description: a.status === 'published' ? `Published assignment "${a.title}"` : `Moved assignment "${a.title}" to drafts`,
+        reference_id: String(a.id),
+      })
       this.closeModal()
       this.flash(a.status === 'published' ? 'Assignment published' : 'Moved to drafts')
     },
@@ -327,6 +350,8 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
       const check = evaluateRubricEntry(rubricRows)
       if (!check.valid) return this.flash(check.error)
 
+      const prevStatus = s.status
+      const prevScore = s.score ?? null
       const wasGraded = s.status === 'graded'
       const cleanRows = rubricRows.map((r) => ({
         criterionId: r.criterionId,
@@ -350,6 +375,7 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
       void syncSubmissionFeedback(apiFetch, { submissionId: s.id, facultyId: this.facultyId, comment: feedback })
 
       const auth = useAuthStore()
+      const corrId = createCorrelationId()
       void recordTransaction({
         type: 'Grade',
         actor: auth.user?.name || 'Instructor',
@@ -359,6 +385,25 @@ export const useInstructorAssignmentsStore = defineStore('instructor-assignments
         description: `Published grade (${check.total}/${maxPts}) for ${s.name}${assign ? ` on ${assign.title}` : ''}`,
         status: 'Success',
         course: this.course ? `${this.course.code} · ${this.course.title}` : null,
+      })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Assignments',
+        action: 'UPDATE',
+        description: `Published grade (${check.total}/${maxPts}) for ${s.name}${assign ? ` on ${assign.title}` : ''}`,
+        reference_id: corrId,
+      })
+      void logAudit({
+        actor: auth.user,
+        event_category: 'ACADEMIC_RECORD',
+        action: 'GRADE_PUBLISHED',
+        target_type: 'SUBMISSION',
+        target_id: String(s.id),
+        old_values: { status: prevStatus, score: prevScore },
+        new_values: { status: 'graded', score: check.total, student: s.name, assignment: assign?.title || '' },
+        status: 'SUCCESS',
+        correlation_id: corrId,
       })
       this.flash(`${s.name}'s grade published`)
     },

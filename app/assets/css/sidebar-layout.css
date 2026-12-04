@@ -19,6 +19,7 @@
 
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font-body);
   background: var(--page);
   color: var(--text);
@@ -27,26 +28,28 @@
 
 /* SIDEBAR */
 .side {
-  width: 280px;
+  width: var(--sidebar-width, 248px);
   flex-shrink: 0;
-  padding: 20px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
   background: var(--white);
   border-right: 1px solid var(--line);
   box-sizing: border-box;
-  transition: background-color 0.3s ease;
+  transition: background-color 0.25s ease;
 }
 
 /* BRAND */
 .brand {
-  display: block;
-  margin-bottom: 40px;
+  display: inline-block;
+  margin-bottom: 28px;
   font-family: var(--font-head);
-  font-size: 20px;
+  font-size: 19px;
   color: var(--ink);
   font-weight: 800;
   letter-spacing: -0.02em;
   text-decoration: none;
-  transition: color 0.5s ease, transform 0.5s ease;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
 .brand:hover {
@@ -57,32 +60,33 @@
 /* NAVIGATION */
 .side nav {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .side nav a,
 .side nav .logout-link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
-  padding: 12px 16px;
+  min-height: 40px;
+  padding: 10px 14px;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
 
   transition:
-    background-color 0.5s ease,
-    color 0.5s ease,
-    transform 0.25s ease,
-    box-shadow 0.3s ease;
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.18s ease,
+    box-shadow 0.2s ease;
 }
 
 /* ICON SIZING */
@@ -128,10 +132,64 @@
   flex: 1;
   min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   background: var(--page);
   color: var(--text);
-  animation: contentFadeIn 0.45s ease both;
+  animation: contentFadeIn 0.3s ease both;
+}
+.main:focus {
+  outline: none;
+}
+
+/* SIDEBAR PROFILE FOOTER */
+.side-profile {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.side-profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #eef0f7;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.side-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.side-profile-meta {
+  min-width: 0;
+}
+.side-profile strong,
+.side-profile small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-profile strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.side-profile small {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .main h1,
@@ -160,6 +218,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   scrollbar-width: none;        /* Firefox */
   -ms-overflow-style: none;     /* IE/Edge */
@@ -197,8 +256,8 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: transparent;
@@ -226,14 +285,15 @@
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 90;
-    width: min(280px, 82vw);
-    height: 100%;          /* full viewport height */
+    width: min(268px, 84vw);
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
-    padding: 16px 20px;
+    padding: 16px 18px calc(16px + env(safe-area-inset-bottom, 0px));
     border-right: 1px solid var(--line);
     border-bottom: none;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 12px 0 30px rgba(15, 23, 42, 0.12);
+    transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+    box-shadow: 12px 0 30px rgba(15, 23, 42, 0.14);
     overflow-y: auto;
     /* reset sticky from desktop */
     top: 0;
@@ -257,8 +317,8 @@
 
   /* Close (×) button inside the drawer */
   .mobile-menu-close {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--white);

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
+import { logActivity } from '~/utils/activity-logs'
 import { useAuthStore } from '~/stores/auth'
 import {
   facultyDisplayName,
@@ -205,6 +206,14 @@ export const useAssignmentsStore = defineStore('assignments', () => {
         { title: 'Attachment attached', detail: `Selected ${fileName}`, actor: auth.user?.name || student.name, status: 'Success' },
         { title: 'Submission recorded', detail: `Recorded with status ${nextStatus}`, actor: 'Turnly Worker', status: 'Success' },
       ],
+    })
+    void logActivity({
+      user: auth.user,
+      activity_type: 'USER_ACTION',
+      module: 'Assignments',
+      action: 'SUBMIT',
+      description: `Submitted ${assignment?.title || 'assignment'}${courseRec ? ` in ${courseRec.code}` : ''} (${fileName})`,
+      reference_id: String(id),
     })
     return true
   }

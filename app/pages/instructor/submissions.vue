@@ -92,14 +92,21 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
     <InstructorStatsGrid :stats="stats" />
 
     <nav class="tl-tabs tl-flat" aria-label="Submission status">
-      <button v-for="[key, label] in tabs" :key="key" :class="{ 'tl-on': tab === key }" @click="store.setTab(key)">{{ label }} ({{ counts[key] }})</button>
+      <button
+        v-for="[key, label] in tabs"
+        :key="key"
+        type="button"
+        :class="{ 'tl-on': tab === key }"
+        :aria-pressed="tab === key"
+        @click="store.setTab(key)"
+      >{{ label }} ({{ counts[key] }})</button>
     </nav>
 
     <section class="tl-card tl-queue">
       <div class="tl-queue-head">
         <div>
           <h2>{{ assignment.title }} · Review queue</h2>
-          <p class="tl-sub">{{ rows.length }} {{ rows.length === 1 ? 'submission' : 'submissions' }} · Oldest first · All times in Eastern Time</p>
+          <p class="tl-sub">{{ rows.length }} {{ rows.length === 1 ? 'submission' : 'submissions' }} · Oldest first · All times in local workspace time</p>
         </div>
         <div class="tl-queue-tools">
           <label class="tl-submission-search">
@@ -152,7 +159,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
     <footer class="tl-footer">{{ footer }}</footer>
 
-    <InstructorSubmissionsModals
+    <LazyInstructorSubmissionsModals
       v-model:rubric-rows="rubricRows"
       v-model:feedback="feedback"
       :modal="modal"
@@ -164,7 +171,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       @open-pdf="openPdf"
     />
 
-    <CommonPdfViewerModal
+    <LazyCommonPdfViewerModal
       :open="pdfOpen"
       :file-name="pdfTarget?.file"
       :student-name="pdfTarget?.name"

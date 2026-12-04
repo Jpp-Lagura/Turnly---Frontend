@@ -32,6 +32,80 @@ export function detectDeviceLabel() {
   return `${browser} · ${os}`
 }
 
+export function detectRoutePath() {
+  if (typeof window === 'undefined') return ''
+  return window.location?.pathname || ''
+}
+
+/**
+ * Resolves a human-readable "where" location for an audit or activity record,
+ * working for both newly recorded events and older records without a stored route.
+ */
+export function resolveEventLocation(tx = {}) {
+  const route = String(tx.route || '').trim()
+  const course = String(tx.course || '').trim()
+  const explicit = String(tx.location || '').trim()
+
+  if (explicit) {
+    return {
+      area: explicit,
+      route: route || inferRouteFromRecord(tx),
+      context: course,
+    }
+  }
+
+  const inferredRoute = route || inferRouteFromRecord(tx)
+  const area = labelForRoute(inferredRoute, tx.type)
+  return {
+    area,
+    route: inferredRoute,
+    context: course,
+  }
+}
+
+function inferRouteFromRecord(tx = {}) {
+  const type = String(tx.type || '').toLowerCase()
+  const role = String(tx.actorRole || '').toLowerCase()
+  if (type.includes('sign-in') || type.includes('sign-out')) return '/auth'
+  if (type.includes('user management')) return '/admin/users'
+  if (type.includes('setting')) {
+    if (role === 'admin') return '/admin/settings'
+    if (role === 'instructor') return '/instructor/settings'
+    return '/student/settings'
+  }
+  if (type.includes('enrollment')) return '/instructor/mycourses'
+  if (type.includes('grade')) return '/instructor/submissions'
+  if (type.includes('submission')) return '/student/assignments'
+  if (role === 'admin') return '/admin/dashboard'
+  if (role === 'instructor') return '/instructor/dashboard'
+  if (role === 'student') return '/student/dashboard'
+  return '/'
+}
+
+function labelForRoute(route, type = '') {
+  const path = String(route || '').toLowerCase()
+  if (path.startsWith('/auth')) return 'Authentication Portal'
+  if (path.startsWith('/admin/users')) return 'Admin · User Management'
+  if (path.startsWith('/admin/transactions')) return 'Admin · Activity Logs'
+  if (path.startsWith('/admin/auditlogs')) return 'Admin · Audit Logs'
+  if (path.startsWith('/admin/reports')) return 'Admin · Reports & Analytics'
+  if (path.startsWith('/admin/settings')) return 'Admin · Settings'
+  if (path.startsWith('/admin')) return 'Admin Workspace'
+  if (path.startsWith('/instructor/submissions')) return 'Instructor · Submissions'
+  if (path.startsWith('/instructor/gradebook')) return 'Instructor · GradeBook'
+  if (path.startsWith('/instructor/mycourses')) return 'Instructor · My Courses'
+  if (path.startsWith('/instructor/assignments')) return 'Instructor · Assignments'
+  if (path.startsWith('/instructor/settings')) return 'Instructor · Settings'
+  if (path.startsWith('/instructor')) return 'Instructor Workspace'
+  if (path.startsWith('/student/assignments')) return 'Student · Assignments'
+  if (path.startsWith('/student/submissions')) return 'Student · Submissions'
+  if (path.startsWith('/student/courses')) return 'Student · Courses'
+  if (path.startsWith('/student/grades')) return 'Student · Grades'
+  if (path.startsWith('/student/settings')) return 'Student · Settings'
+  if (path.startsWith('/student')) return 'Student Workspace'
+  return type ? `${type} Module` : 'Turnly Workspace'
+}
+
 /**
  * Persists a dynamic audit/activity transaction record to `/api/transactions`.
  * Errors are swallowed so logging never blocks the primary user flow.
@@ -45,6 +119,8 @@ export async function recordTransaction({
   description = '',
   status = 'Success',
   course = null,
+  route = '',
+  location = '',
   device = '',
   ip = '127.0.0.1',
   timeline = [],
@@ -52,6 +128,8 @@ export async function recordTransaction({
   const now = Date.now()
   const nowIso = new Date(now).toISOString()
   const resolvedActor = actor || 'System'
+  const resolvedRoute = route || detectRoutePath() || inferRouteFromRecord({ type, actorRole })
+  const resolvedLocation = location || labelForRoute(resolvedRoute, type)
   const steps = Array.isArray(timeline) && timeline.length
     ? timeline.map((step, idx) => ({
         id: step.id || `ev-${idx + 1}`,
@@ -84,6 +162,8 @@ export async function recordTransaction({
     activityCount: steps.length,
     status,
     course,
+    route: resolvedRoute,
+    location: resolvedLocation,
     device: device || detectDeviceLabel(),
     ip,
     timeline: steps,

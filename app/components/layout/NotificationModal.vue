@@ -305,7 +305,7 @@ function mapAdminTransactionKind(typeValue: string): { kind: NotificationKind; t
   }
   if (lower.includes('user')) return { kind: 'announcement', to: '/admin/users' }
   if (lower.includes('setting')) return { kind: 'announcement', to: '/admin/settings' }
-  return { kind: 'announcement', to: '/admin/transactions' }
+  return { kind: 'announcement', to: '/admin/auditlogs' }
 }
 
 async function loadAdminNotifications() {

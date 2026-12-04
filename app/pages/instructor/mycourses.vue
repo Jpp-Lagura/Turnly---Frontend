@@ -21,7 +21,7 @@ const status = {
   reviewed: ['Reviewed', 'tl-pill-green'],
   'not-submitted': ['Not submitted', 'tl-pill-dark']
 }
-const footer = 'SubmitHub · Fall 2026 · All times shown in Eastern Time'
+const footer = 'Turnly · Fall 2026 · All times shown in local workspace time'
 
 useEscapeKey(() => store.closeModal())
 </script>
@@ -47,14 +47,14 @@ useEscapeKey(() => store.closeModal())
       <!-- left: courses -->
       <div class="tl-col">
         <article
-          v-for="c in visibleCourses" :key="c.id" class="tl-card tl-side tl-course" tabindex="0"
+          v-for="c in visibleCourses" :key="c.id" class="tl-card tl-side tl-course"
           :class="{ 'tl-selected': c.id === selectedCourseId && visibleCourses.length > 1 }"
-          @click="store.selectCourse(c.id)" @keydown.enter="store.selectCourse(c.id)"
         >
           <span class="tl-course-icon"><BookOpen :size="14" /></span>
           <h3>{{ c.title }}</h3>
           <p class="tl-meta">{{ c.code }} · {{ c.term }} · {{ c.section }}</p>
           <p class="tl-teal">{{ c.students }} students · {{ c.publishedAssignments }} published assignments</p>
+          <button class="tl-link" type="button" @click="store.selectCourse(c.id)">View course</button>
           <button class="tl-link" @click.stop="store.openModal('manage-course', c.id)">Manage course →</button>
         </article>
         <p v-if="!visibleCourses.length" class="tl-card tl-side tl-empty">

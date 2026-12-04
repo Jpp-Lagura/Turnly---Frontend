@@ -3,6 +3,8 @@ import { apiFetch } from '~/utils/api'
 import { fetchTables } from '~/utils/db'
 import { formatDate, formatTime } from '~/utils/datetime'
 import { capitalizeRole, recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { computeAuditDiff, logAudit } from '~/utils/audit-logs'
 
 const clone = (v) => JSON.parse(JSON.stringify(v))
 const KEY = (id) => `submithub:settings:${id}`
@@ -246,11 +248,33 @@ export const useSettingsStore = defineStore('settings', {
     async save() {
       if (!this.isValid) return false
       const auth = useAuthStore()
+      const previousFlat = {
+        displayName: this.saved.profile?.displayName || '',
+        email: this.saved.profile?.email || '',
+        semester: this.saved.workspace?.semester || '',
+        theme: this.saved.appearance?.theme || 'light',
+        timezone: this.saved.appearance?.timezone || '',
+        dateFormat: this.saved.appearance?.dateFormat || '',
+        timeFormat: this.saved.appearance?.timeFormat || '',
+        delivery: this.saved.notifications?.delivery || 'in-app',
+      }
       const next = clone(this.draft)
       next.profile.firstName = next.profile.firstName.trim()
       next.profile.lastName = next.profile.lastName.trim()
       next.profile.email = next.profile.email.trim()
       next.profile.displayName = next.profile.displayName.trim() || `${next.profile.firstName} ${next.profile.lastName}`
+      const nextFlat = {
+        displayName: next.profile.displayName,
+        email: next.profile.email,
+        semester: next.workspace?.semester || '',
+        theme: next.appearance?.theme || 'light',
+        timezone: next.appearance?.timezone || '',
+        dateFormat: next.appearance?.dateFormat || '',
+        timeFormat: next.appearance?.timeFormat || '',
+        delivery: next.notifications?.delivery || 'in-app',
+      }
+      const diff = computeAuditDiff(previousFlat, nextFlat)
+
       this.saved = next
       this.draft = clone(next)
       this.savedAt = new Date().toISOString()
@@ -261,11 +285,11 @@ export const useSettingsStore = defineStore('settings', {
         name: next.profile.displayName,
         email: next.profile.email || auth.user?.email,
       })
-      await this.syncSettingsToServer(next)
+      await this.syncSettingsToServer(next, diff)
       return true
     },
 
-    async syncSettingsToServer(next) {
+    async syncSettingsToServer(next, diff = null) {
       const auth = useAuthStore()
       const uid = auth.user?.id ?? this.userId
       const payload = {
@@ -301,6 +325,7 @@ export const useSettingsStore = defineStore('settings', {
           }).catch(() => {})
         }
 
+        const corrId = createCorrelationId()
         void recordTransaction({
           type: 'Settings',
           actor: next.profile.displayName || auth.user?.name || 'User',
@@ -310,6 +335,35 @@ export const useSettingsStore = defineStore('settings', {
           description: `Updated ${String(this.account.role || 'account').toLowerCase()} settings`,
           status: 'Success',
         }).catch(() => {})
+
+        void logActivity({
+          user: auth.user,
+          user_id: uid,
+          username: next.profile.displayName || auth.user?.name || 'User',
+          user_role: auth.user?.role || this.account.role,
+          activity_type: 'USER_ACTION',
+          module: 'Settings',
+          action: 'UPDATE',
+          description: `Updated ${String(this.account.role || 'account').toLowerCase()} settings`,
+          reference_id: corrId,
+        })
+
+        if (diff?.hasChanges) {
+          void logAudit({
+            actor: auth.user,
+            actor_id: uid,
+            actor_username: next.profile.displayName || auth.user?.name || 'User',
+            actor_role: auth.user?.role || this.account.role,
+            event_category: 'SYSTEM_SETTINGS',
+            action: 'SETTINGS_UPDATED',
+            target_type: 'SETTINGS',
+            target_id: `user-${uid}`,
+            old_values: diff.old_values,
+            new_values: diff.new_values,
+            status: 'SUCCESS',
+            correlation_id: corrId,
+          })
+        }
       } catch {
         /* localStorage persistence remains active even if API is offline */
       }
@@ -322,6 +376,7 @@ export const useSettingsStore = defineStore('settings', {
 
     /* Theme: applies immediately across the app and persists across pages. */
     setTheme(theme) {
+      const prevTheme = this.saved.appearance.theme
       this.draft.appearance.theme = theme
       this.saved.appearance.theme = theme
       this.applyTheme(theme)
@@ -331,6 +386,30 @@ export const useSettingsStore = defineStore('settings', {
           method: 'PATCH',
           body: { appearance: this.saved.appearance },
         }).catch(() => {})
+      }
+      if (prevTheme !== theme) {
+        const auth = useAuthStore()
+        const uid = auth.user?.id ?? this.userId
+        const corrId = createCorrelationId()
+        void logActivity({
+          user: auth.user,
+          activity_type: 'USER_ACTION',
+          module: 'Settings',
+          action: 'UPDATE',
+          description: `Switched interface theme from ${prevTheme} to ${theme}`,
+          reference_id: corrId,
+        })
+        void logAudit({
+          actor: auth.user,
+          event_category: 'SYSTEM_SETTINGS',
+          action: 'SETTINGS_UPDATED',
+          target_type: 'SETTINGS',
+          target_id: `user-${uid}`,
+          old_values: { theme: prevTheme },
+          new_values: { theme },
+          status: 'SUCCESS',
+          correlation_id: corrId,
+        })
       }
     },
 
@@ -392,9 +471,23 @@ export const useSettingsStore = defineStore('settings', {
           return { ok: false, error: 'User account not found.' }
         }
         if (userRecord.password !== current) {
+          void logAudit({
+            actor: auth.user,
+            actor_id: userRecord.id,
+            actor_username: userRecord.name || auth.user?.name || 'User',
+            actor_role: userRecord.role || auth.user?.role,
+            event_category: 'AUTHENTICATION',
+            action: 'PASSWORD_CHANGE_FAILED',
+            target_type: 'USER',
+            target_id: String(userRecord.id),
+            old_values: null,
+            new_values: { reason: 'Current password verification failed' },
+            status: 'FAILURE',
+          })
           return { ok: false, error: 'Current password is incorrect.' }
         }
 
+        const prevChangedAt = this.account.passwordChangedAt ?? null
         await apiFetch(`users/${userRecord.id}`, {
           method: 'PATCH',
           body: { password: next },
@@ -417,6 +510,7 @@ export const useSettingsStore = defineStore('settings', {
           }).catch(() => {})
         }
 
+        const corrId = createCorrelationId()
         void recordTransaction({
           type: 'Settings',
           actor: userRecord.name || auth.user?.name || 'User',
@@ -430,6 +524,31 @@ export const useSettingsStore = defineStore('settings', {
             { title: 'Password updated', detail: 'Saved new password to user account', actor: userRecord.name || 'User', status: 'Success' },
           ],
         })
+        void logActivity({
+          user: auth.user,
+          user_id: userRecord.id,
+          username: userRecord.name || auth.user?.name || 'User',
+          user_role: userRecord.role || auth.user?.role,
+          activity_type: 'USER_ACTION',
+          module: 'Security',
+          action: 'UPDATE',
+          description: 'Updated account password',
+          reference_id: corrId,
+        })
+        void logAudit({
+          actor: auth.user,
+          actor_id: userRecord.id,
+          actor_username: userRecord.name || auth.user?.name || 'User',
+          actor_role: userRecord.role || auth.user?.role,
+          event_category: 'AUTHENTICATION',
+          action: 'PASSWORD_CHANGED',
+          target_type: 'USER',
+          target_id: String(userRecord.id),
+          old_values: { passwordChangedAt: prevChangedAt },
+          new_values: { passwordChangedAt: changedAt },
+          status: 'SUCCESS',
+          correlation_id: corrId,
+        })
 
         return { ok: true }
       } catch {
@@ -440,14 +559,58 @@ export const useSettingsStore = defineStore('settings', {
     async enableTwoFactor(code) {
       if (!/^\d{6}$/.test(code)) return { ok: false, error: 'Enter the 6-digit code.' }
       await wait(500)
+      const prev = Boolean(this.account.twoFactor)
       this.account.twoFactor = true
       this.persist()
+      const auth = useAuthStore()
+      const corrId = createCorrelationId()
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Security',
+        action: 'UPDATE',
+        description: 'Enabled two-factor authentication',
+        reference_id: corrId,
+      })
+      void logAudit({
+        actor: auth.user,
+        event_category: 'ACCESS_CONTROL',
+        action: 'TWO_FACTOR_UPDATED',
+        target_type: 'USER',
+        target_id: String(auth.user?.id ?? this.userId),
+        old_values: { twoFactorEnabled: prev },
+        new_values: { twoFactorEnabled: true },
+        status: 'SUCCESS',
+        correlation_id: corrId,
+      })
       return { ok: true }
     },
 
     disableTwoFactor() {
+      const prev = Boolean(this.account.twoFactor)
       this.account.twoFactor = false
       this.persist()
+      const auth = useAuthStore()
+      const corrId = createCorrelationId()
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Security',
+        action: 'UPDATE',
+        description: 'Disabled two-factor authentication',
+        reference_id: corrId,
+      })
+      void logAudit({
+        actor: auth.user,
+        event_category: 'ACCESS_CONTROL',
+        action: 'TWO_FACTOR_UPDATED',
+        target_type: 'USER',
+        target_id: String(auth.user?.id ?? this.userId),
+        old_values: { twoFactorEnabled: prev },
+        new_values: { twoFactorEnabled: false },
+        status: 'SUCCESS',
+        correlation_id: corrId,
+      })
     },
 
     signOutSession(id) {

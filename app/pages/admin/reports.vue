@@ -17,6 +17,8 @@ import {
 import { fetchTables } from '~/utils/db'
 import { downloadBlob, toCsv } from '~/utils/download'
 import { capitalizeRole, recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 
 definePageMeta({
   middleware: 'auth',
@@ -78,8 +80,6 @@ async function loadReports(withAnim = false) {
   } catch (err) {
     error.value = err?.message || 'Unable to load reports and analytics.'
   } finally {
-    const wait = Math.max(0, 420 - (Date.now() - start))
-    if (wait) await new Promise((r) => setTimeout(r, wait))
     loading.value = false
     refreshing.value = false
   }
@@ -177,6 +177,7 @@ function exportReport(targetTab = activeTab.value) {
   downloadBlob(toCsv([dataset.headers, ...dataset.rows]), dataset.filename, 'text/csv;charset=utf-8')
   showToast(`Exported ${dataset.rows.length} row${dataset.rows.length === 1 ? '' : 's'} to CSV`)
 
+  const corrId = createCorrelationId()
   void recordTransaction({
     type: 'Settings',
     actor: auth.user?.name || 'Admin',
@@ -185,6 +186,29 @@ function exportReport(targetTab = activeTab.value) {
     userId: auth.user?.id ?? null,
     description: `Exported ${dataset.filename} (${dataset.rows.length} rows)`,
     status: 'Success',
+  })
+  void logActivity({
+    user: auth.user,
+    activity_type: 'REPORT',
+    module: 'Reports & Analytics',
+    action: 'EXPORT',
+    description: `Generated and exported ${dataset.filename} (${dataset.rows.length} rows)`,
+    reference_id: dataset.filename,
+  })
+  void logAudit({
+    actor: auth.user,
+    event_category: 'DATA_EXPORT',
+    action: 'DATA_EXPORTED',
+    target_type: 'REPORT',
+    target_id: dataset.filename,
+    old_values: null,
+    new_values: {
+      filename: dataset.filename,
+      dataset: targetTab,
+      rowCount: dataset.rows.length,
+    },
+    status: 'SUCCESS',
+    correlation_id: corrId,
   })
 }
 </script>

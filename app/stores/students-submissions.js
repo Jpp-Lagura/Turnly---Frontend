@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { downloadBlob } from '~/utils/download'
+import { logActivity } from '~/utils/activity-logs'
 import {
   facultyDisplayName,
   fetchTables,
@@ -220,6 +221,13 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   function download(item) {
     downloadBlob(`Placeholder for ${item.file}`, item.file)
     notify(`Downloading ${item.file}`)
+    void logActivity({
+      activity_type: 'FILE_DOWNLOAD',
+      module: 'Submissions',
+      action: 'DOWNLOAD',
+      description: `Downloaded submission file ${item.file}`,
+      reference_id: item.file || String(item.id || ''),
+    })
   }
 
   watch([query, course, status, dateRangeId, newestFirst], () => { page.value = 1 })

@@ -62,6 +62,6 @@ const emit = defineEmits(['set-theme'])
         </div>
       </div>
     </div>
-    <p class="st-hint">Assignment deadlines use Eastern Time across your workspace.</p>
+    <p class="st-hint">Assignment deadlines follow your selected workspace timezone.</p>
   </section>
 </template>

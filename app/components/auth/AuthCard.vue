@@ -30,6 +30,7 @@ const signup = reactive({
 const errors = ref({})
 const serverError = ref('')
 const loading = ref(false)
+const errorSummaryRef = ref(null)
 
 const isLogin = computed(() => mode.value === 'login')
 
@@ -46,6 +47,32 @@ const lead = computed(() => {
     ? 'Join your courses and start submitting.'
     : 'Set up your courses and start grading.'
 })
+
+const errorSummaryList = computed(() => {
+  const fieldMap = isLogin.value
+    ? { email: 'l-email', password: 'l-pw' }
+    : {
+        name: 's-name',
+        studentId: 's-id',
+        department: 's-dept',
+        email: 's-email',
+        password: 's-pw',
+        terms: 'terms'
+      }
+
+  return Object.entries(errors.value)
+    .filter(([, msgs]) => Array.isArray(msgs) && msgs.length > 0)
+    .map(([key, msgs]) => ({
+      key,
+      message: msgs[0],
+      targetId: fieldMap[key] || ''
+    }))
+})
+
+function focusField(targetId) {
+  if (!targetId) return
+  document.getElementById(targetId)?.focus()
+}
 
 function resetFeedback() {
   errors.value = {}
@@ -96,7 +123,15 @@ function validate() {
 async function submit() {
   resetFeedback()
 
-  if (!validate()) return
+  if (!validate()) {
+    await nextTick()
+    if (errorSummaryRef.value) {
+      errorSummaryRef.value.focus()
+    } else {
+      document.querySelector('[aria-invalid="true"]')?.focus()
+    }
+    return
+  }
 
   loading.value = true
 
@@ -120,6 +155,8 @@ async function submit() {
     await navigateTo(auth.homeFor(authenticatedUser.role))
   } catch (error) {
     serverError.value = error?.message || 'Something went wrong. Please try again.'
+    await nextTick()
+    errorSummaryRef.value?.focus()
   } finally {
     loading.value = false
   }
@@ -131,9 +168,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="auth">
+  <main id="main-content" class="auth" tabindex="-1">
     <NuxtLink class="brand" to="/" aria-label="Turnly home">
-      <span class="brand-mark">
+      <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
         </svg>
@@ -156,6 +193,7 @@ onMounted(() => {
           class="tab"
           role="tab"
           type="button"
+          aria-controls="panel"
           :aria-selected="mode === 'login'"
           :tabindex="mode === 'login' ? 0 : -1"
           @click="setMode('login')"
@@ -168,6 +206,7 @@ onMounted(() => {
           class="tab"
           role="tab"
           type="button"
+          aria-controls="panel"
           :aria-selected="mode === 'signup'"
           :tabindex="mode === 'signup' ? 0 : -1"
           @click="setMode('signup')"
@@ -187,9 +226,32 @@ onMounted(() => {
 
       <div id="panel" role="tabpanel" :aria-labelledby="`tab-${mode}`">
         <Transition name="turnly-fade">
-          <p v-if="serverError" class="form-error" role="alert">
-            {{ serverError }}
-          </p>
+          <div
+            v-if="serverError || errorSummaryList.length"
+            ref="errorSummaryRef"
+            class="form-error-summary"
+            role="alert"
+            tabindex="-1"
+          >
+            <p v-if="serverError" class="form-error-title">{{ serverError }}</p>
+            <template v-else>
+              <p class="form-error-title">
+                Please fix {{ errorSummaryList.length === 1 ? '1 issue' : `${errorSummaryList.length} issues` }} below:
+              </p>
+              <ul class="form-error-list">
+                <li v-for="item in errorSummaryList" :key="item.key">
+                  <a
+                    v-if="item.targetId"
+                    :href="`#${item.targetId}`"
+                    @click.prevent="focusField(item.targetId)"
+                  >
+                    {{ item.message }}
+                  </a>
+                  <span v-else>{{ item.message }}</span>
+                </li>
+              </ul>
+            </template>
+          </div>
         </Transition>
 
         <Transition name="turnly-fade" mode="out-in">
@@ -226,12 +288,37 @@ onMounted(() => {
 <style src="~/assets/css/auth.css"></style>
 
 <style scoped>
-.form-error {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #fef2f2;
-  color: #b42318;
-  font-size: 14px;
+.form-error-summary {
+  margin: 18px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  background: var(--color-danger-soft, #fef2f2);
+  color: var(--color-danger, #b91c1c);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.form-error-summary:focus-visible {
+  outline: 2px solid var(--color-danger, #b91c1c);
+  outline-offset: 2px;
+}
+
+.form-error-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.form-error-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+
+.form-error-list a {
+  color: inherit;
+  text-decoration: underline;
+  font-weight: 600;
 }
 </style>

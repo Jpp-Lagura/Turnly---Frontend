@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { apiFetch } from '~/utils/api'
 import { recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { logAudit } from '~/utils/audit-logs'
 import {
   fetchTables,
   filterInstructorCourses,
@@ -21,7 +23,7 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     assignments: [],
     students: [],
     studentDirectory: [],
-    footer: 'SubmitHub · Fall 2026 · All times shown in Eastern Time',
+    footer: 'Turnly · Fall 2026 · All times shown in local workspace time',
     tab: 'active', // 'active' | 'archived'
     search: '',
     selectedCourseId: null,
@@ -259,12 +261,20 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
           archived: false,
         },
       }).catch(() => {})
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Courses',
+        action: 'CREATE',
+        description: `Created course ${code} · ${title}`,
+        reference_id: String(id),
+      })
       return true
     },
     toggleArchive(id) {
       const c = this.courses.find((x) => String(x.id) === String(id))
       if (!c) return
-      c.archived = !c.archived
+      const prevArchived = Boolean(c.archived)
+      c.archived = !prevArchived
       this.keepSelectionVisible()
       this.closeModal()
       this.flash(c.archived ? `${c.code} archived` : `${c.code} restored`)
@@ -272,6 +282,24 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
         method: 'PATCH',
         body: { archived: c.archived },
       }).catch(() => {})
+      const corrId = createCorrelationId()
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Courses',
+        action: 'UPDATE',
+        description: c.archived ? `Archived course ${c.code}` : `Restored course ${c.code}`,
+        reference_id: String(c.id),
+      })
+      void logAudit({
+        event_category: 'ACADEMIC_RECORD',
+        action: c.archived ? 'COURSE_ARCHIVED' : 'COURSE_RESTORED',
+        target_type: 'COURSE',
+        target_id: String(c.id),
+        old_values: { code: c.code, archived: prevArchived },
+        new_values: { code: c.code, archived: c.archived },
+        status: 'SUCCESS',
+        correlation_id: corrId,
+      })
     },
 
     addStudent(input) {
@@ -359,6 +387,14 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
         status: 'Success',
         course: `${this.selectedCourse.code} · ${this.selectedCourse.title}`,
       })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'Courses',
+        action: 'CREATE',
+        description: `Enrolled ${name} in ${this.selectedCourse.code}`,
+        reference_id: String(this.selectedCourse.id),
+      })
 
       this.flash(`${name} added`)
       return true
@@ -367,10 +403,30 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
       const i = this.students.findIndex((x) => String(x.id) === String(id))
       if (i < 0) return
       const [gone] = this.students.splice(i, 1)
+      const courseCode = this.selectedCourse?.code || ''
+      const courseId = this.selectedCourse?.id ?? gone.courseId
       if (this.selectedCourse) this.selectedCourse.students = Math.max(0, this.selectedCourse.students - 1)
       if (gone.enrollmentId) {
         void apiFetch(`enrollments/${gone.enrollmentId}`, { method: 'DELETE' }).catch(() => {})
       }
+      const corrId = createCorrelationId()
+      void logActivity({
+        activity_type: 'USER_ACTION',
+        module: 'Courses',
+        action: 'DELETE',
+        description: `Removed ${gone.name} from ${courseCode || 'course'} roster`,
+        reference_id: String(courseId || gone.studentId),
+      })
+      void logAudit({
+        event_category: 'ACADEMIC_RECORD',
+        action: 'ENROLLMENT_REMOVED',
+        target_type: 'ENROLLMENT',
+        target_id: String(gone.enrollmentId || gone.id),
+        old_values: { studentId: gone.studentId, studentName: gone.name, courseCode },
+        new_values: null,
+        status: 'SUCCESS',
+        correlation_id: corrId,
+      })
       this.flash(`${gone.name} removed`)
     },
     markReviewed(id, score) {

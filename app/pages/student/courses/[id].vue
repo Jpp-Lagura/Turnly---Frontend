@@ -147,7 +147,7 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
       </NuxtLink>
     </section>
 
-    <footer class="cd-foot">SubmitHub · {{ store.semester || 'Fall 2026' }} · All times shown in Eastern Time</footer>
+    <footer class="cd-foot">Turnly · {{ store.semester || 'Fall 2026' }} · All times shown in local workspace time</footer>
   </div>
 </template>
 
@@ -500,64 +500,64 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
   color: #64748b;
 }
 
-:global(:root[data-theme="dark"]) .cd-page {
+:root[data-theme="dark"] .cd-page {
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cd-back,
-:global(:root[data-theme="dark"]) .cd-card,
-:global(:root[data-theme="dark"]) .cd-assign-item,
-:global(:root[data-theme="dark"]) .cd-btn {
+:root[data-theme="dark"] .cd-back,
+:root[data-theme="dark"] .cd-card,
+:root[data-theme="dark"] .cd-assign-item,
+:root[data-theme="dark"] .cd-btn {
   background: #151b28;
   border-color: #262e40;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cd-back:hover,
-:global(:root[data-theme="dark"]) .cd-assign-item:hover,
-:global(:root[data-theme="dark"]) .cd-btn:hover {
+:root[data-theme="dark"] .cd-back:hover,
+:root[data-theme="dark"] .cd-assign-item:hover,
+:root[data-theme="dark"] .cd-btn:hover {
   background: #1c2332;
 }
-:global(:root[data-theme="dark"]) .cd-btn-dark {
+:root[data-theme="dark"] .cd-btn-dark {
   background: #f1f3f9;
   border-color: #f1f3f9;
   color: #0d111a;
 }
-:global(:root[data-theme="dark"]) .cd-hero {
+:root[data-theme="dark"] .cd-hero {
   background: #1c2332;
   border-color: #262e40;
 }
-:global(:root[data-theme="dark"]) .cd-code-pill,
-:global(:root[data-theme="dark"]) .cd-status-pill {
+:root[data-theme="dark"] .cd-code-pill,
+:root[data-theme="dark"] .cd-status-pill {
   background: #151b28;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cd-meta-pill,
-:global(:root[data-theme="dark"]) .cd-desc,
-:global(:root[data-theme="dark"]) .cd-quick-stats,
-:global(:root[data-theme="dark"]) .cd-body-text,
-:global(:root[data-theme="dark"]) .cd-assign-desc,
-:global(:root[data-theme="dark"]) .cd-assign-meta,
-:global(:root[data-theme="dark"]) .cd-muted,
-:global(:root[data-theme="dark"]) .cd-hint,
-:global(:root[data-theme="dark"]) .cd-dl dt,
-:global(:root[data-theme="dark"]) .cd-foot {
+:root[data-theme="dark"] .cd-meta-pill,
+:root[data-theme="dark"] .cd-desc,
+:root[data-theme="dark"] .cd-quick-stats,
+:root[data-theme="dark"] .cd-body-text,
+:root[data-theme="dark"] .cd-assign-desc,
+:root[data-theme="dark"] .cd-assign-meta,
+:root[data-theme="dark"] .cd-muted,
+:root[data-theme="dark"] .cd-hint,
+:root[data-theme="dark"] .cd-dl dt,
+:root[data-theme="dark"] .cd-foot {
   color: #94a3b8;
 }
-:global(:root[data-theme="dark"]) .cd-dl dd {
+:root[data-theme="dark"] .cd-dl dd {
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cd-outcomes li {
+:root[data-theme="dark"] .cd-outcomes li {
   background: #1c2332;
   border-color: #262e40;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .cd-co-badge {
+:root[data-theme="dark"] .cd-co-badge {
   background: #232b45;
   color: #aab4ff;
 }
-:global(:root[data-theme="dark"]) .cd-bar {
+:root[data-theme="dark"] .cd-bar {
   background: #262e40;
 }
-:global(:root[data-theme="dark"]) .cd-bar-fill {
+:root[data-theme="dark"] .cd-bar-fill {
   background: #f1f3f9;
 }
 

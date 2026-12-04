@@ -237,40 +237,40 @@ onBeforeUnmount(() => {
 .modal-enter-from, .modal-leave-to { opacity: 0; }
 .modal-enter-from .modal, .modal-leave-to .modal { transform: translateY(10px) scale(.98); }
 
-:global(:root[data-theme="dark"]) .modal {
+:root[data-theme="dark"] .modal {
   background: #151b28;
   border-color: #262e40;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .modal h4,
-:global(:root[data-theme="dark"]) .muted,
-:global(:root[data-theme="dark"]) .modal dt,
-:global(:root[data-theme="dark"]) .modal-close {
+:root[data-theme="dark"] .modal h4,
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .modal dt,
+:root[data-theme="dark"] .modal-close {
   color: #8f9bb3;
 }
-:global(:root[data-theme="dark"]) .modal-actions .btn {
+:root[data-theme="dark"] .modal-actions .btn {
   background: #1c2332;
   border-color: #2a3347;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .modal-actions .btn:hover {
+:root[data-theme="dark"] .modal-actions .btn:hover {
   background: #252e42;
 }
-:global(:root[data-theme="dark"]) .comment {
+:root[data-theme="dark"] .comment {
   background: #1c2332;
   color: #b4bccd;
 }
-:global(:root[data-theme="dark"]) .comment.warn {
+:root[data-theme="dark"] .comment.warn {
   background: rgba(183, 121, 31, 0.18);
   color: #fcd34d;
 }
-:global(:root[data-theme="dark"]) .rubric .bar {
+:root[data-theme="dark"] .rubric .bar {
   background: #262e40;
 }
-:global(:root[data-theme="dark"]) .rubric .total {
+:root[data-theme="dark"] .rubric .total {
   border-top-color: #262e40;
 }
-:global(:root[data-theme="dark"]) .co-tag {
+:root[data-theme="dark"] .co-tag {
   background: #232b45;
   color: #aab4ff;
 }

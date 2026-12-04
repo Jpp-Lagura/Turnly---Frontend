@@ -20,7 +20,6 @@ const refreshing = ref(false)
 
 async function refreshDashboard(withAnim = false) {
   if (withAnim) refreshing.value = true
-  const start = Date.now()
   try {
     const [uRes, tRes] = await Promise.all([
       apiFetch('users').catch(() => []),
@@ -30,17 +29,12 @@ async function refreshDashboard(withAnim = false) {
     if (Array.isArray(tRes)) transactionsList.value = tRes
   } finally {
     if (withAnim) {
-      const wait = Math.max(0, 460 - (Date.now() - start))
-      if (wait) await new Promise((r) => setTimeout(r, wait))
       refreshing.value = false
     }
   }
 }
 
 await refreshDashboard()
-onMounted(() => {
-  refreshDashboard()
-})
 
 const todayLabel = new Date().toLocaleDateString('en-US', {
   weekday: 'long',
@@ -149,7 +143,7 @@ const periodSubtitle = computed(() => PERIOD_SUBTITLES[period.value] ?? PERIOD_S
       :transactions="transactionsList"
     />
 
-    <footer class="admin-footer">Turnly · Administration · All times shown in Eastern Time</footer>
+    <footer class="admin-footer">Turnly · Administration · All times shown in local workspace time</footer>
   </div>
 </template>
 

@@ -1,7 +1,8 @@
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { Download, FileText, X } from 'lucide-vue-next'
 import { buildSubmissionPdfBlob } from '~/utils/pdf'
+import { useFocusTrap } from '~/composables/useFocusTrap'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -16,6 +17,15 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
+
+const modalRef = ref(null)
+const closeBtnRef = ref(null)
+const isOpen = computed(() => Boolean(props.open))
+
+useFocusTrap(modalRef, isOpen, {
+  initialFocus: closeBtnRef,
+  onClose: () => emit('close')
+})
 
 const pdfUrl = ref('')
 
@@ -63,7 +73,7 @@ function downloadFile() {
 <template>
   <Transition name="turnly-modal">
     <div v-if="open" class="tl-overlay tl-pdf-overlay" @click.self="emit('close')">
-    <div class="tl-modal tl-pdf-modal" role="dialog" aria-modal="true" :aria-label="`Preview ${fileName}`">
+    <div ref="modalRef" class="tl-modal tl-pdf-modal" role="dialog" aria-modal="true" :aria-label="`Preview ${fileName}`">
       <div class="tl-pdf-head">
         <div class="tl-pdf-title">
           <span class="tl-pdf-ic"><FileText :size="16" /></span>
@@ -80,7 +90,7 @@ function downloadFile() {
           <button type="button" class="tl-btn tl-btn-sm" @click="downloadFile">
             <Download :size="13" /> Download
           </button>
-          <button type="button" class="tl-icon-btn" aria-label="Close PDF viewer" @click="emit('close')">
+          <button ref="closeBtnRef" type="button" class="tl-icon-btn" aria-label="Close PDF viewer" @click="emit('close')">
             <X :size="18" />
           </button>
         </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   LayoutGrid,
   ClipboardList,
@@ -11,6 +12,8 @@ import {
   X,
 } from 'lucide-vue-next'
 import { STUDENT_NAV_ITEMS } from '~/constants/navigation'
+import { useSettingsStore } from '~/stores/settings'
+import { initialsOf } from '~/utils/db'
 
 const ICONS: Record<string, unknown> = {
   LayoutGrid,
@@ -23,16 +26,46 @@ const ICONS: Record<string, unknown> = {
 }
 
 const auth = useAuthStore()
+const settings = useSettingsStore()
 const menuOpen = ref(false)
 const route = useRoute()
+const navigationRef = ref<HTMLElement | null>(null)
+let previousOverflow = ''
+
+const displayName = computed(() =>
+  String(auth.user?.name || settings.saved.profile.displayName || 'Student').trim()
+)
+const initials = computed(() => initialsOf(displayName.value))
+const avatar = computed(() =>
+  String(settings.userId) === String(auth.user?.id) ? settings.saved.profile.avatar : null
+)
 
 watch(() => route.fullPath, () => {
-  menuOpen.value = false
+  closeMenu()
 })
 
 function closeMenu() {
+  if (!menuOpen.value) return
   menuOpen.value = false
+  nextTick(() => document.querySelector<HTMLButtonElement>('.topbar-hamburger')?.focus())
 }
+
+watch(menuOpen, async (open) => {
+  if (import.meta.client) document.body.style.overflow = open ? 'hidden' : previousOverflow
+  if (open) {
+    await nextTick()
+    navigationRef.value?.querySelector<HTMLButtonElement>('.mobile-menu-close')?.focus()
+  }
+})
+
+onMounted(() => {
+  previousOverflow = document.body.style.overflow
+  void settings.load()
+})
+
+onBeforeUnmount(() => {
+  if (import.meta.client) document.body.style.overflow = previousOverflow
+})
 
 useEscapeKey(closeMenu)
 
@@ -44,7 +77,8 @@ async function logout() {
 
 <template>
   <div class="shell">
-    <!-- Backdrop (mobile) -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
     <div
       v-if="menuOpen"
       class="sidebar-backdrop"
@@ -52,15 +86,21 @@ async function logout() {
       @click="closeMenu"
     />
 
-    <!-- Sidebar -->
-    <aside id="student-navigation" class="side" :class="{ 'is-open': menuOpen }">
+    <aside
+      id="student-navigation"
+      ref="navigationRef"
+      class="side"
+      :class="{ 'is-open': menuOpen }"
+      :aria-label="menuOpen ? 'Mobile student navigation' : undefined"
+    >
       <div class="side-header">
-        <strong class="brand">Turnly</strong>
+        <NuxtLink to="/student/dashboard" class="brand">Turnly</NuxtLink>
         <button class="mobile-menu-close" type="button" aria-label="Close navigation menu" @click="closeMenu">
           <X :size="20" />
         </button>
       </div>
-      <nav @click="closeMenu">
+
+      <nav aria-label="Student workspace" @click="closeMenu">
         <NuxtLink
           v-for="item in STUDENT_NAV_ITEMS"
           :key="item.to"
@@ -72,14 +112,25 @@ async function logout() {
           <span>{{ item.label }}</span>
         </NuxtLink>
         <button class="logout-link" type="button" @click="logout">
-          <ArrowBigLeft :size="18" /> <span>Logout</span>
+          <ArrowBigLeft :size="18" />
+          <span>Logout</span>
         </button>
       </nav>
+
+      <div class="side-profile">
+        <div class="side-profile-avatar">
+          <img v-if="avatar" :src="avatar" :alt="displayName" width="32" height="32" />
+          <template v-else>{{ initials }}</template>
+        </div>
+        <div class="side-profile-meta">
+          <strong>{{ displayName }}</strong>
+          <small>Student</small>
+        </div>
+      </div>
     </aside>
 
-    <!-- Main area -->
-    <main class="main">
-      <LayoutTopbar :show-menu-button="true" @open-menu="menuOpen = true" />
+    <main id="main-content" class="main" tabindex="-1">
+      <LayoutTopbar :show-menu-button="true" :menu-open="menuOpen" @open-menu="menuOpen = true" />
       <slot />
     </main>
   </div>

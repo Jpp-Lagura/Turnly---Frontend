@@ -113,20 +113,20 @@ function dueText(iso) {
 .status-sub.danger-text { color: #e5484d; }
 .state-msg { margin: 0 0 16px; font-size: 13.5px; color: #64748b; }
 
-:global(:root[data-theme="dark"]) .date-badge {
+:root[data-theme="dark"] .date-badge {
   background: #232b45;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .date-badge.st-overdue {
+:root[data-theme="dark"] .date-badge.st-overdue {
   background: rgba(229, 72, 77, 0.18);
   color: #ff6b70;
 }
-:global(:root[data-theme="dark"]) .badge.st-pending {
+:root[data-theme="dark"] .badge.st-pending {
   background: #232b45;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .status-sub,
-:global(:root[data-theme="dark"]) .state-msg {
+:root[data-theme="dark"] .status-sub,
+:root[data-theme="dark"] .state-msg {
   color: #8f9bb3;
 }
 </style>

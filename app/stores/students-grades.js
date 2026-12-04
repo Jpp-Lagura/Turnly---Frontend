@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { downloadBlob, toCsv } from '~/utils/download'
+import { logActivity } from '~/utils/activity-logs'
 import { useAuthStore } from '~/stores/auth'
 import {
   facultyDisplayName,
@@ -302,11 +303,19 @@ export const useGradesStore = defineStore('grades', {
       this.courseRows.forEach((r) =>
         rows.push([this.student?.name ?? '', r.name, r.code, r.gradedCount, r.total, r.avg ?? '', r.letter ?? ''])
       )
+      const filename = `grade-report-${this.semester.replace(/\s+/g, '-').toLowerCase()}.csv`
       downloadBlob(
         toCsv(rows),
-        `grade-report-${this.semester.replace(/\s+/g, '-').toLowerCase()}.csv`,
+        filename,
         'text/csv;charset=utf-8'
       )
+      void logActivity({
+        activity_type: 'FILE_DOWNLOAD',
+        module: 'Grades',
+        action: 'DOWNLOAD',
+        description: `Downloaded ${this.semester} grade report CSV`,
+        reference_id: filename,
+      })
     },
   },
 })

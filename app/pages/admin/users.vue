@@ -5,6 +5,8 @@ import { apiFetch } from '~/utils/api'
 import { isValidEmail } from '~/utils/auth-schemas'
 import { nextAutoId } from '~/utils/db'
 import { recordTransaction } from '~/utils/transactions'
+import { createCorrelationId, logActivity } from '~/utils/activity-logs'
+import { computeAuditDiff, logAudit } from '~/utils/audit-logs'
 
 definePageMeta({
   middleware: 'auth',
@@ -73,8 +75,6 @@ async function loadUsers(withAnim = false) {
     showToast('Unable to load users from server')
   } finally {
     if (withAnim) {
-      const wait = Math.max(0, 460 - (Date.now() - start))
-      if (wait) await new Promise((r) => setTimeout(r, wait))
       refreshing.value = false
     }
   }
@@ -234,6 +234,7 @@ async function saveUser() {
         }).catch(() => {})
       }
       const auth = useAuthStore()
+      const corrId = createCorrelationId()
       void recordTransaction({
         type: 'User management',
         actor: auth.user?.name || 'Admin',
@@ -243,16 +244,58 @@ async function saveUser() {
         description: `Created ${form.value.role.toLowerCase()} account for ${name}`,
         status: 'Success',
       })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'User Management',
+        action: 'CREATE',
+        description: `Created ${form.value.role.toLowerCase()} account for ${name}`,
+        reference_id: String(created.id),
+      })
+      void logAudit({
+        actor: auth.user,
+        event_category: 'USER_MANAGEMENT',
+        action: 'USER_CREATED',
+        target_type: 'USER',
+        target_id: String(created.id),
+        old_values: null,
+        new_values: {
+          name: payload.name,
+          email: payload.email,
+          role: payload.role,
+          status: payload.status,
+          studentId: payload.studentId,
+          department: payload.department,
+        },
+        status: 'SUCCESS',
+        correlation_id: corrId,
+      })
       showToast(`${name} added`)
     } else if (modalMode.value === 'edit' && editingId.value != null) {
+      const idx = users.value.findIndex((u) => String(u.id) === String(editingId.value))
+      const previousUser = idx !== -1 ? users.value[idx] : null
+      const beforeSnapshot = previousUser
+        ? {
+            name: previousUser.name,
+            email: previousUser.email,
+            role: String(previousUser.role || '').toLowerCase(),
+            status: previousUser.status,
+            studentId: previousUser.studentId || null,
+            department: previousUser.department || null,
+          }
+        : {}
+
       const updated = await apiFetch(`users/${editingId.value}`, {
         method: 'PATCH',
         body: payload,
       }).catch(() => payload)
-      const idx = users.value.findIndex((u) => String(u.id) === String(editingId.value))
       if (idx !== -1) {
         users.value[idx] = mapApiUser({ ...users.value[idx], ...updated, id: editingId.value }, idx)
       }
+
+      const diff = computeAuditDiff(beforeSnapshot, payload)
+      const roleChanged = Boolean(diff.old_values && Object.prototype.hasOwnProperty.call(diff.old_values, 'role'))
+      const corrId = createCorrelationId()
       const auth = useAuthStore()
       void recordTransaction({
         type: 'User management',
@@ -263,6 +306,29 @@ async function saveUser() {
         description: `Updated user account details for ${name}`,
         status: 'Success',
       })
+      void logActivity({
+        user: auth.user,
+        activity_type: 'USER_ACTION',
+        module: 'User Management',
+        action: 'UPDATE',
+        description: roleChanged
+          ? `Updated role for ${name} to ${form.value.role}`
+          : `Updated user account details for ${name}`,
+        reference_id: String(editingId.value),
+      })
+      if (diff.hasChanges) {
+        void logAudit({
+          actor: auth.user,
+          event_category: roleChanged ? 'ACCESS_CONTROL' : 'USER_MANAGEMENT',
+          action: roleChanged ? 'ROLE_UPDATED' : 'USER_UPDATED',
+          target_type: 'USER',
+          target_id: String(editingId.value),
+          old_values: diff.old_values,
+          new_values: diff.new_values,
+          status: 'SUCCESS',
+          correlation_id: corrId,
+        })
+      }
       showToast(`Updated ${name}`)
     }
     closeModal()
@@ -272,6 +338,7 @@ async function saveUser() {
 }
 
 async function toggleStatus(user) {
+  const prevStatus = user.status
   const nextStatus = user.status === 'Active' ? 'Inactive' : 'Active'
   openMenuId.value = null
   user.status = nextStatus
@@ -280,6 +347,7 @@ async function toggleStatus(user) {
     body: { status: nextStatus },
   }).catch(() => {})
   const auth = useAuthStore()
+  const corrId = createCorrelationId()
   void recordTransaction({
     type: 'User management',
     actor: auth.user?.name || 'Admin',
@@ -288,6 +356,25 @@ async function toggleStatus(user) {
     userId: auth.user?.id ?? null,
     description: `Marked ${user.name} as ${nextStatus}`,
     status: 'Success',
+  })
+  void logActivity({
+    user: auth.user,
+    activity_type: 'USER_ACTION',
+    module: 'User Management',
+    action: 'UPDATE',
+    description: `Changed account status for ${user.name} to ${nextStatus}`,
+    reference_id: String(user.id),
+  })
+  void logAudit({
+    actor: auth.user,
+    event_category: 'ACCESS_CONTROL',
+    action: 'STATUS_UPDATED',
+    target_type: 'USER',
+    target_id: String(user.id),
+    old_values: { status: prevStatus },
+    new_values: { status: nextStatus },
+    status: 'SUCCESS',
+    correlation_id: corrId,
   })
   showToast(`${user.name} is now ${nextStatus.toLowerCase()}`)
 }
@@ -304,6 +391,7 @@ async function removeUser(user) {
   users.value = users.value.filter((item) => String(item.id) !== String(user.id))
   await apiFetch(`users/${user.id}`, { method: 'DELETE' }).catch(() => {})
   const auth = useAuthStore()
+  const corrId = createCorrelationId()
   void recordTransaction({
     type: 'User management',
     actor: auth.user?.name || 'Admin',
@@ -312,6 +400,32 @@ async function removeUser(user) {
     userId: auth.user?.id ?? null,
     description: `Deleted user account ${user.name}`,
     status: 'Warning',
+  })
+  void logActivity({
+    user: auth.user,
+    activity_type: 'USER_ACTION',
+    module: 'User Management',
+    action: 'DELETE',
+    description: `Deleted user account ${user.name}`,
+    reference_id: String(user.id),
+  })
+  void logAudit({
+    actor: auth.user,
+    event_category: 'USER_MANAGEMENT',
+    action: 'USER_DELETED',
+    target_type: 'USER',
+    target_id: String(user.id),
+    old_values: {
+      name: user.name,
+      email: user.email,
+      role: String(user.role || '').toLowerCase(),
+      status: user.status,
+      studentId: user.studentId || null,
+      department: user.department || null,
+    },
+    new_values: null,
+    status: 'SUCCESS',
+    correlation_id: corrId,
   })
   showToast(`Deleted ${user.name}`)
 }

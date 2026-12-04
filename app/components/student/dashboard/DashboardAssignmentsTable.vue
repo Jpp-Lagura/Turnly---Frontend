@@ -179,22 +179,22 @@ const statusClass = (status) =>
   pointer-events: none;
 }
 
-:global(:root[data-theme="dark"]) .filter-dropdown {
+:root[data-theme="dark"] .filter-dropdown {
   background: #1c2332;
   border-color: #262e40;
   color: #e8ecf4;
 }
 
-:global(:root[data-theme="dark"]) .filter-dropdown-chevron {
+:root[data-theme="dark"] .filter-dropdown-chevron {
   color: #8f9bb3;
 }
 
-:global(:root[data-theme="dark"]) .badge.st-pending {
+:root[data-theme="dark"] .badge.st-pending {
   background: #232b45;
   color: #e8ecf4;
 }
-:global(:root[data-theme="dark"]) .empty-cell,
-:global(:root[data-theme="dark"]) .table-footer {
+:root[data-theme="dark"] .empty-cell,
+:root[data-theme="dark"] .table-footer {
   color: #8f9bb3;
 }
 </style>
