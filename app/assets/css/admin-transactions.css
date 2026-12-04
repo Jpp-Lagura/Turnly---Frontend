@@ -266,7 +266,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tx-stat.tone-success .tx-stat-val { color: var(#0f172a, #0f172a); }
+.tx-stat.tone-success .tx-stat-val { color: var(--text-primary, #0f172a); }
 .tx-stat-foot {
   display: flex;
   justify-content: space-between;
@@ -460,7 +460,7 @@
 }
 
 .tx-trend-bar.is-today {
-  background: var(#10b981);
+  background: #10b981;
 }
 
 .tx-trend-bar.is-selected {
