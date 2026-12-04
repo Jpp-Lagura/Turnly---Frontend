@@ -9,6 +9,8 @@ import {
 } from '../utils/jsonDb'
 
 export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+
   const rawPath = String(getRouterParam(event, 'path') || '').replace(/^\/+|\/+$/g, '')
   const segments = rawPath ? rawPath.split('/').filter(Boolean) : []
 

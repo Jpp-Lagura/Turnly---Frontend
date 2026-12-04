@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import seedDb from '../db.json'
 
@@ -7,6 +7,7 @@ type DbRecord = Record<string, any> & { id?: string | number }
 type DbShape = Record<string, DbRecord[] | unknown>
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype', '$schema'])
+const RESERVED_QUERY_KEYS = new Set(['_sort', '_order', '_limit'])
 
 let cache: DbShape | null = null
 let activePath: string | null = null
@@ -14,6 +15,18 @@ let writeQueue: Promise<void> = Promise.resolve()
 
 function cloneSeed(): DbShape {
   return JSON.parse(JSON.stringify(seedDb))
+}
+
+function backfillMissingCollections(target: DbShape): boolean {
+  let added = false
+  for (const [key, seedVal] of Object.entries(seedDb as DbShape)) {
+    if (FORBIDDEN_KEYS.has(key)) continue
+    if (Array.isArray(seedVal) && !Array.isArray(target[key])) {
+      target[key] = JSON.parse(JSON.stringify(seedVal))
+      added = true
+    }
+  }
+  return added
 }
 
 function resolveCandidatePaths() {
@@ -30,8 +43,11 @@ async function ensureDbLoaded(): Promise<DbShape> {
 
   try {
     const raw = await readFile(primaryPath, 'utf8')
-    cache = JSON.parse(raw)
-    return cache!
+    const parsed = JSON.parse(raw) as DbShape
+    const updated = backfillMissingCollections(parsed)
+    cache = parsed
+    if (updated) await persistDb()
+    return cache
   } catch {
     // Primary path missing (e.g. fresh Render Persistent Disk): try local seed file, then bundled JSON.
   }
@@ -39,9 +55,11 @@ async function ensureDbLoaded(): Promise<DbShape> {
   if (fallbackPath) {
     try {
       const raw = await readFile(fallbackPath, 'utf8')
-      cache = JSON.parse(raw)
+      const parsed = JSON.parse(raw) as DbShape
+      backfillMissingCollections(parsed)
+      cache = parsed
       await persistDb()
-      return cache!
+      return cache
     } catch {
       // Fall back to static bundled seed below.
     }
@@ -49,7 +67,7 @@ async function ensureDbLoaded(): Promise<DbShape> {
 
   cache = cloneSeed()
   await persistDb()
-  return cache!
+  return cache
 }
 
 function persistDb(): Promise<void> {
@@ -59,8 +77,11 @@ function persistDb(): Promise<void> {
 
   writeQueue = writeQueue.then(async () => {
     try {
-      await mkdir(path.dirname(target), { recursive: true })
-      await writeFile(target, snapshot, 'utf8')
+      const dir = path.dirname(target)
+      await mkdir(dir, { recursive: true })
+      const tmpTarget = `${target}.${process.pid}.${Date.now()}.tmp`
+      await writeFile(tmpTarget, snapshot, 'utf8')
+      await rename(tmpTarget, target)
     } catch {
       // Ephemeral or read-only containers keep state in memory without failing requests.
     }
@@ -76,7 +97,8 @@ export function isValidCollectionName(name: string) {
 export async function getDbSummary() {
   const db = await ensureDbLoaded()
   const collections = Object.keys(db).filter((k) => Array.isArray(db[k]))
-  return { collections, file: activePath }
+  const persistence = process.env.TURNLY_DB_FILE?.trim() ? 'disk' : 'ephemeral'
+  return { collections, file: activePath, persistence }
 }
 
 export async function listCollection(
@@ -87,14 +109,31 @@ export async function listCollection(
   const rows = db[collection]
   if (!Array.isArray(rows)) return null
 
-  const entries = Object.entries(query).filter(([k, v]) =>
-    !FORBIDDEN_KEYS.has(k) && v !== undefined && v !== ''
+  const entries = Object.entries(query).filter(
+    ([k, v]) => !FORBIDDEN_KEYS.has(k) && !RESERVED_QUERY_KEYS.has(k) && v !== undefined && v !== ''
   )
-  if (!entries.length) return rows
 
-  return rows.filter((row) =>
-    entries.every(([key, val]) => String(row?.[key] ?? '') === String(val))
-  )
+  let result = entries.length
+    ? rows.filter((row) => entries.every(([key, val]) => String(row?.[key] ?? '') === String(val)))
+    : [...rows]
+
+  const sortField = typeof query._sort === 'string' ? query._sort.trim() : ''
+  if (sortField && !FORBIDDEN_KEYS.has(sortField)) {
+    const desc = String(query._order || 'asc').toLowerCase() === 'desc'
+    result = [...result].sort((a, b) => {
+      const av = a?.[sortField] ?? ''
+      const bv = b?.[sortField] ?? ''
+      const cmp = String(av).localeCompare(String(bv), undefined, { numeric: true })
+      return desc ? -cmp : cmp
+    })
+  }
+
+  const limitNum = Number(query._limit)
+  if (Number.isFinite(limitNum) && limitNum > 0) {
+    result = result.slice(0, limitNum)
+  }
+
+  return result
 }
 
 export async function getCollectionItem(collection: string, id: string): Promise<DbRecord | null> {

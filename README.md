@@ -1,92 +1,75 @@
 # Turnly
 
-Turnly is a coursework coordination app that helps students and instructors manage assignments from publishing through submission and grading. It brings course work, deadlines, submission status, and feedback together in one place.
+Turnly is a full-workflow academic coursework platform that connects **Students**, **Instructors**, and **Administrators** across course management, assignment submissions, rubric grading, and platform observability.
 
-## Who it's for
+## Workspaces & Capabilities
 
-- **Students** who want to see their courses, track assignment deadlines, follow submission status, and review grades and instructor feedback.
-- **Instructors** who want to organize courses and assignments, review student work, and keep grading progress visible.
+### Student Workspace (`/student/*`)
+- **Dashboard & Deadlines**: Upcoming coursework, submission progress ring, and recent rubric feedback.
+- **Courses & Assignments**: Enrolled course syllabi, learning outcomes, and PDF/DOCX/ZIP submission uploads.
+- **Submissions, Grades & Calendar**: Submission history, rubric criterion breakdowns, and deadline calendar.
 
-## Key features
+### Instructor Workspace (`/instructor/*`)
+- **Assigned Courses (`/instructor/mycourses`)**: View courses assigned by Administration, copy enrollment codes, and manage section student rosters.
+- **Assignments & Rubrics**: Create, edit, and publish rubric-backed assignments mapped to course outcomes.
+- **Submissions & GradeBook**: Review student PDFs inline, score rubrics, save drafts, publish grades, and export CSV gradebooks.
 
-### Student workspace
+### Administrator Workspace (`/admin/*`)
+- **Dashboard & Reports**: Platform-wide KPIs, submission rates, and academic analytics.
+- **User Management (`/admin/users`)**: Create, edit, activate/deactivate, and manage student, instructor, and admin accounts.
+- **Course Management (`/admin/courses`)**: Create courses and assign or reassign sections to workspace instructors.
+- **Activity Logs (`/admin/transactions`)**: Track everyday user actions (`activity_logs`) with Table/Timeline views, `/` quick-search, filter chips, CSV export, and retention archiving.
+- **Audit Logs (`/admin/auditlogs`)**: Separate security and administrative audit trail (`audit_logs`) with before/after field diffs and CSV export.
 
-- Dashboard with a summary of coursework and upcoming deadlines.
-- Course and assignment views, including assignment statuses such as pending, overdue, submitted, and graded.
-- Submission history and status tracking.
-- Calendar for viewing coursework and due dates.
-- Grades, course performance summaries, and instructor feedback.
-- In-app notifications for assignments, submissions, grades, and feedback.
-- Profile, appearance, and account settings.
+## Demo Accounts
 
-### Instructor workspace
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Administrator** | `admin@gmail.com` | `admin123` |
+| **Instructor** | `instructor@turnly.com` | `instructor123` |
+| **Student** | `student@turnly.com` | `student123` |
 
-- Dashboard with published assignments and submissions that need review.
-- Create, edit, publish, and manage assignments.
-- Submission review queue with grading and feedback tools.
-- Submission status filters and CSV export.
-- Course, calendar, gradebook, and account settings views.
+## Run Locally
 
-## Run locally
-
-Turnly uses Nuxt for the web app and JSON Server as a local mock REST API.
-
-Requirements: Node.js and npm.
+Requirements: Node.js `>=22.22.3` (or Node `24+`) and `npm`.
 
 ```bash
 npm install
 npm run dev:all
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The `dev:all` command starts Nuxt and JSON Server together. The API listens on port `3001` and is proxied through the Nuxt app at `/api`.
+Open `http://localhost:3000`. `npm run dev:all` runs Nuxt (`:3000`) alongside `json-server` (`:3001`, proxied through `/api`).
 
-To run the services separately, use two terminals:
+## Production Build & Preview
 
-```bash
-npm run dev
-```
-
-```bash
-npm run api
-```
-
-## Build
+In production, Nitro serves both the Nuxt frontend and built-in `/api/*` REST endpoints backed by `server/db.json` (`server/api/[...path].ts` and `server/api/health.get.ts`)—no separate `json-server` process is needed.
 
 ```bash
 npm run build
-npm run preview
+npm run start
 ```
 
 ## Deploy on Render
 
-This project includes a [render.yaml](render.yaml) Blueprint and `.node-version` (`22.22.3`) configured for a single Node Web Service on Render. In production, Nitro serves both the Nuxt application and built-in `/api/*` REST endpoints seeded from `server/db.json` (plus a `/api/health` endpoint for Render health checks).
+This repository is pre-configured for **1-click deployment on Render** as a single Node Web Service via [`render.yaml`](render.yaml) and [`.node-version`](.node-version).
 
-### Option 1: Blueprint (`render.yaml`)
+### Option 1: Render Blueprint (Recommended)
+1. Commit and push all changes to your GitHub or GitLab repository.
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint**.
+3. Select your repository and click **Apply**. Render automatically configures the build command, start command, environment variables, and `/api/health` health check.
 
-1. Push this repository to GitHub/GitLab.
-2. In the Render dashboard, select **New + → Blueprint** and connect the repository.
-3. Render detects `render.yaml` automatically (`buildCommand: npm ci && npm run build`, `startCommand: npm run start`, `healthCheckPath: /api/health`).
-
-### Option 2: Manual Web Service
-
-- **Environment / Runtime**: Node
-- **Build Command**: `npm ci && npm run build`
+### Option 2: Manual Render Web Service
+If creating a **New + → Web Service** manually in Render:
+- **Runtime**: `Node`
+- **Build Command**: `npm ci --include=dev && npm run build`
 - **Start Command**: `npm run start`
 - **Health Check Path**: `/api/health`
 - **Environment Variables**:
-  - `NODE_VERSION=22.22.3`
-  - `NITRO_HOST=0.0.0.0`
-  - `NUXT_PUBLIC_API_BASE=/api`
+  - `NODE_ENV` = `production`
+  - `NODE_VERSION` = `22`
+  - `NITRO_HOST` = `0.0.0.0`
+  - `NUXT_PUBLIC_API_BASE` = `/api`
 
-> **Persistence note:** On Render's free tier, writes to `server/db.json` are ephemeral across redeploys or restarts. For persistent runtime writes across restarts on paid plans, mount a Render Disk (for example at `/var/data`) and set `TURNLY_DB_FILE=/var/data/db.json`. To connect an external API instead of the built-in mock server, set `NUXT_PUBLIC_API_BASE` or `NUXT_API_PROXY_TARGET`.
-
-## Technology
-
-- Nuxt 4 and Vue 3
-- Pinia for client-side state
-- JSON Server for the local API, with sample data in `server/db.json`
-- Lucide icons
-
-## Prototype note
-
-The included JSON Server and sample accounts are intended for local development and demonstration. They are not a production backend or authentication system.
+> **Note on JSON DB Persistence on Render:**
+> - **Free Plan**: Runtime `POST`/`PATCH`/`DELETE` operations persist for the lifetime of the running container and reset to `server/db.json` when Render spins down or redeploys the instance.
+> - **Persistent Disk (Paid Plans)**: Attach a Render Disk (for example mounted at `/var/data`) and set `TURNLY_DB_FILE=/var/data/db.json`. On first boot, Turnly automatically seeds `/var/data/db.json` from `server/db.json` and backfills any new collections on future deploys.
