@@ -12,18 +12,14 @@ const props = defineProps({
   store: { type: Object, required: true }
 })
 
-const form = reactive({ code: '', title: '', section: 'Section A' })
 const newStudent = ref('')
 const score = ref('')
-const error = ref('')
 const pendingConfirm = ref(null)
 
 watch(
   () => props.modal,
   (m) => {
-    error.value = ''
     pendingConfirm.value = null
-    if (m?.type === 'create') Object.assign(form, { code: '', title: '', section: 'Section A' })
     if (m?.type === 'view-student') score.value = props.modalStudent?.score ?? ''
     if (m?.type === 'roster') {
       newStudent.value = ''
@@ -43,10 +39,6 @@ const suggestedStudents = computed(() => {
       (s.studentId && s.studentId.toLowerCase().includes(q))
   )
 })
-
-function submitCourse() {
-  if (!props.store.createCourse({ ...form })) error.value = 'Enter a course code and a title.'
-}
 
 function submitStudent() {
   const raw = newStudent.value.trim()
@@ -96,21 +88,8 @@ function confirmRosterAction() {
 <template>
   <Transition name="turnly-modal">
     <div v-if="modal" class="tl-overlay" @click.self="store.closeModal()">
-    <!-- create course -->
-    <form v-if="modal.type === 'create'" class="tl-modal" role="dialog" aria-modal="true" aria-labelledby="m-title" @submit.prevent="submitCourse">
-      <div class="tl-modal-head"><h3 id="m-title">Create course</h3><button type="button" class="tl-icon-btn" aria-label="Close" @click="store.closeModal()"><X :size="16" /></button></div>
-      <label class="tl-field-label" for="f-code">Course code</label>
-      <input id="f-code" v-model="form.code" class="tl-input" placeholder="CS 301" autofocus />
-      <label class="tl-field-label" for="f-title">Title</label>
-      <input id="f-title" v-model="form.title" class="tl-input" placeholder="Operating Systems" />
-      <label class="tl-field-label" for="f-sec">Section</label>
-      <input id="f-sec" v-model="form.section" class="tl-input" placeholder="Section A" />
-      <p v-if="error" class="tl-error" role="alert">{{ error }}</p>
-      <div class="tl-modal-foot"><button type="button" class="tl-btn" @click="store.closeModal()">Cancel</button><button class="tl-btn tl-btn-dark">Create course</button></div>
-    </form>
-
     <!-- manage course -->
-    <div v-else-if="modal.type === 'manage-course' && modalCourse" class="tl-modal" role="dialog" aria-modal="true">
+    <div v-if="modal.type === 'manage-course' && modalCourse" class="tl-modal" role="dialog" aria-modal="true">
       <div class="tl-modal-head"><h3>{{ modalCourse.title }}</h3><button class="tl-icon-btn" aria-label="Close" @click="store.closeModal()"><X :size="16" /></button></div>
       <dl class="tl-dl">
         <dt>Course</dt><dd>{{ modalCourse.code }} · {{ modalCourse.term }}</dd>

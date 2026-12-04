@@ -16,9 +16,24 @@ export async function fetchTables(names) {
   return out
 }
 
+const HONORIFIC_RE = /^(Prof\.|Dr\.|Mr\.|Ms\.|Mrs\.)\s+(.+)$/i
+
+export function splitInstructorName(fullName = '') {
+  const clean = String(fullName || '').trim()
+  const match = clean.match(HONORIFIC_RE)
+  if (match) {
+    return { title: match[1], name: match[2].trim() }
+  }
+  return { title: '', name: clean }
+}
+
 export function facultyDisplayName(f) {
   if (!f) return ''
-  return [f.title, f.name].filter(Boolean).join(' ').trim()
+  const title = String(f.title || '').trim()
+  const name = String(f.name || '').trim()
+  if (!title) return name
+  if (name.toLowerCase().startsWith(title.toLowerCase())) return name
+  return [title, name].filter(Boolean).join(' ').trim()
 }
 
 export function initialsOf(name) {
@@ -71,23 +86,39 @@ export function resolveStudentRecord(students, userId) {
 }
 
 export function resolveInstructorFacultyIds(authUser, faculty = []) {
-  if (authUser?.id == null) return new Set()
-  return new Set(
-    faculty.filter((f) => String(f.userId) === String(authUser.id)).map((f) => String(f.id))
-  )
+  if (!authUser) return new Set()
+  const uid = authUser.id != null ? String(authUser.id) : ''
+  const emailLower = String(authUser.email || '').trim().toLowerCase()
+  const ids = new Set()
+
+  for (const f of faculty) {
+    if (!f) continue
+    if (uid && f.userId != null && String(f.userId) === uid) {
+      ids.add(String(f.id))
+    } else if (emailLower && f.email && String(f.email).trim().toLowerCase() === emailLower) {
+      ids.add(String(f.id))
+    }
+  }
+  return ids
 }
 
 export function filterInstructorCourses(courses, authUser, faculty = []) {
   const facIds = resolveInstructorFacultyIds(authUser, faculty)
-  if (!facIds.size) return courses
-  return courses.filter((c) => facIds.has(String(c.facultyId)))
+  if (!facIds.size) return []
+  return courses.filter((c) => c.facultyId != null && facIds.has(String(c.facultyId)))
 }
 
 export function pickInstructorCourse(courses, authUser, faculty = []) {
-  const active = courses.filter((c) => !c.archived)
-  const owned = filterInstructorCourses(active, authUser, faculty)
-  if (owned.length) return owned.find((c) => c.section) ?? owned[0]
-  return active.find((c) => c.section) ?? active[0] ?? courses[0] ?? null
+  const activeOwned = filterInstructorCourses(
+    courses.filter((c) => !c.archived),
+    authUser,
+    faculty
+  )
+  if (activeOwned.length) {
+    return activeOwned.find((c) => c.section) ?? activeOwned[0]
+  }
+  const allOwned = filterInstructorCourses(courses, authUser, faculty)
+  return allOwned[0] ?? null
 }
 
 export function formatCourseBanner(course, enrolledCount = 0) {
@@ -132,4 +163,58 @@ export function nextAutoId(list = [], prefix = '', padLength = 0) {
   const format = (n) => prefix + (padLength > 0 ? String(n).padStart(padLength, '0') : String(n))
   while (existing.has(format(next))) next += 1
   return format(next)
+}
+
+/**
+ * Ensures an instructor user account has a corresponding record in the `faculty` JSON DB collection
+ * so courses assigned via `course.facultyId` resolve across Admin, Instructor, and Student views.
+ */
+export async function ensureInstructorFacultyRecord(user, preloadedFaculty = null) {
+  if (!user || user.id == null) return null
+  const facultyList = Array.isArray(preloadedFaculty)
+    ? preloadedFaculty
+    : await apiFetch('faculty').catch(() => [])
+  const list = Array.isArray(facultyList) ? facultyList : []
+
+  const uidStr = String(user.id)
+  const emailLower = String(user.email || '').trim().toLowerCase()
+
+  const existing =
+    list.find((f) => f?.userId != null && String(f.userId) === uidStr) ||
+    (emailLower
+      ? list.find((f) => f?.email && String(f.email).trim().toLowerCase() === emailLower)
+      : null)
+
+  const parsed = splitInstructorName(user.name || 'Instructor')
+
+  if (existing) {
+    const patch = {}
+    if (String(existing.userId ?? '') !== uidStr) patch.userId = user.id
+    if (user.department && existing.department !== user.department) patch.department = user.department
+    if (user.email && existing.email !== user.email) patch.email = user.email
+    if (Object.keys(patch).length > 0) {
+      const updated = await apiFetch(`faculty/${existing.id}`, {
+        method: 'PATCH',
+        body: patch,
+      }).catch(() => ({ ...existing, ...patch }))
+      return { ...existing, ...updated }
+    }
+    return existing
+  }
+
+  const newId = nextAutoId(list)
+  const body = {
+    id: newId,
+    title: parsed.title || null,
+    name: parsed.name || user.name || 'Instructor',
+    department: user.department || null,
+    email: user.email || null,
+    userId: user.id,
+    possibleDuplicateOf: null,
+  }
+  const created = await apiFetch('faculty', {
+    method: 'POST',
+    body,
+  }).catch(() => body)
+  return created
 }

@@ -570,7 +570,7 @@
 .rep-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: #4f46e5;
+  background: #1d9b5a;
 }
 .rep-progress-fill.is-green { background: #16a34a; }
 .rep-progress-fill.is-amber { background: #d97706; }

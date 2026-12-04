@@ -133,7 +133,7 @@ async function loadWorkspaceRecords() {
         label: `${c.code} · ${c.name}`,
         hint: c.semester || 'Academic term',
         icon: 'BookOpen',
-        to: '/admin/reports',
+        to: `/admin/courses?q=${encodeURIComponent(c.code || '')}`,
       }))
       dynamicItems.value = [...mappedUsers, ...mappedCourses]
     } else if (role === 'instructor') {

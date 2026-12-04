@@ -113,6 +113,12 @@ const emit = defineEmits([
                 <MoreHorizontal :size="16" />
               </button>
               <div v-if="openMenuId === user.id" class="um-action-menu">
+                <NuxtLink
+                  v-if="user.role === 'Instructor'"
+                  :to="`/admin/courses?instructor=user:${user.id}`"
+                >
+                  Assign courses
+                </NuxtLink>
                 <button type="button" @click="emit('toggleStatus', user)">
                   Mark {{ user.status === 'Active' ? 'inactive' : 'active' }}
                 </button>

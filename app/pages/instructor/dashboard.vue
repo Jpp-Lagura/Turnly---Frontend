@@ -26,7 +26,7 @@ async function initDashboard(force = false) {
   }
 }
 
-await initDashboard()
+await initDashboard(true)
 
 const {
   user, today, course, overviewLabel, stats, assignments,

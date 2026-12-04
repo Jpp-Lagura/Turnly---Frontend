@@ -260,7 +260,6 @@ const emit = defineEmits([
               </td>
               <td class="al-what" data-label="Category &amp; Action">
                 <span class="al-what-type">{{ entry.event_category }}</span>
-                <div class="al-action-code">{{ entry.action }}</div>
               </td>
               <td class="al-where" data-label="Target &amp; Changes">
                 <div class="al-target-line">

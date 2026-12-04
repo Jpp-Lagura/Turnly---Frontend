@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Plus, RefreshCw } from 'lucide-vue-next'
 import { apiFetch } from '~/utils/api'
 import { isValidEmail } from '~/utils/auth-schemas'
-import { nextAutoId } from '~/utils/db'
+import { ensureInstructorFacultyRecord, nextAutoId } from '~/utils/db'
 import { recordTransaction } from '~/utils/transactions'
 import { createCorrelationId, logActivity } from '~/utils/activity-logs'
 import { computeAuditDiff, logAudit } from '~/utils/audit-logs'
@@ -232,6 +232,13 @@ async function saveUser() {
             name: created.name || name,
           },
         }).catch(() => {})
+      } else if (roleLower === 'instructor') {
+        void ensureInstructorFacultyRecord({
+          id: created.id,
+          name: created.name || name,
+          email: created.email || email,
+          department: payload.department,
+        }).catch(() => {})
       }
       const auth = useAuthStore()
       const corrId = createCorrelationId()
@@ -291,6 +298,14 @@ async function saveUser() {
       }).catch(() => payload)
       if (idx !== -1) {
         users.value[idx] = mapApiUser({ ...users.value[idx], ...updated, id: editingId.value }, idx)
+      }
+      if (roleLower === 'instructor') {
+        void ensureInstructorFacultyRecord({
+          id: editingId.value,
+          name,
+          email,
+          department: payload.department,
+        }).catch(() => {})
       }
 
       const diff = computeAuditDiff(beforeSnapshot, payload)

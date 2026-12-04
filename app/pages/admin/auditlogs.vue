@@ -6,7 +6,6 @@ import {
   buildBeforeAfterRows,
   fetchAuditLogs,
   logAudit,
-  verifyAuditChain,
 } from '~/utils/audit-logs'
 import { PERMISSIONS, usePermissions } from '~/utils/permissions'
 
@@ -22,7 +21,6 @@ const { toast, showToast } = useToast(2600)
 
 const canView = computed(() => can(PERMISSIONS.AUDIT_LOGS_VIEW))
 const canExport = computed(() => can(PERMISSIONS.AUDIT_LOGS_EXPORT))
-const canVerify = computed(() => can(PERMISSIONS.AUDIT_LOGS_VERIFY))
 
 const SENSITIVE_CATEGORIES = new Set([
   'ACCESS_CONTROL',
@@ -48,8 +46,6 @@ const DATE_OPTIONS = [
 const records = ref([])
 const loading = ref(true)
 const error = ref('')
-const verifying = ref(false)
-const verification = ref(null)
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const actorFilter = ref(typeof route.query.actor === 'string' && route.query.actor ? route.query.actor : 'all')
@@ -66,25 +62,6 @@ const pageSize = 10
 const selectedEntry = ref(null)
 let syncingFromRoute = false
 
-async function runVerification(showNotice = false) {
-  if (!canVerify.value) return
-  verifying.value = true
-  try {
-    verification.value = await verifyAuditChain(records.value)
-    if (showNotice) {
-      if (!verification.value.supported) {
-        showToast('Web Crypto SHA-256 is unavailable in this browser context')
-      } else if (verification.value.brokenCount === 0) {
-        showToast(`Verified ${verification.value.validCount} audit record${verification.value.validCount === 1 ? '' : 's'} with no hash mismatches`)
-      } else {
-        showToast(`Found ${verification.value.brokenCount} consistency issue${verification.value.brokenCount === 1 ? '' : 's'} in audit_logs`)
-      }
-    }
-  } finally {
-    verifying.value = false
-  }
-}
-
 async function loadAuditLogs() {
   if (!canView.value) {
     loading.value = false
@@ -92,12 +69,8 @@ async function loadAuditLogs() {
   }
   loading.value = true
   error.value = ''
-  const start = Date.now()
   try {
     records.value = await fetchAuditLogs({ strict: true })
-    if (canVerify.value) {
-      verification.value = await verifyAuditChain(records.value)
-    }
     if (selectedEntry.value) {
       selectedEntry.value = records.value.find((r) => r.id === selectedEntry.value.id) ?? null
     }
@@ -262,11 +235,6 @@ const relatedTargetEvents = computed(() => {
     .slice(0, 8)
 })
 
-const selectedIntegrityStatus = computed(() => {
-  if (!selectedEntry.value || !verification.value?.recordStatusMap) return null
-  return verification.value.recordStatusMap[selectedEntry.value.id] ?? null
-})
-
 function buildQueryFromState() {
   const query = {}
   const q = search.value.trim()
@@ -395,11 +363,6 @@ function summarizeDiff(entry) {
   return rows.length > 2 ? `${preview} (+${rows.length - 2} more)` : preview
 }
 
-function inspectById(id) {
-  const hit = records.value.find((r) => r.id === id)
-  if (hit) selectedEntry.value = hit
-}
-
 function exportCsv() {
   if (!canExport.value || !filtered.value.length) return
   const headers = [
@@ -497,15 +460,6 @@ useEscapeKey(() => {
     </section>
 
     <template v-else>
-      <AdminAuditIntegrityPanel
-        :verification="verification"
-        :verifying="verifying"
-        :can-verify="canVerify"
-        :format-date-time="formatDateTime"
-        @verify="runVerification(true)"
-        @inspect-id="inspectById"
-      />
-
       <AdminAuditStatsGrid :cards="summaryCards" :loading="loading" />
 
       <AdminAuditTableCard
@@ -535,7 +489,6 @@ useEscapeKey(() => {
         :page-count="pageCount"
         :showing-start="showingStart"
         :showing-end="showingEnd"
-        :record-status-map="verification?.recordStatusMap || {}"
         :format-date-time="formatDateTime"
         :format-relative="formatRelative"
         :status-class="statusClass"
@@ -553,7 +506,6 @@ useEscapeKey(() => {
       <LazyAdminAuditDetailDrawer
         :entry="selectedEntry"
         :related-events="relatedTargetEvents"
-        :integrity-status="selectedIntegrityStatus"
         :format-date-time="formatDateTime"
         :format-time-only="formatTimeOnly"
         :status-class="statusClass"

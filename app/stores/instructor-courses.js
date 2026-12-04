@@ -229,47 +229,6 @@ export const useInstructorCoursesStore = defineStore('instructor-courses', {
     openModal(type, id = null) { this.modal = { type, id } },
     closeModal() { this.modal = null },
 
-    createCourse({ code, title, section }) {
-      code = code.trim(); title = title.trim(); section = section.trim() || 'Section A'
-      if (!code || !title) return false
-      const letter = (section.match(/[A-Za-z0-9]$/)?.[0] ?? 'A').toUpperCase()
-      const enrollmentCode = `${code.replace(/\s+/g, '').toUpperCase()}-F26-${letter}`
-      const id = Date.now()
-      const course = {
-        id, code, title, term: 'Fall 2026', section, students: 0, publishedAssignments: 0,
-        enrollmentCode, archived: false
-      }
-      this.courses.push(course)
-      this.tab = 'active'
-      this.selectedCourseId = course.id
-      this.closeModal()
-      this.flash(`${code} created`)
-
-      void apiFetch('courses', {
-        method: 'POST',
-        body: {
-          id,
-          code,
-          name: title,
-          facultyId: this.ownerFacultyId,
-          icon: 'book',
-          theme: 'cs',
-          progress: 0,
-          semester: 'Fall 2026',
-          section: letter,
-          enrollmentCode,
-          archived: false,
-        },
-      }).catch(() => {})
-      void logActivity({
-        activity_type: 'USER_ACTION',
-        module: 'Courses',
-        action: 'CREATE',
-        description: `Created course ${code} · ${title}`,
-        reference_id: String(id),
-      })
-      return true
-    },
     toggleArchive(id) {
       const c = this.courses.find((x) => String(x.id) === String(id))
       if (!c) return

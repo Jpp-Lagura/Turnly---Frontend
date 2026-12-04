@@ -21,6 +21,7 @@ export const INSTRUCTOR_NAV_ITEMS = [
 export const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutGrid', exact: true },
   { to: '/admin/users', label: 'User Management', icon: 'Users', exact: false },
+  { to: '/admin/courses', label: 'Course Management', icon: 'BookOpen', exact: false },
   { to: '/admin/reports', label: 'Reports & Analytics', icon: 'BarChart3', exact: false },
   { to: '/admin/transactions', label: 'Activity Logs', icon: 'Activity', exact: false, permission: 'activity_logs.view' },
   { to: '/admin/auditlogs', label: 'Audit Logs', icon: 'ShieldCheck', exact: false, permission: 'audit_logs.view' },

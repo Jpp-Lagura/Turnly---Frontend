@@ -113,10 +113,8 @@
   margin-bottom: 8px;
   color: #0f1222;
 }
-.al-stat.tone-indigo strong  { color: #3f47cc; }
-.al-stat.tone-success strong { color: #16794c; }
-.al-stat.tone-amber strong   { color: #b45309; }
-.al-stat.tone-danger strong  { color: #b42318; }
+.al-stat.tone-indigo strong  { color: #0d111a; }
+
 .al-stat small {
   display: block;
   color: #7b8094;

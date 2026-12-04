@@ -3,6 +3,7 @@ import { logActivity } from '~/utils/activity-logs'
 const ROUTE_MODULES = [
   { prefix: '/admin/dashboard', module: 'Admin Dashboard', action: 'VIEW', label: 'Viewed Admin Dashboard' },
   { prefix: '/admin/users', module: 'User Management', action: 'ACCESS', label: 'Accessed User Management' },
+  { prefix: '/admin/courses', module: 'Course Management', action: 'ACCESS', label: 'Accessed Course Management' },
   { prefix: '/admin/reports', module: 'Reports & Analytics', action: 'ACCESS', label: 'Accessed Reports & Analytics' },
   { prefix: '/admin/transactions', module: 'Activity Logs', action: 'ACCESS', label: 'Accessed Activity Logs' },
   { prefix: '/admin/auditlogs', module: 'Audit Logs', action: 'ACCESS', label: 'Accessed Audit Logs' },

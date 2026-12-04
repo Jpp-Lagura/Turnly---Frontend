@@ -126,6 +126,20 @@
   --input-border: var(--color-border);
   --input-focus-ring: var(--color-focus);
   --input-radius: var(--radius-sm);
+
+  /* Semantic Surface, Border, Text & Brand Aliases (auto-reactive in Dark Mode) */
+  --surface-canvas: var(--color-bg);
+  --surface-card: var(--color-surface);
+  --surface-muted: var(--color-surface-subtle);
+  --surface-overlay: rgba(15, 23, 42, 0.48);
+  --border-default: var(--color-border);
+  --border-subtle: var(--color-border);
+  --text-primary: var(--color-text);
+  --text-secondary: var(--color-text-secondary);
+  --text-muted: var(--color-text-muted);
+  --color-brand: var(--color-primary);
+  --color-brand-fg: var(--color-primary-contrast);
+  --color-brand-hover: var(--color-primary-hover);
 }
 
 :root[data-theme="dark"] {

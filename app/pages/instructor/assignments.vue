@@ -12,9 +12,9 @@ definePageMeta({
 })
 
 const store = useInstructorAssignmentsStore()
-await store.load()
+await store.load(true)
 const route = useRoute()
-if (route.query.create === '1') store.openModal('create')
+if (route.query.create === '1' && store.course?.id) store.openModal('create')
 const {
   search, course, stats, tab, counts, sort, sortOpen, visible, progress, footer,
   modal, modalAssignment, modalSubs, toast
@@ -47,7 +47,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
         <h1>Assignments</h1>
         <p>Create, publish, and manage assignments for your students.</p>
       </div>
-      <button class="tl-btn tl-btn-dark" @click="store.openModal('create')"><Plus :size="14" /> Create Assignment</button>
+      <button class="tl-btn tl-btn-dark" :disabled="!course.id" @click="store.openModal('create')"><Plus :size="14" /> Create Assignment</button>
     </section>
 
     <InstructorCourseBanner :course="course" @manage="store.openModal('course')" />

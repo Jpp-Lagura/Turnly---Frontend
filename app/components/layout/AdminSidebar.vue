@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   LayoutGrid,
   Users,
+  BookOpen,
   Activity,
   BarChart3,
   ShieldCheck,
@@ -18,6 +19,7 @@ import { hasPermission } from '~/utils/permissions'
 const ICONS = {
   LayoutGrid,
   Users,
+  BookOpen,
   Activity,
   BarChart3,
   ShieldCheck,

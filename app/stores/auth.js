@@ -1,6 +1,6 @@
 
 import { apiFetch } from '~/utils/api'
-import { nextAutoId } from '~/utils/db'
+import { ensureInstructorFacultyRecord, nextAutoId } from '~/utils/db'
 import { capitalizeRole, recordTransaction } from '~/utils/transactions'
 import { createCorrelationId, logActivity } from '~/utils/activity-logs'
 import { logAudit } from '~/utils/audit-logs'
@@ -216,6 +216,8 @@ export const useAuthStore = defineStore('auth', () => {
         method: 'POST',
         body: { id: studentRowId, userId: createdUser.id, name: createdUser.name }
       }).catch(() => {})
+    } else if (payload.role === 'instructor') {
+      void ensureInstructorFacultyRecord(createdUser).catch(() => {})
     }
 
     const { password, ...safeUser } = createdUser
