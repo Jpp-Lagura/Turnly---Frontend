@@ -1,13 +1,14 @@
 <script setup>
 import { computed } from 'vue'
 import { ArrowLeft, BookOpen, Calendar, CheckCircle2, ClipboardList, Clock, GraduationCap, Users } from 'lucide-vue-next'
-import { STATUS_META } from '~/utils/assignments-labels'
+import { STATUS_META, canSubmitAssignment } from '~/utils/assignments-labels'
 
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const route = useRoute()
 const store = useCoursesStore()
-await store.load()
+const submissionFlow = useStudentSubmissionFlow()
+await store.load(true)
 
 const course = computed(() => store.courseById(route.params.id))
 
@@ -81,15 +82,26 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
                 <div class="cd-assign-main">
                   <div class="cd-assign-top">
                     <strong>{{ a.title }}</strong>
-                    <span class="cd-assign-status" :class="`st-${a.status}`">
-                      {{ statusLabel(a.status) }}
-                    </span>
+                    <div class="cd-assign-right">
+                      <span class="cd-assign-status" :class="`st-${a.status}`">
+                        {{ statusLabel(a.status) }}
+                      </span>
+                      <button
+                        v-if="canSubmitAssignment(a.status)"
+                        type="button"
+                        class="cd-submit-btn"
+                        @click="submissionFlow.openSubmission(a)"
+                      >
+                        {{ a.status === 'needs-revision' ? 'Resubmit' : 'Submit' }}
+                      </button>
+                    </div>
                   </div>
                   <p v-if="a.description" class="cd-assign-desc">{{ a.description }}</p>
                   <div class="cd-assign-meta">
                     <span>Due {{ formatDue(a.dueDate) }}</span>
                     <span>{{ a.maxPoints }} pts</span>
                     <span v-if="a.rubric?.length">{{ a.rubric.length }} rubric criteria</span>
+                    <span v-if="a.fileName">File: {{ a.fileName }}</span>
                     <span v-if="a.score != null" class="cd-score">Score: {{ a.score }} / {{ a.maxPoints }}</span>
                   </div>
                 </div>
@@ -146,6 +158,8 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
         Return to My Courses
       </NuxtLink>
     </section>
+
+    <StudentSubmissionFlowHost :flow="submissionFlow" />
 
     <footer class="cd-foot">Turnly · {{ store.semester || 'Fall 2026' }} · All times shown in local workspace time</footer>
   </div>
@@ -368,11 +382,33 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 6px;
 }
 .cd-assign-top strong {
   font-size: 14px;
   font-weight: 700;
+}
+.cd-assign-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-submit-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--color-primary, #0f172a);
+  background: var(--color-primary, #0f172a);
+  color: var(--color-primary-contrast, #ffffff);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.cd-submit-btn:hover {
+  background: var(--color-primary-hover, #1e293b);
 }
 .cd-assign-status {
   padding: 3px 9px;
@@ -529,6 +565,25 @@ const statusLabel = (status) => STATUS_META[status]?.label || 'Pending'
 :root[data-theme="dark"] .cd-status-pill {
   background: #151b28;
   color: #e8ecf4;
+}
+:root[data-theme="dark"] .cd-assign-status {
+  background: #232b45;
+  color: #e8ecf4;
+}
+:root[data-theme="dark"] .cd-assign-status.st-graded,
+:root[data-theme="dark"] .cd-assign-status.st-submitted {
+  background: rgba(76, 201, 160, 0.16);
+  color: #4cc9a0;
+}
+:root[data-theme="dark"] .cd-assign-status.st-due-soon,
+:root[data-theme="dark"] .cd-assign-status.st-late,
+:root[data-theme="dark"] .cd-assign-status.st-needs-revision {
+  background: rgba(246, 173, 85, 0.16);
+  color: #fcd34d;
+}
+:root[data-theme="dark"] .cd-assign-status.st-overdue {
+  background: rgba(229, 72, 77, 0.16);
+  color: #ff8f94;
 }
 :root[data-theme="dark"] .cd-meta-pill,
 :root[data-theme="dark"] .cd-desc,

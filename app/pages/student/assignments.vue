@@ -1,17 +1,16 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useAssignmentsStore } from '~/stores/students-assignments'
+import { canSubmitAssignment } from '~/utils/assignments-labels'
 
 definePageMeta({ role: 'student', middleware: 'auth' })
 
 const store = useAssignmentsStore()
-await store.load()
+const submissionFlow = useStudentSubmissionFlow()
+await store.load(true)
 const semester = computed(() => store.semester)
 
-/* "Today" for labels like "Due tonight" / "2 days overdue".
-   Set USE_DEMO_DATE to false to use the real date. */
-const USE_DEMO_DATE = true
-const TODAY = USE_DEMO_DATE ? new Date('2026-10-13T12:00:00') : new Date()
+const TODAY = new Date()
 
 const STATUS = {
   pending: { label: 'Pending', cls: 'is-pending' },
@@ -19,7 +18,7 @@ const STATUS = {
   overdue: { label: 'Overdue', cls: 'is-overdue' },
   submitted: { label: 'Submitted', cls: 'is-submitted' },
   'needs-revision': { label: 'Needs Revision', cls: 'is-revision' },
-  late: { label: 'Late', cls: 'is-late' },
+  late: { label: 'Submitted Late', cls: 'is-late' },
   graded: { label: 'Graded', cls: 'is-graded' },
 }
 const meta = (s) => STATUS[s] ?? { label: s, cls: 'is-pending' }
@@ -39,19 +38,23 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 function dueNote(a) {
   const n = dayDiff(a.due)
-  if (a.status === 'overdue') return `${plural(Math.abs(n), 'day')} overdue`
+  if (a.status === 'overdue' || n < 0) return `${plural(Math.max(1, Math.abs(n)), 'day')} overdue`
   if (n === 0) return 'Due tonight'
   if (n === 1) return 'Due tomorrow'
   return `Due in ${plural(n, 'day')}`
 }
 
-const canSubmit = (a) => ['pending', 'due-soon', 'overdue', 'needs-revision'].includes(a.status)
+const canSubmit = (a) => canSubmitAssignment(a?.status)
 const actionLabel = (a) => (a.status === 'needs-revision' ? 'Resubmit' : canSubmit(a) ? 'Submit' : 'View')
 
 const selectedId = ref(null)
 const panelOpen = ref(true)
 const defaultRow = computed(
-  () => store.rows.find((a) => a.status === 'due-soon') ?? store.rows[0] ?? null
+  () =>
+    store.rows.find((a) => a.status === 'due-soon') ??
+    store.rows.find((a) => canSubmit(a)) ??
+    store.rows[0] ??
+    null
 )
 const selected = computed(() => {
   if (!panelOpen.value) return null
@@ -80,12 +83,12 @@ function rowSub(a) {
 const callout = computed(() => {
   const a = selected.value
   if (!a) return null
-  const when = `${fmtDate(a.due)} · 11:59 PM ET`
+  const when = `${fmtDate(a.due)} · 11:59 PM`
   const by = {
     'due-soon': { tone: 'amber', title: dueNote(a) },
     pending: { tone: 'indigo', title: dueNote(a) },
     overdue: { tone: 'red', title: dueNote(a) },
-    submitted: { tone: 'green', title: 'Submitted' },
+    submitted: { tone: 'green', title: 'Submitted on time' },
     late: { tone: 'amber', title: 'Submitted late' },
     'needs-revision': { tone: 'amber', title: 'Needs revision' },
     graded: { tone: 'green', title: `Graded · ${a.grade}/${a.points}` },
@@ -94,39 +97,16 @@ const callout = computed(() => {
   return { ...c, when, meta: `${a.points} points · Individual assignment` }
 })
 
-const fileInput = ref(null)
-const ALLOWED = ['pdf', 'docx', 'zip']
-const MAX_BYTES = 20 * 1024 * 1024
-
-function pickFile() {
-  message.value = { type: '', text: '' }
-  fileInput.value?.click()
+function openSubmitForSelected() {
+  if (!selected.value) return
+  submissionFlow.openSubmission(selected.value)
 }
 
 function onAction(a) {
   select(a.id)
-  if (canSubmit(a)) pickFile()
-}
-
-function onFile(e) {
-  const file = e.target.files?.[0]
-  e.target.value = ''
-  const a = selected.value
-  if (!file || !a) return
-
-  const ext = file.name.split('.').pop().toLowerCase()
-  if (!ALLOWED.includes(ext)) {
-    message.value = { type: 'error', text: 'Unsupported file type. Use PDF, DOCX or ZIP.' }
-    return
+  if (canSubmit(a)) {
+    submissionFlow.openSubmission(a)
   }
-  if (file.size > MAX_BYTES) {
-    message.value = { type: 'error', text: 'File is larger than 20 MB.' }
-    return
-  }
-  const ok = store.submit(a.id, file.name)
-  message.value = ok
-    ? { type: 'success', text: `Submitted ${file.name}` }
-    : { type: 'error', text: 'Assignment not found.' }
 }
 
 const pages = computed(() => Array.from({ length: store.pageCount }, (_, i) => i + 1))
@@ -295,12 +275,12 @@ const banner = computed(() => {
           :can-submit="canSubmit(selected)"
           :message="message"
           @close="panelOpen = false"
-          @pick-file="pickFile"
+          @pick-file="openSubmitForSelected"
         />
       </Transition>
     </div>
 
-    <input ref="fileInput" type="file" hidden accept=".pdf,.docx,.zip" @change="onFile" />
+    <StudentSubmissionFlowHost :flow="submissionFlow" />
 
     <footer class="asg-foot">Turnly · {{ semester }} · All times shown in local workspace time</footer>
   </div>

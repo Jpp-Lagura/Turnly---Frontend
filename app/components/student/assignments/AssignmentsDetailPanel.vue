@@ -82,14 +82,23 @@ const emit = defineEmits(['close', 'pick-file'])
       </ul>
     </template>
 
+    <template v-if="assignment.feedback">
+      <h3 class="asg-h3">Instructor feedback</h3>
+      <p class="asg-text">{{ assignment.feedback.text }}</p>
+    </template>
+
     <button v-if="canSubmit" type="button" class="asg-submit" @click="emit('pick-file')">
       {{ assignment.status === 'needs-revision' ? 'Resubmit Assignment' : 'Submit Assignment' }}
     </button>
     <p v-else class="asg-done">
-      {{ assignment.status === 'graded' ? 'Graded · no further submission needed.' : 'Submission received.' }}
+      {{
+        assignment.status === 'graded'
+          ? 'Graded · no further submission needed.'
+          : `Submission received${assignment.fileName ? ` (${assignment.fileName})` : ''}.`
+      }}
     </p>
 
     <p v-if="message.text" class="asg-msg" :class="`is-${message.type}`" role="status">{{ message.text }}</p>
-    <p class="asg-hint">PDF, DOCX, ZIP · Maximum 20 MB</p>
+    <p class="asg-hint">PDF, DOCX, PPTX, JPG, PNG, ZIP · Maximum 20 MB</p>
   </aside>
 </template>

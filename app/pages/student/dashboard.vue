@@ -6,6 +6,7 @@ definePageMeta({ middleware: 'auth', role: 'student' })
 
 const auth = useAuthStore()
 const dash = useStudentDashboardStore()
+const submissionFlow = useStudentSubmissionFlow()
 const loadError = ref('')
 const retrying = ref(false)
 
@@ -21,7 +22,7 @@ async function initDashboard(force = false) {
   }
 }
 
-await initDashboard()
+await initDashboard(true)
 
 const {
   rows, pending, submitted, graded, completed,
@@ -49,7 +50,6 @@ const pendingSub = computed(() => {
 })
 
 const selected = ref(null)
-const submittingAssignment = ref(null)
 </script>
 
 <template>
@@ -99,7 +99,7 @@ const submittingAssignment = ref(null)
             :total-rows="rows.length"
             :course-count="courseCount"
             :term="TERM"
-            @submit="submittingAssignment = $event"
+            @submit="submissionFlow.openSubmission($event)"
             @view="selected = $event"
           />
         </div>
@@ -117,12 +117,7 @@ const submittingAssignment = ref(null)
       </div>
     </div>
 
-    <LazyStudentDashboardSubmitModal
-      :assignment="submittingAssignment"
-      :submit-fn="dash.submit"
-      :store-error="dash.error"
-      @close="submittingAssignment = null"
-    />
+    <StudentSubmissionFlowHost :flow="submissionFlow" />
 
     <LazyStudentDashboardDetailModal
       :assignment="selected"

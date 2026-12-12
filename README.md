@@ -40,6 +40,17 @@ npm run dev:all
 
 Open `http://localhost:3000`. `npm run dev:all` runs Nuxt (`:3000`) alongside `json-server` (`:3001`, proxied through `/api`).
 
+## Unit & Component Testing
+
+Turnly includes **16 Vitest + Vue Test Utils suites (173 test cases)** covering utilities, Zod validation schemas, SHA-256 audit hash-chain verification, composables, route middlewares, Pinia stores, and Vue UI components in an isolated `jsdom` environment.
+
+```bash
+npm test            # Run all unit and component test suites once
+npm run test:watch  # Run Vitest in interactive watch mode
+```
+
+See [`docs/UNIT_TESTING.md`](docs/UNIT_TESTING.md) for the full testing architecture, suite inventory, defect log, and guidelines for authoring new tests.
+
 ## Production Build & Preview
 
 In production, Nitro serves both the Nuxt frontend and built-in `/api/*` REST endpoints backed by `server/db.json` (`server/api/[...path].ts` and `server/api/health.get.ts`)—no separate `json-server` process is needed.

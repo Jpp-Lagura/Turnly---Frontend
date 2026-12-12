@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { ChevronDown } from 'lucide-vue-next'
-import { STATUS_META, isLate } from '~/utils/assignments-labels'
+import { STATUS_META, canSubmitAssignment, isLate } from '~/utils/assignments-labels'
 
 const props = defineProps({
   tabs: { type: Array, required: true },
@@ -73,7 +73,7 @@ const statusClass = (status) =>
 
             <td>
               <span class="badge" :class="[STATUS_META[r.status]?.badge, statusClass(r.status)]">
-                ● {{ STATUS_META[r.status]?.label }}
+                ● {{ STATUS_META[r.status]?.label || 'Pending' }}
               </span>
             </td>
 
@@ -83,12 +83,12 @@ const statusClass = (status) =>
 
             <td>
               <button
-                v-if="r.status !== 'submitted' && r.status !== 'graded'"
+                v-if="canSubmitAssignment(r.status)"
                 class="btn-submit"
                 type="button"
                 @click="emit('submit', r)"
               >
-                Submit
+                {{ r.status === 'needs-revision' ? 'Resubmit' : 'Submit' }}
               </button>
               <button v-else class="btn-view" type="button" @click="emit('view', r)">
                 View
@@ -123,11 +123,13 @@ const statusClass = (status) =>
   font-weight: 600;
   white-space: nowrap;
 }
-.badge.st-pending   { background: #eceefe; color: #0f172a; }
-.badge.st-duesoon   { background: #fdf0d2; color: #b7791f; }
-.badge.st-overdue   { background: #fde8ea; color: #e5484d; }
-.badge.st-submitted { background: #d9f6e4; color: #1f9d63; }
-.badge.st-graded    { background: #d9f6e4; color: #1f9d63; }
+.badge.st-pending       { background: #eceefe; color: #0f172a; }
+.badge.st-duesoon       { background: #fdf0d2; color: #b7791f; }
+.badge.st-needsrevision { background: #fdf0d2; color: #b45309; }
+.badge.st-overdue       { background: #fde8ea; color: #e5484d; }
+.badge.st-submitted     { background: #d9f6e4; color: #1f9d63; }
+.badge.st-late          { background: #fef3c7; color: #b45309; }
+.badge.st-graded        { background: #d9f6e4; color: #1f9d63; }
 
 .empty-cell { text-align: center; color: #94a3b8; }
 
@@ -193,6 +195,13 @@ const statusClass = (status) =>
   background: #232b45;
   color: #e8ecf4;
 }
+
+:root[data-theme="dark"] .badge.st-needsrevision,
+:root[data-theme="dark"] .badge.st-late {
+  background: rgba(246, 173, 85, 0.16);
+  color: #fcd34d;
+}
+
 :root[data-theme="dark"] .empty-cell,
 :root[data-theme="dark"] .table-footer {
   color: #8f9bb3;

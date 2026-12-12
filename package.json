@@ -10,6 +10,8 @@
     "dev:all": "concurrently -n WEB,API -c cyan,green \"npm run dev\" \"npm run api\"",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "postinstall": "nuxt prepare"
   },
   "engines": {
@@ -29,7 +31,11 @@
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
     "concurrently": "^10.0.7",
-    "tailwindcss": "^4.3.5"
+    "jsdom": "^31.2.0",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.2"
   }
 }

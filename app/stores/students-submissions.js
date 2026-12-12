@@ -11,11 +11,14 @@ import {
 import { outcomeShortTag } from '~/utils/rubrics'
 
 const AWAITING = ['Submitted', 'Late']
+const DAY_MS = 86_400_000
 
 const DATE_RANGES = [
-  { id: 'oct', label: 'Oct 1–13, 2026', start: '2026-10-01T00:00', end: '2026-10-13T23:59' },
-  { id: 'sep', label: 'Sep 1–30, 2026', start: '2026-09-01T00:00', end: '2026-09-30T23:59' },
-  { id: 'fall', label: 'Fall semester', start: '2026-08-24T00:00', end: '2026-12-18T23:59' },
+  { id: 'all', label: 'All dates', start: null, end: null },
+  { id: '7d', label: 'Last 7 days', days: 7 },
+  { id: '30d', label: 'Last 30 days', days: 30 },
+  { id: 'fall', label: 'Fall 2026 semester', start: '2026-08-01T00:00:00', end: '2026-12-31T23:59:59' },
+  { id: 'oct', label: 'Oct 2026', start: '2026-10-01T00:00:00', end: '2026-10-31T23:59:59' },
 ]
 
 const STATUS_META = {
@@ -45,7 +48,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   const facultyTable = ref([])
   const rubricTable = ref([])
   const statusMeta = ref(STATUS_META)
-  const tz = ref('ET')
+  const tz = ref('local')
   const loaded = ref(false)
 
   const query = ref('')
@@ -88,12 +91,20 @@ export const useSubmissionsStore = defineStore('submissions', () => {
 
         return {
           id: s.id,
+          assignmentId: s.assignmentId,
+          rawStatus: s.status,
           userId: student.userId,
           assignment: a?.title || 'Assignment',
+          title: a?.title || 'Assignment',
           course: c?.code || '',
+          courseCode: c?.code || '',
+          courseName: c?.name || '',
+          dueDate: a?.dueDate || null,
+          maxPoints: a?.maxPoints ?? 100,
           submittedAt: s.submittedAt,
           file: s.fileName || '',
           size: s.fileSize || '',
+          comment: s.note || '',
           status: STATUS_LABEL[s.status],
           grade: s.score != null ? `${s.score}/${a?.maxPoints ?? 100}` : null,
           feedback: fb || rubric.length
@@ -113,11 +124,26 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   const activeRange = computed(() => dateRanges.value.find((r) => r.id === dateRangeId.value) ?? dateRanges.value[0])
 
   const inRange = computed(() => {
-    const { start, end } = activeRange.value
-    return items.value.filter((s) => s.submittedAt >= start && s.submittedAt <= end)
+    const range = activeRange.value
+    if (!range || range.id === 'all') return items.value
+
+    if (typeof range.days === 'number') {
+      const cutoff = Date.now() - range.days * DAY_MS
+      return items.value.filter((s) => {
+        const ms = new Date(s.submittedAt).getTime()
+        return Number.isFinite(ms) && ms >= cutoff
+      })
+    }
+
+    const startMs = range.start ? new Date(range.start).getTime() : -Infinity
+    const endMs = range.end ? new Date(range.end).getTime() : Infinity
+    return items.value.filter((s) => {
+      const ms = new Date(s.submittedAt).getTime()
+      return Number.isFinite(ms) && ms >= startMs && ms <= endMs
+    })
   })
 
-  const courses = computed(() => [...new Set(inRange.value.map((s) => s.course))].sort())
+  const courses = computed(() => [...new Set(inRange.value.map((s) => s.course).filter(Boolean))].sort())
   const statuses = computed(() => [...new Set(inRange.value.map((s) => s.status))])
 
   const filtered = computed(() => {
@@ -129,11 +155,11 @@ export const useSubmissionsStore = defineStore('submissions', () => {
           (!status.value || s.status === status.value) &&
           (!q || s.assignment.toLowerCase().includes(q) || s.file.toLowerCase().includes(q))
       )
-      .sort((a, b) =>
-        newestFirst.value
-          ? b.submittedAt.localeCompare(a.submittedAt)
-          : a.submittedAt.localeCompare(b.submittedAt)
-      )
+      .sort((a, b) => {
+        const aMs = new Date(a.submittedAt).getTime() || 0
+        const bMs = new Date(b.submittedAt).getTime() || 0
+        return newestFirst.value ? bMs - aMs : aMs - bMs
+      })
   })
 
   const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
@@ -152,7 +178,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
     const onTime = total - late.length
     return {
       total,
-      courseCount: new Set(list.map((s) => s.course)).size,
+      courseCount: new Set(list.map((s) => s.course).filter(Boolean)).size,
       onTime,
       onTimePct: total ? Math.round((onTime / total) * 100) : 0,
       late: late.length,
@@ -178,7 +204,7 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   const fmtDate = (iso) =>
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const fmtTime = (iso) =>
-    new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ` ${tz.value}`
+    new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
   /* ---------- actions ---------- */
   async function load(force = false) {
@@ -203,7 +229,12 @@ export const useSubmissionsStore = defineStore('submissions', () => {
   }
 
   function toggleSort() { newestFirst.value = !newestFirst.value }
-  function resetFilters() { query.value = ''; course.value = ''; status.value = '' }
+  function resetFilters() {
+    query.value = ''
+    course.value = ''
+    status.value = ''
+    dateRangeId.value = DATE_RANGES[0].id
+  }
   function nextPage() { if (page.value < totalPages.value) page.value++ }
   function prevPage() { if (page.value > 1) page.value-- }
 

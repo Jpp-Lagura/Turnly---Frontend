@@ -6,7 +6,8 @@ import { useSubmissionsStore } from '~/stores/students-submissions'
 definePageMeta({ middleware: 'auth', role: 'student' })
 
 const store = useSubmissionsStore()
-await store.load()
+const submissionFlow = useStudentSubmissionFlow()
+await store.load(true)
 const { query, course, status, dateRangeId } = storeToRefs(store)
 
 const cards = computed(() => {
@@ -70,7 +71,12 @@ const banner = computed(() => store.needsRevision[0])
         </b>
         <span>{{ banner.assignment }} · {{ banner.course }}. Review your instructor's notes before resubmitting.</span>
       </div>
-      <button class="btn" @click="store.openFeedback(banner)">View feedback</button>
+      <div class="banner-actions">
+        <button type="button" class="btn" @click="store.openFeedback(banner)">View feedback</button>
+        <button type="button" class="btn btn-primary-dark" @click="submissionFlow.openSubmission(banner)">
+          Resubmit
+        </button>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -107,65 +113,75 @@ const banner = computed(() => store.needsRevision[0])
     <section class="panel">
       <div class="panel-head">
         <h2>Submission history</h2>
-        <button class="sort" @click="store.toggleSort">
+        <button type="button" class="sort" @click="store.toggleSort">
           {{ store.newestFirst ? 'Newest first' : 'Oldest first' }}
         </button>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th style="width:22%">Assignment</th>
-            <th>Course</th>
-            <th>Submitted On</th>
-            <th>File name</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="s in store.paged" :key="s.id">
-            <td class="asg">
-              <b>{{ s.assignment }}</b>
-              <button v-if="s.grade" class="grade-link" @click="store.openFeedback(s)">
-                {{ s.grade }} · Feedback available
-              </button>
-            </td>
-            <td class="course">{{ s.course }}</td>
-            <td class="when">
-              <b>{{ store.fmtDate(s.submittedAt) }}</b>
-              <small>{{ store.fmtTime(s.submittedAt) }}</small>
-            </td>
-            <td>
-              <div class="file">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
-                {{ s.file }}
-              </div>
-            </td>
-            <td><span class="pill" :class="store.toneOf(s.status)">{{ s.status }}</span></td>
-            <td>
-              <div class="actions">
-                <button class="btn sm" @click="store.download(s)">Download</button>
-                <button class="btn sm" @click="store.openDetails(s)">View</button>
-              </div>
-            </td>
-          </tr>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:22%">Assignment</th>
+              <th>Course</th>
+              <th>Submitted On</th>
+              <th>File name</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in store.paged" :key="s.id">
+              <td class="asg">
+                <b>{{ s.assignment }}</b>
+                <button v-if="s.grade" type="button" class="grade-link" @click="store.openFeedback(s)">
+                  {{ s.grade }} · Feedback available
+                </button>
+              </td>
+              <td class="course">{{ s.course }}</td>
+              <td class="when">
+                <b>{{ store.fmtDate(s.submittedAt) }}</b>
+                <small>{{ store.fmtTime(s.submittedAt) }}</small>
+              </td>
+              <td>
+                <div class="file">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+                  {{ s.file }}
+                </div>
+              </td>
+              <td><span class="pill" :class="store.toneOf(s.status)">{{ s.status }}</span></td>
+              <td>
+                <div class="actions">
+                  <button
+                    v-if="s.rawStatus === 'needs-revision'"
+                    type="button"
+                    class="btn sm btn-primary-dark"
+                    @click="submissionFlow.openSubmission(s)"
+                  >
+                    Resubmit
+                  </button>
+                  <button type="button" class="btn sm" @click="store.download(s)">Download</button>
+                  <button type="button" class="btn sm" @click="store.openDetails(s)">View</button>
+                </div>
+              </td>
+            </tr>
 
-          <tr v-if="!store.filtered.length">
-            <td colspan="6" class="empty">
-              No submissions match your filters.
-              <button class="link" @click="store.resetFilters">Clear filters</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            <tr v-if="!store.filtered.length">
+              <td colspan="6" class="empty">
+                No submissions match your filters.
+                <button type="button" class="link" @click="store.resetFilters">Clear filters</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="table-foot">
         <span>Showing {{ store.showingFrom }}–{{ store.showingTo }} of {{ store.filtered.length }} submissions</span>
         <div class="pager">
-          <button class="btn sm" :disabled="store.page === 1" @click="store.prevPage">Previous</button>
-          <button class="btn sm cur">{{ store.page }}</button>
-          <button class="btn sm" :disabled="store.page === store.totalPages" @click="store.nextPage">Next</button>
+          <button type="button" class="btn sm" :disabled="store.page === 1" @click="store.prevPage">Previous</button>
+          <button type="button" class="btn sm cur">{{ store.page }}</button>
+          <button type="button" class="btn sm" :disabled="store.page === store.totalPages" @click="store.nextPage">Next</button>
         </div>
       </div>
     </section>
@@ -178,7 +194,38 @@ const banner = computed(() => store.needsRevision[0])
     <p class="foot-brand">Turnly · Fall 2026 · All times shown in local workspace time</p>
 
     <StudentSubmissionsModals />
+    <StudentSubmissionFlowHost :flow="submissionFlow" />
   </div>
 </template>
 
 <style src="~/assets/css/student-submission.css" scoped></style>
+<style scoped>
+.banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-primary-dark {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-weight: 650;
+}
+
+.btn-primary-dark:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+@media (max-width: 700px) {
+  .banner-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .banner-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+</style>

@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import { apiFetch } from '~/utils/api'
-import { recordTransaction } from '~/utils/transactions'
-import { logActivity } from '~/utils/activity-logs'
 import { useAuthStore } from '~/stores/auth'
+import { resolveAssignmentStatus } from '~/utils/assignments-labels'
+import { submitStudentAssignment } from '~/utils/student-submission'
 import {
   facultyDisplayName,
   fetchTables,
@@ -46,6 +45,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
   const submissions = ref([])
   const feedbackList = ref([])
   const faculty = ref([])
+  const loaded = ref(false)
 
   const tab = ref('all')
   const search = ref('')
@@ -56,7 +56,8 @@ export const useAssignmentsStore = defineStore('assignments', () => {
 
   const semester = computed(() => courses.value[0]?.semester || 'Fall 2026')
 
-  async function load() {
+  async function load(force = false) {
+    if (loaded.value && !force) return
     const tables = await fetchTables([
       'students',
       'enrollments',
@@ -73,6 +74,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     submissions.value = tables.submissions
     feedbackList.value = tables.feedback
     faculty.value = tables.faculty
+    loaded.value = true
   }
 
   // Only the logged-in student's assignments joined from normalized tables
@@ -102,6 +104,8 @@ export const useAssignmentsStore = defineStore('assignments', () => {
         const sub = subByAssignmentId.get(String(a.id))
         const fb = sub ? pickFeedback(feedbackList.value, sub.id, 'assignments') : null
         const fac = fb ? facultyById.get(String(fb.facultyId)) : null
+        const rubric = normalizeAssignmentRubric(a)
+        const totalPoints = sumRubricMax(rubric) || (a.maxPoints ?? 100)
 
         return {
           id: a.id,
@@ -113,13 +117,15 @@ export const useAssignmentsStore = defineStore('assignments', () => {
           courseName: c?.name || '',
           dueDate: a.dueDate,
           due: new Date(a.dueDate),
-          status: sub?.status || 'pending',
+          status: resolveAssignmentStatus(sub?.status || 'pending', a.dueDate),
           grade: sub?.score ?? null,
-          maxGrade: sumRubricMax(normalizeAssignmentRubric(a)) || (a.maxPoints ?? 100),
-          points: sumRubricMax(normalizeAssignmentRubric(a)) || (a.maxPoints ?? 100),
-          rubric: normalizeAssignmentRubric(a),
+          maxGrade: totalPoints,
+          points: totalPoints,
+          rubric,
           submittedAt: sub?.submittedAt ?? null,
           fileName: sub?.fileName ?? null,
+          fileSize: sub?.fileSize ?? null,
+          comment: sub?.note ?? null,
           feedback: fb
             ? {
                 text: fb.comment,
@@ -171,51 +177,21 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     page.value = 1
   })
 
-  function submit(id, fileName) {
-    const student = resolveStudentRecord(students.value, auth.user?.id)
-    if (!student) return false
+  async function submit(id, fileOrName, note = '') {
+    const file =
+      fileOrName && typeof fileOrName === 'object'
+        ? fileOrName
+        : { name: String(fileOrName || ''), fileSize: '1.0 MB' }
 
-    const sub = submissions.value.find(
-      (s) => String(s.assignmentId) === String(id) && String(s.studentId) === String(student.id)
-    )
-    if (!sub) return false
-
-    const nextStatus = sub.status === 'overdue' ? 'late' : 'submitted'
-    const nowIso = new Date().toISOString()
-    sub.status = nextStatus
-    sub.submittedAt = nowIso
-    sub.fileName = fileName
-
-    void apiFetch(`submissions/${sub.id}`, {
-      method: 'PATCH',
-      body: { status: nextStatus, submittedAt: nowIso, fileName },
-    }).catch(() => {})
-
-    const assignment = assignments.value.find((a) => String(a.id) === String(id))
-    const courseRec = assignment ? courses.value.find((c) => String(c.id) === String(assignment.courseId)) : null
-    void recordTransaction({
-      type: 'Submission',
-      actor: auth.user?.name || student.name || 'Student',
-      actorRole: 'Student',
-      actorEmail: auth.user?.email || '',
-      userId: auth.user?.id ?? null,
-      description: `Submitted ${assignment?.title || 'assignment'}${courseRec ? ` in ${courseRec.code}` : ''}`,
-      status: 'Success',
-      course: courseRec ? `${courseRec.code} · ${courseRec.name}` : null,
-      timeline: [
-        { title: 'Attachment attached', detail: `Selected ${fileName}`, actor: auth.user?.name || student.name, status: 'Success' },
-        { title: 'Submission recorded', detail: `Recorded with status ${nextStatus}`, actor: 'Turnly Worker', status: 'Success' },
-      ],
+    return await submitStudentAssignment({
+      assignmentId: id,
+      file,
+      note,
+      authUser: auth.user,
+      onAfterSave: async () => {
+        await load(true)
+      },
     })
-    void logActivity({
-      user: auth.user,
-      activity_type: 'USER_ACTION',
-      module: 'Assignments',
-      action: 'SUBMIT',
-      description: `Submitted ${assignment?.title || 'assignment'}${courseRec ? ` in ${courseRec.code}` : ''} (${fileName})`,
-      reference_id: String(id),
-    })
-    return true
   }
 
   return {

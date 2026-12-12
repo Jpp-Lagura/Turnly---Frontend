@@ -314,7 +314,7 @@ export const useInstructorGradebookStore = defineStore('instructor-gradebook', {
       const rec = this.records.find((r) => String(r.id) === String(recordId))
       if (!rec) return false
 
-      const nextScores = structuredClone(rec.scores || {})
+      const nextScores = JSON.parse(JSON.stringify(rec.scores || {}))
       const patches = []
 
       for (const a of this.orderedAssignments) {

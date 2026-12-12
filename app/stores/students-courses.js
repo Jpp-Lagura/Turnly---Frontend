@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { useStudentDashboardStore } from '~/stores/student-dashboard'
+import { canSubmitAssignment, resolveAssignmentStatus } from '~/utils/assignments-labels'
 import { facultyDisplayName, fetchTables, resolveStudentRecord } from '~/utils/db'
 import { normalizeAssignmentRubric } from '~/utils/rubrics'
 
@@ -23,7 +24,7 @@ export const useCoursesStore = defineStore('courses', () => {
     if (loaded.value && !force) return
     const [tables] = await Promise.all([
       fetchTables(['courses', 'enrollments', 'students', 'faculty', 'assignments', 'submissions']),
-      dash.fetchAll(),
+      dash.fetchAll(force),
     ])
     allCourses.value = tables.courses.map((course) => ({ ...course }))
     enrollments.value = tables.enrollments
@@ -64,23 +65,38 @@ export const useCoursesStore = defineStore('courses', () => {
           .map((a) => {
             const sub = subByAssignId.get(String(a.id))
             const rubric = normalizeAssignmentRubric(a)
+            const resolvedStatus = resolveAssignmentStatus(sub?.status || 'pending', a.dueDate)
             return {
               id: a.id,
               title: a.title,
+              courseId: c.id,
+              courseCode: c.code,
+              courseName: c.name,
               description: a.description || '',
               dueDate: a.dueDate,
               maxPoints: a.maxPoints ?? 100,
-              status: sub?.status || 'pending',
+              status: resolvedStatus,
               score: sub?.score ?? null,
+              submittedAt: sub?.submittedAt ?? null,
+              fileName: sub?.fileName ?? null,
+              comment: sub?.note ?? null,
               rubric,
             }
           })
         const enrolledCount = enrollments.value.filter(
           (e) => String(e.courseId) === String(c.id)
         ).length
+        const pendingCount = courseAssignments.filter((a) => canSubmitAssignment(a.status)).length
+        const completedCount = courseAssignments.filter((a) =>
+          ['submitted', 'late', 'graded'].includes(a.status)
+        ).length
+        const computedProgress = courseAssignments.length
+          ? Math.round((completedCount / courseAssignments.length) * 100)
+          : (c.progress ?? 0)
 
         return {
           ...c,
+          progress: computedProgress,
           description: c.description || 'Course overview, syllabus expectations, assignments, and learning outcomes.',
           credits: c.credits || 3,
           schedule: c.schedule || 'Schedule TBA',
@@ -93,8 +109,8 @@ export const useCoursesStore = defineStore('courses', () => {
           instructorDepartment: fac?.department || '',
           enrolledCount,
           assignments: courseAssignments,
-          status: c.progress >= 100 ? 'completed' : 'in-progress',
-          pendingCount: dash.pending.filter((a) => a.courseCode === c.code).length,
+          status: computedProgress >= 100 ? 'completed' : 'in-progress',
+          pendingCount,
         }
       })
   })
