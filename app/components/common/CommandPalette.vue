@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
+  Building2,
   Calendar,
   ClipboardList,
   FolderCheck,
@@ -45,6 +46,7 @@ const emit = defineEmits<{
 const ICONS: Record<string, unknown> = {
   LayoutGrid,
   BookOpen,
+  Building2,
   ClipboardList,
   FolderCheck,
   GraduationCap,
