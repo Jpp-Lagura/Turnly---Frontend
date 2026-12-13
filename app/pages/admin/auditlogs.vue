@@ -1,13 +1,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { Download, Lock, RefreshCw } from 'lucide-vue-next'
 import { downloadBlob, toCsv } from '~/utils/download'
 import {
   buildBeforeAfterRows,
-  fetchAuditLogs,
   logAudit,
 } from '~/utils/audit-logs'
 import { PERMISSIONS, usePermissions } from '~/utils/permissions'
+import { useAdminAuditLogsStore } from '~/stores/admin-audit-logs'
 
 definePageMeta({
   middleware: 'auth',
@@ -43,9 +44,8 @@ const DATE_OPTIONS = [
   { value: 'custom', label: 'Custom range' },
 ]
 
-const records = ref([])
-const loading = ref(true)
-const error = ref('')
+const store = useAdminAuditLogsStore()
+const { records, loading, error } = storeToRefs(store)
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const actorFilter = ref(typeof route.query.actor === 'string' && route.query.actor ? route.query.actor : 'all')
@@ -67,17 +67,11 @@ async function loadAuditLogs() {
     loading.value = false
     return
   }
-  loading.value = true
-  error.value = ''
-  try {
-    records.value = await fetchAuditLogs({ strict: true })
+  const loaded = await store.load()
+  if (loaded) {
     if (selectedEntry.value) {
       selectedEntry.value = records.value.find((r) => r.id === selectedEntry.value.id) ?? null
     }
-  } catch (err) {
-    error.value = err?.message || 'Unable to load audit_logs from JSON DB.'
-  } finally {
-    loading.value = false
   }
 }
 

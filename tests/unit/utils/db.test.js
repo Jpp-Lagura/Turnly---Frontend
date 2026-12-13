@@ -236,41 +236,46 @@ describe('db utils', () => {
       expect(apiFetch).not.toHaveBeenCalled()
     })
 
-    it('PATCHes an email-matched record to link the userId and new department', async () => {
+    it('PATCHes an existing profile department and email through the backend', async () => {
       apiFetch.mockResolvedValue({ id: '2', userId: 77, department: 'Engineering' })
       const result = await ensureInstructorFacultyRecord(
         { id: 77, email: 'ben.cruz@school.test', department: 'Engineering' },
-        faculty
+        [{ id: '2', userId: 77, email: 'BEN.CRUZ@school.test', department: 'IT' }]
       )
       expect(apiFetch).toHaveBeenCalledWith('faculty/2', {
         method: 'PATCH',
-        body: { userId: 77, department: 'Engineering', email: 'ben.cruz@school.test' },
+        body: { department: 'Engineering', email: 'ben.cruz@school.test' },
       })
       expect(result).toMatchObject({ id: '2', userId: 77, department: 'Engineering' })
     })
 
     it('creates a new faculty record with a parsed title when none exists', async () => {
-      apiFetch.mockImplementation(async (_path, opts) => opts.body)
+      apiFetch.mockResolvedValue({
+        id: 3,
+        name: 'Dr. Nina Park',
+        department: 'Sciences',
+        email: 'nina@school.test',
+        userId: 42,
+      })
       const result = await ensureInstructorFacultyRecord(
         { id: 42, name: 'Dr. Nina Park', email: 'nina@school.test', department: 'Sciences' },
         faculty
       )
       expect(apiFetch).toHaveBeenCalledWith('faculty', expect.objectContaining({ method: 'POST' }))
       expect(result).toEqual({
-        id: '3',
-        title: 'Dr.',
-        name: 'Nina Park',
+        id: 3,
+        name: 'Dr. Nina Park',
         department: 'Sciences',
         email: 'nina@school.test',
         userId: 42,
-        possibleDuplicateOf: null,
       })
+      expect(apiFetch.mock.calls[0][1].body).not.toHaveProperty('id')
     })
 
-    it('falls back to the local payload when the POST fails', async () => {
+    it('surfaces errors when the POST fails', async () => {
       apiFetch.mockRejectedValue(new Error('offline'))
-      const result = await ensureInstructorFacultyRecord({ id: 42, name: 'Sam Lee' }, [])
-      expect(result).toMatchObject({ id: '1', name: 'Sam Lee', title: null, userId: 42 })
+      await expect(ensureInstructorFacultyRecord({ id: 42, name: 'Sam Lee' }, []))
+        .rejects.toThrow('offline')
     })
 
     it('loads the faculty list from the API when none is preloaded', async () => {

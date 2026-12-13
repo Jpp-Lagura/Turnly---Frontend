@@ -86,6 +86,7 @@ function labelForRoute(route, type = '') {
   const path = String(route || '').toLowerCase()
   if (path.startsWith('/auth')) return 'Authentication Portal'
   if (path.startsWith('/admin/users')) return 'Admin · User Management'
+  if (path.startsWith('/admin/departments')) return 'Admin · Departments'
   if (path.startsWith('/admin/transactions')) return 'Admin · Activity Logs'
   if (path.startsWith('/admin/auditlogs')) return 'Admin · Audit Logs'
   if (path.startsWith('/admin/reports')) return 'Admin · Reports & Analytics'

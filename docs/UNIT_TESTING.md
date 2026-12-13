@@ -1,6 +1,6 @@
 # Turnly — Unit & Component Testing Documentation
 
-Turnly implements an automated unit and component testing suite powered by **Vitest**, **Vue Test Utils**, and **jsdom**. The suite validates domain utilities, Zod validation schemas, SHA-256 audit hash-chain integrity, Vue composables, Nuxt route middlewares, Pinia stores, and interactive Vue 3 UI components across the **Student**, **Instructor**, and **Administrator** workspaces without mutating production data (`server/db.json`) or altering the Nuxt build configuration ([nuxt.config.ts](../nuxt.config.ts)).
+Turnly implements an automated unit and component testing suite powered by **Vitest**, **Vue Test Utils**, and **jsdom**. The suite validates domain utilities, Zod validation schemas, SHA-256 audit hash-chain integrity, Vue composables, Nuxt route middlewares, Pinia stores, and interactive Vue 3 UI components across the **Student**, **Instructor**, and **Administrator** workspaces without making requests to the PostgreSQL-backed API or altering the Nuxt build configuration ([nuxt.config.ts](../nuxt.config.ts)).
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
 ### Key Design Decisions
 1. **Zero Nuxt Build Coupling**: Keeping Vitest in a dedicated [vitest.config.mjs](../vitest.config.mjs) ensures `nuxt dev`, `nuxt build`, and Tailwind CSS v4 Vite plugins run without test-time interference.
 2. **Compile-Time Auto-Import Injection**: `nuxtProjectAutoImports()` transforms unimported Nuxt project symbols (`useAuthStore`, `useCoursesStore`, `useFocusTrap`, `useEscapeKey`, `useToast`, `useStudentSubmissionFlow`) into standard ESM `import` statements after SFC compilation, allowing `vi.mock(...)` to intercept any store, composable, or utility cleanly.
-3. **Fail-Closed Network Guard**: `globalThis.$fetch` defaults to a spy that rejects with `"Unmocked network request in test: <url>"`, guaranteeing no test accidentally depends on a live `json-server` or Nitro endpoint.
+3. **Fail-Closed Network Guard**: `globalThis.$fetch` defaults to a spy that rejects with `"Unmocked network request in test: <url>"`, guaranteeing no test accidentally depends on a live NestJS endpoint.
 4. **Per-Test State Hygiene**: Every `beforeEach` creates a clean Pinia store registry, resets `routeState`, clears `localStorage` and `sessionStorage`, and restores mocks/timers in `afterEach`.
 
 ---
@@ -153,7 +153,7 @@ npx vitest run --reporter=verbose
 1. **CSS Layout & Viewport Geometry (`jsdom` boundary)**: `jsdom` does not execute a real CSS layout engine (`HTMLElement.prototype.offsetParent` defaults to `null`, and CSS transitions/media queries are not computed). Visual layout, responsive breakpoints, and real browser focus rings should be validated with Playwright E2E tests.
 2. **Canvas & `createImageBitmap` Avatar Downscaling**: `useSettingsStore().setAvatar()` relies on browser `createImageBitmap()` and 2D `<canvas>` rasterization, which are outside `jsdom`'s built-in DOM implementation.
 3. **Inline Page-Level State**: Large administrative views such as [app/pages/admin/courses.vue](../app/pages/admin/courses.vue) and [app/pages/admin/transactions.vue](../app/pages/admin/transactions.vue) manage local page state directly inside `<script setup>` rather than dedicated Pinia stores; extracting shared page composables or adding Playwright E2E flows is recommended for full-page coverage.
-4. **Live Nitro / `json-server` Persistence**: Unit tests mock `$fetch` / `apiFetch` to remain fast and deterministic. End-to-end persistence against [server/api/[...path].ts](../server/api/[...path].ts) and [server/utils/jsonDb.ts](../server/utils/jsonDb.ts) can be layered as a separate API integration suite.
+4. **API Isolation**: Unit tests mock `$fetch` / `apiFetch` to remain fast and deterministic. End-to-end persistence belongs in backend integration tests against the NestJS API and a test PostgreSQL database.
 
 ---
 

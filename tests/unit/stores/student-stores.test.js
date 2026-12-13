@@ -8,6 +8,7 @@ vi.mock('~/utils/db', async (importOriginal) => {
 vi.mock('~/utils/student-submission', () => ({
   submitStudentAssignment: vi.fn(),
 }))
+vi.mock('~/utils/api', () => ({ apiFetch: vi.fn() }))
 vi.mock('~/utils/download', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, downloadBlob: vi.fn() }
@@ -18,6 +19,7 @@ vi.mock('~/utils/activity-logs', async (importOriginal) => {
 })
 
 import { fetchTables } from '~/utils/db'
+import { apiFetch } from '~/utils/api'
 import { submitStudentAssignment } from '~/utils/student-submission'
 import { downloadBlob } from '~/utils/download'
 import { useAuthStore } from '~/stores/auth'
@@ -72,6 +74,8 @@ describe('student Pinia stores', () => {
     vi.useFakeTimers()
     vi.setSystemTime(fixedNow)
     fetchTables.mockResolvedValue(buildNormalizedFixture())
+    apiFetch.mockReset()
+    apiFetch.mockResolvedValue(new Blob(['submission file']))
     const auth = useAuthStore()
     auth.user = { id: 10, name: 'Mia Santos', role: 'student' }
   })
@@ -130,7 +134,7 @@ describe('student Pinia stores', () => {
     ])
   })
 
-  it('useSubmissionsStore filters by date range, search, course, and status, paginates, manages modals, and downloads files', async () => {
+  it('useSubmissionsStore filters by date range, search, course, and status, paginates, manages modals, and downloads backend files', async () => {
     const store = useSubmissionsStore()
     await store.load()
 
@@ -184,8 +188,16 @@ describe('student Pinia stores', () => {
     store.closeModal()
     expect(store.modalType).toBeNull()
 
-    store.download(item)
-    expect(downloadBlob).toHaveBeenCalledWith('Placeholder for erd.pdf', 'erd.pdf')
+    await store.download(item)
+    expect(apiFetch).toHaveBeenCalledWith(
+      'assignments/a-1/submissions/sub-1/download',
+      { responseType: 'blob' }
+    )
+    expect(downloadBlob).toHaveBeenCalledWith(
+      expect.any(Blob),
+      'erd.pdf',
+      'application/octet-stream'
+    )
     expect(store.toast).toBe('Downloading erd.pdf')
   })
 

@@ -6,6 +6,15 @@
   font-family: Inter, system-ui, sans-serif;
 }
 .admin-dashboard * { box-sizing: border-box; }
+.admin-dashboard-error {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
 
 .admin-heading {
   display: flex;

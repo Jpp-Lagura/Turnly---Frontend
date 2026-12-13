@@ -245,6 +245,7 @@ describe('composables and route middleware', () => {
         'turnly_user',
         JSON.stringify({ id: 7, name: 'Mia', role: 'student' })
       )
+      localStorage.setItem('turnly_access_token', 'student-token')
 
       authMiddleware({ path: '/admin/users', meta: { role: 'admin' } })
       expect(globalThis.navigateTo).toHaveBeenCalledWith('/student/dashboard')
@@ -255,6 +256,7 @@ describe('composables and route middleware', () => {
         'turnly_user',
         JSON.stringify({ id: 1, name: 'Admin', role: 'admin' })
       )
+      localStorage.setItem('turnly_access_token', 'admin-token')
 
       const res = authMiddleware({ path: '/admin/auditlogs', meta: { role: 'admin' } })
       expect(res).toBeUndefined()
@@ -266,6 +268,7 @@ describe('composables and route middleware', () => {
         'turnly_user',
         JSON.stringify({ id: 3, name: 'Prof. Reyes', role: 'instructor' })
       )
+      sessionStorage.setItem('turnly_access_token', 'instructor-token')
 
       guestMiddleware()
       expect(globalThis.navigateTo).toHaveBeenCalledWith('/instructor/dashboard')

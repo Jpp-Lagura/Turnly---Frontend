@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import {
   AlertCircle,
   Archive,
@@ -20,13 +21,11 @@ import {
   X,
 } from 'lucide-vue-next'
 import { useFocusTrap } from '~/composables/useFocusTrap'
-import { apiFetch } from '~/utils/api'
+import { useAdminCoursesStore } from '~/stores/admin-courses'
 import { createCorrelationId, logActivity } from '~/utils/activity-logs'
 import { logAudit } from '~/utils/audit-logs'
 import {
-  ensureInstructorFacultyRecord,
   facultyDisplayName,
-  fetchTables,
   initialsOf,
   nextAutoId,
 } from '~/utils/db'
@@ -44,15 +43,17 @@ const { toast, showToast } = useToast(2600)
 const TERMS = ['Fall 2026', 'Spring 2027', 'Summer 2027']
 const THEMES = ['cs', 'it', 'design', 'stat', 'res', 'eng']
 
-const loading = ref(true)
-const saving = ref(false)
-const error = ref('')
-
-const coursesRaw = ref([])
-const usersRaw = ref([])
-const facultyRaw = ref([])
-const enrollmentsRaw = ref([])
-const assignmentsRaw = ref([])
+const store = useAdminCoursesStore()
+const {
+  loading,
+  saving,
+  error,
+  courses: coursesRaw,
+  users: usersRaw,
+  faculty: facultyRaw,
+  enrollments: enrollmentsRaw,
+  assignments: assignmentsRaw,
+} = storeToRefs(store)
 
 const scopeTab = ref('active') // 'active' | 'archived'
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
@@ -101,21 +102,8 @@ useFocusTrap(courseModalRef, courseModalOpen, {
 })
 
 async function loadAll({ manual = false } = {}) {
-  loading.value = true
-  error.value = ''
-  try {
-    const tables = await fetchTables(['courses', 'users', 'faculty', 'enrollments', 'assignments'])
-    coursesRaw.value = tables.courses
-    usersRaw.value = tables.users
-    facultyRaw.value = tables.faculty
-    enrollmentsRaw.value = tables.enrollments
-    assignmentsRaw.value = tables.assignments
-    if (manual) showToast('Course assignments synced')
-  } catch (err) {
-    error.value = err?.message || 'Unable to load courses and instructor accounts from JSON DB.'
-  } finally {
-    loading.value = false
-  }
+  const loaded = await store.load()
+  if (manual && loaded) showToast('Course assignments synced')
 }
 
 function onSlashShortcut(event) {
@@ -416,14 +404,8 @@ async function resolveTargetFacultyId(instructorKey) {
     return { facultyId: null, instructorName: 'Unassigned' }
   }
   if (entry.kind === 'workspace' && entry.userRecord) {
-    const fac = await ensureInstructorFacultyRecord(entry.userRecord, facultyRaw.value)
+    const fac = await store.ensureInstructorFacultyRecord(entry.userRecord)
     if (fac) {
-      const existsInLocal = facultyRaw.value.some((f) => String(f.id) === String(fac.id))
-      if (!existsInLocal) facultyRaw.value.push(fac)
-      else {
-        const idx = facultyRaw.value.findIndex((f) => String(f.id) === String(fac.id))
-        if (idx >= 0) facultyRaw.value[idx] = fac
-      }
       const numId = Number(fac.id)
       return {
         facultyId: Number.isFinite(numId) ? numId : fac.id,
@@ -460,15 +442,7 @@ async function submitAssignInstructor() {
       schedule,
     }
 
-    await apiFetch(`courses/${course.id}`, {
-      method: 'PATCH',
-      body: patchBody,
-    })
-
-    const idx = coursesRaw.value.findIndex((c) => String(c.id) === String(course.id))
-    if (idx >= 0) {
-      coursesRaw.value[idx] = { ...coursesRaw.value[idx], ...patchBody }
-    }
+    await store.updateCourse(course.id, patchBody)
 
     const auth = useAuthStore()
     const corrId = createCorrelationId()
@@ -622,11 +596,7 @@ async function submitCourseForm() {
         outcomes: [],
       }
 
-      const created = await apiFetch('courses', {
-        method: 'POST',
-        body: newCourse,
-      })
-      coursesRaw.value.unshift(created || newCourse)
+      const created = await store.createCourse(newCourse)
 
       const desc = facultyId
         ? `Created course ${code} · ${name} and assigned to ${instructorName}`
@@ -648,14 +618,14 @@ async function submitCourseForm() {
         module: 'Course Management',
         action: 'CREATE',
         description: desc,
-        reference_id: String((created || newCourse).id),
+        reference_id: String(created.id),
       })
       void logAudit({
         actor: auth.user,
         event_category: 'ACADEMIC_RECORD',
         action: 'COURSE_CREATED',
         target_type: 'COURSE',
-        target_id: String((created || newCourse).id),
+        target_id: String(created.id),
         old_values: null,
         new_values: {
           code,
@@ -685,14 +655,7 @@ async function submitCourseForm() {
         description,
       }
 
-      await apiFetch(`courses/${editingCourseId.value}`, {
-        method: 'PATCH',
-        body: patch,
-      })
-
-      if (idx >= 0) {
-        coursesRaw.value[idx] = { ...coursesRaw.value[idx], ...patch }
-      }
+      await store.updateCourse(editingCourseId.value, patch)
 
       void logActivity({
         user: auth.user,
@@ -732,14 +695,7 @@ async function toggleArchiveCourse(course) {
   saving.value = true
   try {
     const nextArchived = !course.archived
-    await apiFetch(`courses/${course.id}`, {
-      method: 'PATCH',
-      body: { archived: nextArchived },
-    })
-    const idx = coursesRaw.value.findIndex((c) => String(c.id) === String(course.id))
-    if (idx >= 0) {
-      coursesRaw.value[idx] = { ...coursesRaw.value[idx], archived: nextArchived }
-    }
+    await store.updateCourse(course.id, { archived: nextArchived })
     const auth = useAuthStore()
     void logActivity({
       user: auth.user,

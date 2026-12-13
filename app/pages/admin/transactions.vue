@@ -1,17 +1,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { Archive, Download, Lock, RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { downloadBlob, toCsv } from '~/utils/download'
 import {
-  archiveActivityLogsOlderThan,
-  fetchActivityLogs,
-  getActivityRetentionSettings,
   logActivity,
-  purgeArchivedActivityLogs,
-  saveActivityRetentionSettings,
-  setActivityLogArchived,
 } from '~/utils/activity-logs'
 import { PERMISSIONS, usePermissions } from '~/utils/permissions'
+import { useAdminActivityLogsStore } from '~/stores/admin-activity-logs'
 
 definePageMeta({
   middleware: 'auth',
@@ -43,11 +39,8 @@ const DATE_OPTIONS = [
   { value: 'custom', label: 'Custom range' },
 ]
 
-const records = ref([])
-const loading = ref(true)
-const error = ref('')
-const busyRetention = ref(false)
-const lastRefreshedAt = ref(null)
+const store = useAdminActivityLogsStore()
+const { records, loading, error, busyRetention, lastRefreshedAt, retentionPolicy } = storeToRefs(store)
 
 const viewScope = ref('active') // 'active' | 'archived'
 const viewMode = ref(route.query.view === 'timeline' ? 'timeline' : 'table') // 'table' | 'timeline'
@@ -66,7 +59,6 @@ const page = ref(1)
 const pageSize = ref(10)
 const selectedActivity = ref(null)
 const retentionModalOpen = ref(false)
-const retentionPolicy = ref({ retentionDays: 90, autoArchive: false })
 let syncingFromRoute = false
 
 async function loadActivityLogs({ runAutoArchive = false, manual = false } = {}) {
@@ -74,34 +66,25 @@ async function loadActivityLogs({ runAutoArchive = false, manual = false } = {})
     loading.value = false
     return
   }
-  loading.value = true
-  error.value = ''
-  try {
-    let list = await fetchActivityLogs({ strict: true })
-    if (runAutoArchive && canManageRetention.value && retentionPolicy.value.autoArchive) {
-      const res = await archiveActivityLogsOlderThan(retentionPolicy.value.retentionDays, list)
-      if (res.archivedCount > 0) {
-        list = await fetchActivityLogs({ strict: true })
-        showToast(`Auto-archived ${res.archivedCount} older activity record${res.archivedCount === 1 ? '' : 's'}`)
-      }
-    }
-    records.value = list
-    lastRefreshedAt.value = new Date()
+  const result = await store.load({
+    runAutoArchive,
+    autoArchiveAllowed: canManageRetention.value,
+  })
+  if (result.ok) {
     if (selectedActivity.value) {
-      selectedActivity.value = list.find((r) => r.id === selectedActivity.value.id) ?? null
+      selectedActivity.value = records.value.find((r) => r.id === selectedActivity.value.id) ?? null
+    }
+    if (result.archivedCount) {
+      showToast(`Auto-archived ${result.archivedCount} older activity record${result.archivedCount === 1 ? '' : 's'}`)
     }
     if (manual) {
       showToast('Activity logs refreshed')
     }
-  } catch (err) {
-    error.value = err?.message || 'Unable to load activity_logs from JSON DB.'
-  } finally {
-    loading.value = false
   }
 }
 
 onMounted(() => {
-  retentionPolicy.value = getActivityRetentionSettings()
+  store.loadRetentionPolicy()
   void loadActivityLogs({ runAutoArchive: true })
 })
 
@@ -605,7 +588,7 @@ function exportCsv() {
 }
 
 function handleSaveRetention(policy) {
-  retentionPolicy.value = saveActivityRetentionSettings(policy)
+  store.saveRetentionPolicy(policy)
   retentionModalOpen.value = false
   showToast(`Retention policy saved (${retentionPolicy.value.retentionDays} days)`)
 }
@@ -614,7 +597,7 @@ async function handleArchiveOlder(days) {
   if (!canManageRetention.value) return
   busyRetention.value = true
   try {
-    const { archivedCount } = await archiveActivityLogsOlderThan(days, records.value)
+    const archivedCount = await store.archiveOlder(days)
     await loadActivityLogs()
     showToast(
       archivedCount
@@ -631,7 +614,7 @@ async function handleToggleSingleArchive(activity) {
   busyRetention.value = true
   try {
     const nextArchived = !activity.archived
-    await setActivityLogArchived(activity.id, nextArchived)
+    await store.toggleArchived(activity)
     await loadActivityLogs()
     showToast(nextArchived ? `Archived ${activity.id}` : `Restored ${activity.id} to active logs`)
   } catch {
@@ -645,7 +628,7 @@ async function handlePurgeArchived() {
   if (!canManageRetention.value) return
   busyRetention.value = true
   try {
-    const { purgedCount } = await purgeArchivedActivityLogs(records.value)
+    const purgedCount = await store.purgeArchived()
     await loadActivityLogs()
     showToast(`Purged ${purgedCount} archived activity record${purgedCount === 1 ? '' : 's'}`)
   } finally {

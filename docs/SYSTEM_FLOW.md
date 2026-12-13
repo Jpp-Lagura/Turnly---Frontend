@@ -1,6 +1,6 @@
 # Turnly — Complete System Flow Documentation
 
-Turnly is a role-based coursework coordination platform built with **Nuxt 4**, **Vue 3**, **Pinia**, **Tailwind CSS v4**, and a **Nitro / JSON REST API** layer. It serves three distinct workspaces—**Student**, **Instructor**, and **Admin**—on top of a shared 12-collection data store and an automated transaction audit pipeline.
+Turnly is a role-based coursework platform built with **Nuxt 4**, **Vue 3**, **Pinia**, **Tailwind CSS v4**, and a **NestJS REST API** backed by PostgreSQL through Prisma.
 
 ---
 
@@ -14,13 +14,10 @@ flowchart TD
     Shells --> Stores["Pinia Stores & Utils (auth, settings, student-*, instructor-*, admin-reports)"]
     Stores --> ApiFetch["apiFetch & fetchTables (/api/*)"]
 
-    ApiFetch --> Mode{"Runtime Mode"}
-    Mode -->|"Local Dev ($development)"| Proxy["Nuxt Route Proxy (127.0.0.1:3001)"]
-    Proxy --> JsonServer["json-server (server/db.json)"]
-
-    Mode -->|"Production / Render ($production)"| NitroApi["Nitro Server Routes (server/api/[...path].ts & health.get.ts)"]
-    NitroApi --> JsonDb["server/utils/jsonDb.ts (Serialized Write Queue + Seed Fallback)"]
-    JsonDb --> Storage["TURNLY_DB_FILE or server/db.json (or In-Memory Fallback)"]
+    ApiFetch --> Proxy["Nuxt /api/** Proxy"]
+    Proxy --> Nest["NestJS API (:3003 locally, NUXT_API_PROXY_TARGET in production)"]
+    Nest --> Prisma["Prisma models and migrations"]
+    Prisma --> PostgreSQL["PostgreSQL"]
 ```
 
 ### Rendering & Route Strategy ([nuxt.config.ts](../nuxt.config.ts))
@@ -32,8 +29,8 @@ flowchart TD
 | `/student/**` | Client SPA (`ssr: false`) | [default.vue](../app/layouts/default.vue) → [StudentSidebar.vue](../app/components/layout/StudentSidebar.vue) | [auth.js](../app/middleware/auth.js) (`role: 'student'`) |
 | `/instructor/**` | Client SPA (`ssr: false`) | [default.vue](../app/layouts/default.vue) → [InstructorSidebar.vue](../app/components/layout/InstructorSidebar.vue) | [auth.js](../app/middleware/auth.js) (`role: 'instructor'`) |
 | `/admin/**` | Client SPA (`ssr: false`) | [default.vue](../app/layouts/default.vue) → [AdminSidebar.vue](../app/components/layout/AdminSidebar.vue) | [auth.js](../app/middleware/auth.js) (`role: 'admin'`) |
-| `/api/health` | Nitro Server Route | — | Public health check (`200 OK`) |
-| `/api/:collection(/:id)` | Nitro Server Route (prod) / Proxy (dev) | — | REST CRUD over JSON collections |
+| `/api/health` | Proxied to NestJS `/health` | — | Public health check (`200 OK`) |
+| `/api/:resource(/:id)` | Proxied to NestJS resource endpoints | — | Authenticated operations backed by PostgreSQL |
 
 ---
 
@@ -59,7 +56,7 @@ sequenceDiagram
     participant LP as Landing (/index.vue)
     participant AC as AuthCard (/auth)
     participant AS as useAuthStore (auth.js)
-    participant API as /api/users & /api/students
+    participant API as NestJS Auth API
     participant TX as /api/transactions
     participant MW as Middleware (auth.js / guest.js)
 
@@ -70,12 +67,12 @@ sequenceDiagram
 
     alt Login Flow
         AC->>AS: auth.login(payload)
-        AS->>API: GET /api/users
+        AS->>API: POST /api/auth/login
         alt Invalid Credentials
             AS->>TX: POST /api/transactions (Failed sign-in)
             AS-->>AC: Throw Invalid credentials error
         else Valid Credentials
-            AS->>API: PATCH /api/users/:id (status: Active)
+            AS->>AS: Receive JWT and frontend-shaped user profile
             AS->>AS: Persist safeUser in localStorage or sessionStorage
             AS->>TX: POST /api/transactions (Sign-in, Success)
             AS-->>AC: Return safeUser
@@ -83,11 +80,8 @@ sequenceDiagram
         end
     else Signup Flow
         AC->>AS: auth.signup(payload)
-        AS->>API: GET /api/users (check duplicate email)
-        AS->>API: POST /api/users (nextAutoId, status: Active)
-        opt Role is student
-            AS->>API: POST /api/students (nextAutoId stu-XXX)
-        end
+        AS->>API: POST /api/auth/register
+        AS->>API: Receive JWT and create relational user/profile records
         AS->>AS: Persist safeUser in localStorage
         AS->>TX: POST /api/transactions (Sign-in, Success)
         AC->>MW: navigateTo(auth.homeFor(role))
@@ -106,9 +100,8 @@ sequenceDiagram
 ### Logout Flow ([auth.js](../app/stores/auth.js))
 
 1. Clears reactive `user.value` and removes `turnly_user` from both `localStorage` and `sessionStorage`.
-2. Sends `PATCH /api/users/:id` with `{ status: 'Inactive' }` so the account immediately displays as **Inactive** in Admin User Management.
-3. Logs a `Sign-out` audit entry via `recordTransaction`.
-4. Redirects to `/auth`.
+2. Logs a `Sign-out` transaction via `recordTransaction`.
+3. Redirects to `/auth`.
 
 ### Input Validation Rules ([auth-schemas.js](../app/utils/auth-schemas.js))
 
@@ -230,7 +223,7 @@ stateDiagram-v2
 
 ## 7. Data Model & Entity Relationships
 
-All 12 collections live in [db.json](../server/db.json) and are joined using string-normalized IDs (`String(id)`):
+Resource data is stored in the relational Prisma schema in the backend. The frontend keeps the existing resource URLs and maps the records to its current view models; there is no frontend-local API database.
 
 ```mermaid
 erDiagram
@@ -238,7 +231,6 @@ erDiagram
     USERS ||--o| FACULTY : "userId"
     USERS ||--o| SETTINGS : "userId"
     USERS ||--o{ SESSIONS : "userId"
-    USERS ||--o{ TRANSACTIONS : "userId"
 
     FACULTY ||--o{ COURSES : "facultyId"
     FACULTY ||--o{ FEEDBACK : "facultyId"
@@ -254,7 +246,7 @@ erDiagram
     SUBMISSIONS ||--o{ FEEDBACK : "submissionId"
 ```
 
-| Collection | Primary Purpose | Key Fields |
+| Resource | Primary Purpose | Key Fields |
 | --- | --- | --- |
 | `users` | Login credentials, RBAC role, presence status | `id`, `name`, `email`, `password`, `role`, `studentId`, `department`, `status` |
 | `faculty` | Instructor directory & course ownership | `id`, `title`, `name`, `department`, `email`, `userId` |
@@ -299,8 +291,8 @@ These records directly power:
 
 | Aspect | Local Development (`npm run dev:all`) | Production on Render (`npm run start`) |
 | --- | --- | --- |
-| **Entry Processes** | Two processes via `concurrently`: `nuxt dev` (`:3000`) + `json-server` (`127.0.0.1:3001`) | Single Node process (`node .output/server/index.mjs`) binding `0.0.0.0:$PORT` |
-| **`/api/*` Handling** | `$development.routeRules` proxies `/api/**` → `http://127.0.0.1:3001/**` | Built-in Nitro routes: [health.get.ts](../server/api/health.get.ts) and [[...path].ts](../server/api/%5B...path%5D.ts) (unless `NUXT_API_PROXY_TARGET` is configured) |
-| **Data Persistence** | `json-server` reads/writes [db.json](../server/db.json) directly | [jsonDb.ts](../server/utils/jsonDb.ts) loads from `TURNLY_DB_FILE` → `server/db.json` → bundled seed JSON; writes via serialized promise queue with graceful in-memory fallback on ephemeral disks |
-| **Health Check** | — | `GET /api/health` configured in [render.yaml](../render.yaml) |
+| **Entry Processes** | Nuxt (`:3000`) and NestJS (`:3003`) via `concurrently` | Nuxt frontend plus a separately deployed NestJS API |
+| **`/api/*` Handling** | Nuxt proxies `/api/**` → `http://127.0.0.1:3003/**` | Nuxt proxies to the configured `NUXT_API_PROXY_TARGET` |
+| **Data Persistence** | PostgreSQL through Prisma | PostgreSQL through Prisma |
+| **Health Check** | `GET /api/health` is proxied to NestJS `/health` | `GET /api/health` configured in [render.yaml](../render.yaml) |
 | **Node Runtime** | `>=22.22.3` ([package.json](../package.json)) | Pinned via [.node-version](../.node-version) & `NODE_VERSION=22.22.3` |

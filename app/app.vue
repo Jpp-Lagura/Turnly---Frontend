@@ -8,6 +8,7 @@ const ROUTE_TITLES = [
   ['/admin/transactions', 'Activity Logs'],
   ['/admin/reports', 'Reports & Analytics'],
   ['/admin/courses', 'Course Management'],
+  ['/admin/departments', 'Departments'],
   ['/admin/users', 'User Management'],
   ['/admin/settings', 'Admin Settings'],
   ['/admin/dashboard', 'Admin Dashboard'],

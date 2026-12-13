@@ -29,16 +29,28 @@ Turnly is a full-workflow academic coursework platform that connects **Students*
 | **Instructor** | `instructor@turnly.com` | `instructor123` |
 | **Student** | `student@turnly.com` | `student123` |
 
+These credentials work only when matching users are present in PostgreSQL; the frontend no longer reads its legacy JSON fixture.
+
 ## Run Locally
 
 Requirements: Node.js `>=22.22.3` (or Node `24+`) and `npm`.
 
 ```bash
 npm install
+npm --prefix ../backend install
 npm run dev:all
 ```
 
-Open `http://localhost:3000`. `npm run dev:all` runs Nuxt (`:3000`) alongside `json-server` (`:3001`, proxied through `/api`).
+Set `DATABASE_URL` and `JWT_SECRET` in `backend/.env`, apply the Prisma migrations, and then open `http://localhost:3000`. `npm run dev:all` runs Nuxt (`:3000`) and the NestJS API (`:3003`); Nuxt proxies `/api/*` to Nest.
+
+Run database setup from the backend directory after installing dependencies:
+
+```bash
+npm run prisma:generate
+npm run prisma:migrate
+```
+
+For production, set `NUXT_API_PROXY_TARGET` to the NestJS API origin (for example `https://api.example.com`). Frontend API requests use the same `/api/*` paths and are forwarded to that service.
 
 ## Unit & Component Testing
 
@@ -53,7 +65,7 @@ See [`docs/UNIT_TESTING.md`](docs/UNIT_TESTING.md) for the full testing architec
 
 ## Production Build & Preview
 
-In production, Nitro serves both the Nuxt frontend and built-in `/api/*` REST endpoints backed by `server/db.json` (`server/api/[...path].ts` and `server/api/health.get.ts`)—no separate `json-server` process is needed.
+In production, the frontend requires a separately deployed NestJS API and PostgreSQL database. Configure `NUXT_API_PROXY_TARGET` to the backend origin; Nitro forwards `/api/*` requests instead of reading frontend-local JSON data.
 
 ```bash
 npm run build
@@ -62,26 +74,25 @@ npm run start
 
 ## Deploy on Render
 
-This repository is pre-configured for **1-click deployment on Render** as a single Node Web Service via [`render.yaml`](render.yaml) and [`.node-version`](.node-version).
+The full stack (Nuxt frontend, NestJS API, and PostgreSQL database) is configured via the repository-root [`../render.yaml`](../render.yaml) Blueprint and [`.node-version`](.node-version).
 
 ### Option 1: Render Blueprint (Recommended)
 1. Commit and push all changes to your GitHub or GitLab repository.
-2. In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint**.
-3. Select your repository and click **Apply**. Render automatically configures the build command, start command, environment variables, and `/api/health` health check.
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint** and select your repository.
+3. Provide `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` when prompted to create your initial Administrator account, then click **Apply**. `NUXT_API_PROXY_TARGET` is automatically wired to `turnly-api`'s `RENDER_EXTERNAL_URL`.
 
 ### Option 2: Manual Render Web Service
-If creating a **New + → Web Service** manually in Render:
+If creating a **New + → Web Service** manually in Render (`Root Directory`: `frontend`):
 - **Runtime**: `Node`
 - **Build Command**: `npm ci --include=dev && npm run build`
 - **Start Command**: `npm run start`
-- **Health Check Path**: `/api/health`
+- **Health Check Path**: `/healthz` (and `/api/health` to verify backend proxy connectivity)
 - **Environment Variables**:
   - `NODE_ENV` = `production`
-  - `NODE_VERSION` = `22`
+  - `NODE_VERSION` = `22.22.3`
   - `NITRO_HOST` = `0.0.0.0`
   - `NUXT_PUBLIC_API_BASE` = `/api`
+  - `NUXT_API_PROXY_TARGET` = your deployed NestJS API origin (evaluated at runtime; no rebuild required when updated)
 
-> **Note on JSON DB Persistence on Render:**
-> - **Free Plan**: Runtime `POST`/`PATCH`/`DELETE` operations persist for the lifetime of the running container and reset to `server/db.json` when Render spins down or redeploys the instance.
-> - **Persistent Disk (Paid Plans)**: Attach a Render Disk (for example mounted at `/var/data`) and set `TURNLY_DB_FILE=/var/data/db.json`. On first boot, Turnly automatically seeds `/var/data/db.json` from `server/db.json` and backfills any new collections on future deploys.
-# Turnly---Frontend
+> **Backend setup:**
+> See the root [`../README.md`](../README.md) for full backend environment variables (`DATABASE_URL`, `JWT_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, and optional `UPLOADS_DIR`).

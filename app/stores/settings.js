@@ -462,35 +462,10 @@ export const useSettingsStore = defineStore('settings', {
       const uid = auth.user?.id ?? this.userId
 
       try {
-        const users = await apiFetch('users')
-        const userRecord = Array.isArray(users)
-          ? users.find((u) => String(u.id) === String(uid))
-          : null
-
-        if (!userRecord) {
-          return { ok: false, error: 'User account not found.' }
-        }
-        if (userRecord.password !== current) {
-          void logAudit({
-            actor: auth.user,
-            actor_id: userRecord.id,
-            actor_username: userRecord.name || auth.user?.name || 'User',
-            actor_role: userRecord.role || auth.user?.role,
-            event_category: 'AUTHENTICATION',
-            action: 'PASSWORD_CHANGE_FAILED',
-            target_type: 'USER',
-            target_id: String(userRecord.id),
-            old_values: null,
-            new_values: { reason: 'Current password verification failed' },
-            status: 'FAILURE',
-          })
-          return { ok: false, error: 'Current password is incorrect.' }
-        }
-
         const prevChangedAt = this.account.passwordChangedAt ?? null
-        await apiFetch(`users/${userRecord.id}`, {
+        await apiFetch(`users/${uid}/password`, {
           method: 'PATCH',
-          body: { password: next },
+          body: { currentPassword: current, newPassword: next, confirmPassword: confirm },
         })
 
         const changedAt = new Date().toISOString()
@@ -513,22 +488,22 @@ export const useSettingsStore = defineStore('settings', {
         const corrId = createCorrelationId()
         void recordTransaction({
           type: 'Settings',
-          actor: userRecord.name || auth.user?.name || 'User',
-          actorRole: capitalizeRole(userRecord.role || auth.user?.role),
-          actorEmail: userRecord.email || auth.user?.email || '',
-          userId: userRecord.id,
+          actor: auth.user?.name || 'User',
+          actorRole: capitalizeRole(auth.user?.role),
+          actorEmail: auth.user?.email || '',
+          userId: uid,
           description: 'Updated account password',
           status: 'Success',
           timeline: [
-            { title: 'Current password verified', detail: 'Verified credentials against account record', actor: 'Auth Service', status: 'Success' },
-            { title: 'Password updated', detail: 'Saved new password to user account', actor: userRecord.name || 'User', status: 'Success' },
+            { title: 'Current password verified', detail: 'Verified credentials against the backend account', actor: 'Auth Service', status: 'Success' },
+            { title: 'Password updated', detail: 'Saved the new password hash to the user account', actor: auth.user?.name || 'User', status: 'Success' },
           ],
         })
         void logActivity({
           user: auth.user,
-          user_id: userRecord.id,
-          username: userRecord.name || auth.user?.name || 'User',
-          user_role: userRecord.role || auth.user?.role,
+          user_id: uid,
+          username: auth.user?.name || 'User',
+          user_role: auth.user?.role,
           activity_type: 'USER_ACTION',
           module: 'Security',
           action: 'UPDATE',
@@ -537,13 +512,13 @@ export const useSettingsStore = defineStore('settings', {
         })
         void logAudit({
           actor: auth.user,
-          actor_id: userRecord.id,
-          actor_username: userRecord.name || auth.user?.name || 'User',
-          actor_role: userRecord.role || auth.user?.role,
+          actor_id: uid,
+          actor_username: auth.user?.name || 'User',
+          actor_role: auth.user?.role,
           event_category: 'AUTHENTICATION',
           action: 'PASSWORD_CHANGED',
           target_type: 'USER',
-          target_id: String(userRecord.id),
+          target_id: String(uid),
           old_values: { passwordChangedAt: prevChangedAt },
           new_values: { passwordChangedAt: changedAt },
           status: 'SUCCESS',
@@ -551,8 +526,31 @@ export const useSettingsStore = defineStore('settings', {
         })
 
         return { ok: true }
-      } catch {
-        return { ok: false, error: 'Unable to update password. Please try again.' }
+      } catch (error) {
+        const corrId = createCorrelationId()
+        void logAudit({
+          actor: auth.user,
+          actor_id: uid,
+          actor_username: auth.user?.name || 'User',
+          actor_role: auth.user?.role,
+          event_category: 'AUTHENTICATION',
+          action: 'PASSWORD_CHANGE_FAILED',
+          target_type: 'USER',
+          target_id: String(uid),
+          old_values: null,
+          new_values: null,
+          status: 'FAILURE',
+          correlation_id: corrId,
+        })
+        const message = error?.data?.message ?? error?.response?._data?.message
+        return {
+          ok: false,
+          error: Array.isArray(message)
+            ? message.join(' ')
+            : typeof message === 'string' && message
+              ? message
+              : 'Unable to update password. Please try again.',
+        }
       }
     },
 

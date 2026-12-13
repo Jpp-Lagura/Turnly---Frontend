@@ -20,11 +20,14 @@ import { apiFetch } from '~/utils/api'
 import { logAudit } from '~/utils/audit-logs'
 import { useAuthStore } from '~/stores/auth'
 
-const mockUsers = [
-  { id: '1', name: 'Site Admin', email: 'admin', password: 'admin-password', role: 'admin', status: 'Inactive' },
-  { id: '2', name: 'Mia Santos', email: 'mia@school.test', password: 'Password123', role: 'student', studentId: '261-01234', status: 'Active' },
-  { id: '3', name: 'Broken User', email: 'broken@school.test', password: 'Password123', role: 'guest', status: 'Active' },
-]
+const miaSession = {
+  access_token: 'mia-token',
+  user: { id: 2, name: 'Mia Santos', email: 'mia@school.test', role: 'student', studentId: '261-01234', status: 'Active' },
+}
+const adminSession = {
+  access_token: 'admin-token',
+  user: { id: 1, name: 'Site Admin', email: 'admin@example.com', role: 'admin', status: 'Active' },
+}
 
 describe('useAuthStore', () => {
   beforeEach(() => {
@@ -41,6 +44,7 @@ describe('useAuthStore', () => {
       expect(localStorage.getItem('turnly_user')).toBeNull()
 
       sessionStorage.setItem('turnly_user', JSON.stringify({ id: '2', name: 'Mia', role: 'student' }))
+      sessionStorage.setItem('turnly_access_token', 'session-token')
       auth.initialize()
       expect(auth.isAuthenticated).toBe(true)
       expect(auth.user?.name).toBe('Mia')
@@ -48,8 +52,8 @@ describe('useAuthStore', () => {
   })
 
   describe('login', () => {
-    it('authenticates case-insensitive email, strips password, updates storage according to remember flag, and PATCHes status Active', async () => {
-      apiFetch.mockImplementation(async (path) => (path === 'users' ? mockUsers : {}))
+    it('authenticates through the backend and persists the returned session according to the remember flag', async () => {
+      apiFetch.mockResolvedValueOnce(miaSession).mockResolvedValueOnce(adminSession)
       const auth = useAuthStore()
 
       const safeUser = await auth.login({
@@ -59,23 +63,28 @@ describe('useAuthStore', () => {
       })
 
       expect(safeUser).not.toHaveProperty('password')
-      expect(safeUser).toMatchObject({ id: '2', name: 'Mia Santos', role: 'student', status: 'Active' })
+      expect(safeUser).toMatchObject({ id: 2, name: 'Mia Santos', role: 'student', status: 'Active' })
       expect(auth.isAuthenticated).toBe(true)
       expect(sessionStorage.getItem('turnly_user')).toBeTruthy()
+      expect(sessionStorage.getItem('turnly_access_token')).toBe('mia-token')
       expect(localStorage.getItem('turnly_user')).toBeNull()
-      expect(apiFetch).toHaveBeenCalledWith('users/2', { method: 'PATCH', body: { status: 'Active' } })
+      expect(apiFetch).toHaveBeenNthCalledWith(1, 'auth/login', {
+        method: 'POST',
+        body: { email: 'mia@school.test', password: 'Password123' },
+      })
 
       // With remember: true, persists to localStorage
       await auth.login({ email: 'admin', password: 'admin-password', remember: true })
       expect(JSON.parse(localStorage.getItem('turnly_user')).role).toBe('admin')
+      expect(localStorage.getItem('turnly_access_token')).toBe('admin-token')
     })
 
     it('rejects wrong password or unknown identifier and records a LOGIN_FAILED audit event', async () => {
-      apiFetch.mockResolvedValue(mockUsers)
+      apiFetch.mockRejectedValueOnce(new Error('Invalid email or password'))
       const auth = useAuthStore()
 
       await expect(auth.login({ email: 'mia@school.test', password: 'wrong' }))
-        .rejects.toThrow('Invalid username/email or password.')
+        .rejects.toThrow('Invalid email or password')
 
       expect(auth.isAuthenticated).toBe(false)
       expect(logAudit).toHaveBeenCalledWith(
@@ -89,7 +98,10 @@ describe('useAuthStore', () => {
     it('rejects accounts without a valid workspace role and malformed API payloads', async () => {
       const auth = useAuthStore()
 
-      apiFetch.mockResolvedValueOnce(mockUsers)
+      apiFetch.mockResolvedValueOnce({
+        access_token: 'invalid-role-token',
+        user: { id: 3, name: 'Broken User', email: 'broken@school.test', role: 'guest' },
+      })
       await expect(auth.login({ email: 'broken@school.test', password: 'Password123' }))
         .rejects.toThrow('does not have a valid role assigned')
 
@@ -101,14 +113,20 @@ describe('useAuthStore', () => {
 
   describe('signup, logout, updateSessionUser, and homeFor', () => {
     it('registers a new student, prevents duplicate emails, links a students record, and logs USER_CREATED', async () => {
-      const serverUsers = [...mockUsers]
-      apiFetch.mockImplementation(async (path, opts = {}) => {
-        if (path === 'users' && !opts.method) return serverUsers
-        if (path === 'users' && opts.method === 'POST') return opts.body
-        if (path === 'students' && !opts.method) return [{ id: 'stu-001', userId: '2' }]
-        if (path === 'students' && opts.method === 'POST') return opts.body
-        return {}
-      })
+      apiFetch
+        .mockRejectedValueOnce(new Error('This email is already registered.'))
+        .mockResolvedValueOnce({
+          access_token: 'leo-token',
+          user: {
+            id: 4,
+            name: 'Leo Cruz',
+            studentId: '261-54321',
+            department: 'General',
+            email: 'leo@school.test',
+            role: 'student',
+            status: 'Active',
+          },
+        })
 
       const auth = useAuthStore()
 
@@ -133,21 +151,24 @@ describe('useAuthStore', () => {
 
       expect(created).not.toHaveProperty('password')
       expect(created).toMatchObject({
-        id: '4',
+        id: 4,
         name: 'Leo Cruz',
         studentId: '261-54321',
-        department: '',
+        department: 'General',
         email: 'leo@school.test',
         role: 'student',
         status: 'Active',
       })
-      expect(apiFetch).toHaveBeenCalledWith(
-        'students',
-        expect.objectContaining({
-          method: 'POST',
-          body: { id: 'stu-002', userId: '4', name: 'Leo Cruz' },
-        })
-      )
+      expect(apiFetch).toHaveBeenNthCalledWith(2, 'auth/register', {
+        method: 'POST',
+        body: expect.objectContaining({
+          role: 'student',
+          name: 'Leo Cruz',
+          studentId: '261-54321',
+          email: 'leo@school.test',
+          password: 'Password123',
+        }),
+      })
       expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'USER_CREATED' }))
     })
 
@@ -164,7 +185,8 @@ describe('useAuthStore', () => {
       await auth.logout()
       expect(auth.user).toBeNull()
       expect(localStorage.getItem('turnly_user')).toBeNull()
-      expect(apiFetch).toHaveBeenCalledWith('users/2', { method: 'PATCH', body: { status: 'Inactive' } })
+      expect(localStorage.getItem('turnly_access_token')).toBeNull()
+      expect(apiFetch).not.toHaveBeenCalled()
 
       expect(auth.homeFor('student')).toBe('/student/dashboard')
       expect(auth.homeFor('admin')).toBe('/admin/dashboard')

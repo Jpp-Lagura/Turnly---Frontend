@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
+import { apiFetch } from '~/utils/api'
 import { downloadBlob } from '~/utils/download'
 import { logActivity } from '~/utils/activity-logs'
 import {
@@ -249,16 +250,32 @@ export const useSubmissionsStore = defineStore('submissions', () => {
     toastTimer = setTimeout(() => (toast.value = ''), 2400)
   }
 
-  function download(item) {
-    downloadBlob(`Placeholder for ${item.file}`, item.file)
-    notify(`Downloading ${item.file}`)
-    void logActivity({
-      activity_type: 'FILE_DOWNLOAD',
-      module: 'Submissions',
-      action: 'DOWNLOAD',
-      description: `Downloaded submission file ${item.file}`,
-      reference_id: item.file || String(item.id || ''),
-    })
+  async function download(item) {
+    try {
+      const file = await apiFetch(
+        `assignments/${encodeURIComponent(item.assignmentId)}/submissions/${encodeURIComponent(item.id)}/download`,
+        { responseType: 'blob' }
+      )
+      const filename = item.file || 'submission'
+      downloadBlob(file, filename, 'application/octet-stream')
+      notify(`Downloading ${filename}`)
+      void logActivity({
+        activity_type: 'FILE_DOWNLOAD',
+        module: 'Submissions',
+        action: 'DOWNLOAD',
+        description: `Downloaded submission file ${filename}`,
+        reference_id: String(item.id || ''),
+      })
+      return true
+    } catch (error) {
+      const message = error?.data?.message ?? error?.response?._data?.message
+      notify(
+        typeof message === 'string' && message
+          ? `Download failed: ${message}`
+          : 'Unable to download this submission file.'
+      )
+      return false
+    }
   }
 
   watch([query, course, status, dateRangeId, newestFirst], () => { page.value = 1 })

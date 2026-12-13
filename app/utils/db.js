@@ -173,8 +173,8 @@ export async function ensureInstructorFacultyRecord(user, preloadedFaculty = nul
   if (!user || user.id == null) return null
   const facultyList = Array.isArray(preloadedFaculty)
     ? preloadedFaculty
-    : await apiFetch('faculty').catch(() => [])
-  const list = Array.isArray(facultyList) ? facultyList : []
+    : ensureArray(await apiFetch('faculty'), 'faculty')
+  const list = facultyList
 
   const uidStr = String(user.id)
   const emailLower = String(user.email || '').trim().toLowerCase()
@@ -185,36 +185,31 @@ export async function ensureInstructorFacultyRecord(user, preloadedFaculty = nul
       ? list.find((f) => f?.email && String(f.email).trim().toLowerCase() === emailLower)
       : null)
 
-  const parsed = splitInstructorName(user.name || 'Instructor')
-
   if (existing) {
+    if (String(existing.userId ?? '') !== uidStr) {
+      throw new Error('A faculty profile with this email is linked to another user account.')
+    }
     const patch = {}
-    if (String(existing.userId ?? '') !== uidStr) patch.userId = user.id
     if (user.department && existing.department !== user.department) patch.department = user.department
     if (user.email && existing.email !== user.email) patch.email = user.email
     if (Object.keys(patch).length > 0) {
       const updated = await apiFetch(`faculty/${existing.id}`, {
         method: 'PATCH',
         body: patch,
-      }).catch(() => ({ ...existing, ...patch }))
+      })
       return { ...existing, ...updated }
     }
     return existing
   }
 
-  const newId = nextAutoId(list)
   const body = {
-    id: newId,
-    title: parsed.title || null,
-    name: parsed.name || user.name || 'Instructor',
+    name: user.name || 'Instructor',
     department: user.department || null,
     email: user.email || null,
     userId: user.id,
-    possibleDuplicateOf: null,
   }
-  const created = await apiFetch('faculty', {
+  return apiFetch('faculty', {
     method: 'POST',
     body,
-  }).catch(() => body)
-  return created
+  })
 }

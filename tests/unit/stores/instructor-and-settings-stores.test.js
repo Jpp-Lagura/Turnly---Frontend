@@ -270,9 +270,9 @@ describe('instructor and settings Pinia stores', () => {
         .toEqual({ ok: false, error: 'Passwords do not match.' })
 
       // Wrong current password triggers PASSWORD_CHANGE_FAILED audit log
-      apiFetch.mockImplementation(async (path) =>
-        path === 'users' ? [{ id: 3, name: 'Ada', password: 'RealCurrentPassword1', role: 'instructor' }] : {}
-      )
+      apiFetch.mockRejectedValueOnce({
+        data: { message: 'Current password is incorrect.' },
+      })
       const wrongCur = await store.changePassword({
         current: 'WrongCurrent1',
         next: 'UpdatedPass9',
@@ -282,13 +282,21 @@ describe('instructor and settings Pinia stores', () => {
       expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'PASSWORD_CHANGE_FAILED', status: 'FAILURE' }))
 
       // Correct current password PATCHes user record
+      apiFetch.mockResolvedValueOnce({ message: 'Password changed successfully.' })
       const okChange = await store.changePassword({
         current: 'RealCurrentPassword1',
         next: 'UpdatedPass9',
         confirm: 'UpdatedPass9',
       })
       expect(okChange).toEqual({ ok: true })
-      expect(apiFetch).toHaveBeenCalledWith('users/3', { method: 'PATCH', body: { password: 'UpdatedPass9' } })
+      expect(apiFetch).toHaveBeenCalledWith('users/3/password', {
+        method: 'PATCH',
+        body: {
+          currentPassword: 'RealCurrentPassword1',
+          newPassword: 'UpdatedPass9',
+          confirmPassword: 'UpdatedPass9',
+        },
+      })
       expect(store.account.passwordChangedAt).toBeTruthy()
 
       // 2FA validation & toggle
