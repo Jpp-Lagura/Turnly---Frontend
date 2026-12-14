@@ -117,9 +117,10 @@ async function loadWorkspaceRecords() {
   loadingRecords.value = true
   try {
     if (role === 'admin') {
-      const [users, courses] = await Promise.all([
+      const [users, courses, departments] = await Promise.all([
         apiFetch('users').catch(() => []),
         apiFetch('courses').catch(() => []),
+        apiFetch('departments').catch(() => []),
       ])
       const mappedUsers: PaletteItem[] = (Array.isArray(users) ? users : []).slice(0, 12).map((u: any) => ({
         id: `usr-${u.id}`,
@@ -137,7 +138,15 @@ async function loadWorkspaceRecords() {
         icon: 'BookOpen',
         to: `/admin/courses?q=${encodeURIComponent(c.code || '')}`,
       }))
-      dynamicItems.value = [...mappedUsers, ...mappedCourses]
+      const mappedDepartments: PaletteItem[] = (Array.isArray(departments) ? departments : []).map((d: any) => ({
+        id: `dept-${d.departmentId ?? d.id}`,
+        group: 'Departments',
+        label: String(d.departmentName || d.name || 'Department'),
+        hint: d.code ? `Code ${d.code}` : 'Academic department',
+        icon: 'Building2',
+        to: '/admin/departments',
+      }))
+      dynamicItems.value = [...mappedUsers, ...mappedCourses, ...mappedDepartments]
     } else if (role === 'instructor') {
       const [courses, assignments] = await Promise.all([
         apiFetch('courses').catch(() => []),

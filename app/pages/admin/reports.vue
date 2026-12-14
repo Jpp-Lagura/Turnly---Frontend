@@ -53,7 +53,7 @@ onMounted(() => { void loadReports() })
         <p>Submission outcomes, course performance, rubric mastery, and exportable platform audit reports.</p>
       </div>
 
-      <div class="rep-controls">
+      <div class="rep-controls rep-head-controls">
         <label class="rep-select">
           <select v-model="termFilter" aria-label="Filter by academic term">
             <option v-for="opt in termOptions" :key="opt.value" :value="opt.value">
@@ -108,16 +108,19 @@ onMounted(() => { void loadReports() })
     <div class="rep-stack" :class="{ 'is-refreshing': refreshing }">
       <AdminReportsKpiGrid :cards="kpiCards" :loading="loading" />
 
-      <AdminReportsTrendPanel
-        v-model:period="chartPeriod"
-        :series="dualTrendSeries"
-        :periods="PERIOD_OPTIONS"
-      />
+      <div class="rep-trend-row">
+        <AdminReportsTrendPanel
+          v-model:period="chartPeriod"
+          :series="dualTrendSeries"
+          :periods="PERIOD_OPTIONS"
+        />
+
+        <AdminReportsActivityMixPanel :transaction-mix="transactionMix" />
+      </div>
 
       <AdminReportsBreakdownPanel
         :submission-breakdown="submissionBreakdown"
         :outcome-mastery="outcomeMastery"
-        :transaction-mix="transactionMix"
       />
 
       <AdminReportsTableCard

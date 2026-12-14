@@ -57,9 +57,11 @@ describe('admin users store', () => {
 describe('admin reports store', () => {
   beforeEach(() => {
     fetchTables.mockReset()
+    apiFetch.mockReset()
   })
 
-  it('loads report tables and reports fetch errors', async () => {
+  it('loads report tables, probes /api/health for API Health KPI, and reports fetch errors', async () => {
+    apiFetch.mockResolvedValueOnce({ ok: true, status: 'ok', service: 'turnly' })
     fetchTables.mockResolvedValueOnce({
       users: [],
       courses: [{ semester: 'Spring 2027' }],
@@ -75,10 +77,21 @@ describe('admin reports store', () => {
 
     await expect(store.load()).resolves.toBe(true)
     expect(store.termOptions).toContainEqual({ value: 'Spring 2027', label: 'Spring 2027' })
+    expect(store.kpiCards[4]).toMatchObject({
+      label: 'API Health',
+      value: '100%',
+      tone: 'green',
+    })
 
+    apiFetch.mockRejectedValueOnce(new Error('Health check failed'))
     fetchTables.mockRejectedValueOnce(new Error('Reports unavailable'))
     await expect(store.load(true)).resolves.toBe(false)
     expect(store.error).toBe('Reports unavailable')
+    expect(store.kpiCards[4]).toMatchObject({
+      label: 'API Health',
+      value: '0%',
+      tone: 'rose',
+    })
   })
 })
 
@@ -121,5 +134,36 @@ describe('admin courses store', () => {
       body: { archived: true },
     })
     expect(store.courses[0].archived).toBe(true)
+  })
+
+  it('enrolls and unenrolls students in a course through the enrollments API', async () => {
+    apiFetch.mockResolvedValueOnce({
+      id: 55,
+      enrollmentId: 55,
+      courseId: 4,
+      studentId: 9,
+      status: 'Active',
+      student: { studentId: 9, userId: 12, name: 'Lin Chen', studentNumber: '261-00999' },
+    })
+    apiFetch.mockResolvedValueOnce({ enrollmentId: 55 })
+
+    const store = useAdminCoursesStore()
+    const created = await store.enrollStudent({ courseId: '4', userId: '12' })
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, 'enrollments', {
+      method: 'POST',
+      body: { courseId: 4, userId: 12 },
+    })
+    expect(created).toMatchObject({ id: 55, courseId: 4, studentId: 9 })
+    expect(store.enrollments).toHaveLength(1)
+    expect(store.students).toContainEqual(
+      expect.objectContaining({ id: 9, userId: 12, name: 'Lin Chen' })
+    )
+
+    await store.unenrollStudent(55)
+    expect(apiFetch).toHaveBeenNthCalledWith(2, 'enrollments/55', {
+      method: 'DELETE',
+    })
+    expect(store.enrollments).toHaveLength(0)
   })
 })
